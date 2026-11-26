@@ -4,6 +4,10 @@
   "workspaces": {
     "": {
       "name": "aphrody-kit",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
     },
     "packages/abi": {
       "name": "@aphrody/abi",

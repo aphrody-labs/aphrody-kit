@@ -16,6 +16,10 @@
       "typescript": "7.0.2"
     }
   },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  },
   "scripts": {
     "build:abi": "cargo build -p aphrody-abi",
     "fetch:prebuilt": "bun scripts/fetch-prebuilt.ts",

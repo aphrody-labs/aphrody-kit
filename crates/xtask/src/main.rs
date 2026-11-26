@@ -54,6 +54,7 @@ fn cmd_ci() -> Result<(), String> {
     )?;
     run("cargo", &["test", "--workspace"], &[], None)?;
     run("cargo", &["build", "-p", "aphrody-abi"], &[], None)?;
+    run("bun", &["run", "check:ts"], &[], None)?;
     run("bun", &["run", "lint:ts"], &[], None)?;
     run("bun", &["run", "test:ts"], &[], None)?;
     run("ruff", &["check", "packages/py-kit"], &[], None)?;
