@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTC_WRAPPER: sccache
+
+jobs:
+  polyglot-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-11-14
+          components: rustfmt, clippy
+
+      - name: Setup sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Setup uv + ruff
+        uses: astral-sh/setup-uv@v5
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Install clang + lld
+        run: sudo apt-get update && sudo apt-get install -y clang lld
+
+      - name: Rust fmt, clippy, test, and C ABI build
+        env:
+          RUSTFLAGS: "-C link-arg=-fuse-ld=lld -C link-arg=-Wl,--gc-sections"
+        run: |
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
+          cargo build -p aphrody-abi --profile release-thin
+
+      - name: Bun lint & test suites (including AOT)
+        run: |
+          bun install --frozen-lockfile
+          bun run lint:ts
+          bun run test:ts
+
+      - name: Python uv + ruff checks
+        run: |
+          uvx ruff check packages/py-kit
+          uvx ruff format --check packages/py-kit
+          uv run --no-project python3 -m unittest discover -s packages/py-kit/tests -v
+
+      - name: Go vet + test
+        working-directory: packages/go-kit
+        run: |
+          go vet ./...
+          go test -v ./...

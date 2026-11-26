@@ -1,0 +1,33 @@
+{
+  "name": "bun-upstream-kit",
+  "displayName": "Bun Upstream Kit",
+  "version": "1.4.6",
+  "description": "Upstream oven-sh/bun (6bd9289db8f2) skills, PR/review checklists, JSC/FFI guides, maintenance commands, and agy-native safety/formatting hooks configured for Aphrody's dual-zone workspace.",
+  "suggestedPrompts": [
+    "Review this Bun PR against REVIEW.md and landing-prs.md",
+    "Implement a new JSC class in Rust or C++ cleanly without GC retention bugs",
+    "Run and isolate flaky or slow tests in Bun with bun bd test"
+  ],
+  "category": [
+    "Developer Tools",
+    "Systems Programming"
+  ],
+  "author": {
+    "name": "oven-sh/bun (packaged for Aphrody)",
+    "url": "https://github.com/oven-sh/bun"
+  },
+  "homepage": "https://bun.com/docs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/oven-sh/bun"
+  },
+  "license": "MIT",
+  "keywords": [
+    "bun",
+    "jsc",
+    "rust",
+    "systems",
+    "testing",
+    "review"
+  ]
+}

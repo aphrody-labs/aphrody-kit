@@ -1,0 +1,36 @@
+{
+  "name": "aphrody-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": {
+    "packages": [
+      "packages/abi",
+      "packages/ffi",
+      "packages/ghidra",
+      "packages/gnu",
+      "packages/linux-types"
+    ],
+    "catalog": {
+      "@types/bun": "latest",
+      "typescript": "7.0.2"
+    }
+  },
+  "scripts": {
+    "build:abi": "cargo build -p aphrody-abi",
+    "fetch:prebuilt": "bun scripts/fetch-prebuilt.ts",
+    "test:abi": "bun test ./packages/abi/test",
+    "test:abi:aot": "bun test --aot ./packages/abi/test",
+    "test:ffi": "bun test ./packages/ffi/test/native.test.ts",
+    "test:ghidra": "bun test ./packages/ghidra/test",
+    "test:gnu": "bun test ./packages/gnu/test",
+    "test:linux-types": "bun test ./packages/linux-types/test",
+    "test:ts": "bun run test:abi && bun run test:abi:aot && bun run test:ffi && bun run test:ghidra && bun run test:gnu && bun run test:linux-types",
+    "check:ts": "bun check --no-script -p ./tsconfig.json",
+    "lint:ts": "bun lint --quiet packages/abi packages/ffi packages/ghidra packages/gnu packages/linux-types scripts",
+    "fmt:ts": "bun fmt packages/abi packages/ffi packages/ghidra packages/gnu packages/linux-types scripts",
+    "pack:abi": "bun pm pack --cwd packages/abi",
+    "publish:npm": "bun publish --cwd packages/abi --access public",
+    "publish:gh": "bun publish --cwd packages/abi --registry https://npm.pkg.github.com/"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": [
+    "packages/abi/src/**/*.ts",
+    "packages/abi/test/**/*.ts",
+    "packages/ffi/src/**/*.ts",
+    "packages/ffi/test/**/*.ts",
+    "packages/ghidra/src/**/*.ts",
+    "packages/ghidra/test/**/*.ts",
+    "packages/gnu/src/**/*.ts",
+    "packages/gnu/test/**/*.ts",
+    "packages/linux-types/src/**/*.ts",
+    "packages/linux-types/test/**/*.ts",
+    "scripts/**/*.ts"
+  ]
+}

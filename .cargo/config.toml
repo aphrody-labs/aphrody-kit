@@ -1,0 +1,51 @@
+# Dev: sccache + wild linker + CachyOS x86-64-v3 + parallel rustc frontend.
+# Release (`--profile release-thin`): pass RUSTFLAGS with `-fuse-ld=lld` and CachyOS ELF flags
+# via `cargo xtask build-release` / `just release`.
+
+[alias]
+xtask = "run -p xtask --"
+
+[build]
+# Enable sccache via `RUSTC_WRAPPER=sccache` (configured in CI and local shell profiles).
+pipelining = true
+
+[net]
+git-fetch-with-cli = true
+retry = 3
+
+[http]
+multiplexing = true
+
+[target.x86_64-unknown-linux-gnu]
+linker = "clang"
+rustflags = [
+  "-C", "link-arg=-fuse-ld=wild",
+  "-C", "target-cpu=x86-64-v3",
+  "-C", "link-arg=-Wl,--gc-sections",
+  "-C", "link-arg=-Wl,-z,pack-relative-relocs",
+  "-C", "link-arg=-Wl,-z,relro,-z,now",
+  "-Z", "share-generics=y",
+  "-Z", "threads=0",
+]
+
+[target.aarch64-unknown-linux-gnu]
+linker = "clang"
+rustflags = [
+  "-C", "link-arg=-fuse-ld=lld",
+  "-C", "link-arg=-Wl,--gc-sections",
+  "-C", "link-arg=-Wl,--icf=safe",
+  "-C", "link-arg=-Wl,-z,pack-relative-relocs",
+  "-C", "link-arg=-Wl,-z,relro,-z,now",
+  "-Z", "share-generics=y",
+  "-Z", "threads=0",
+]
+
+[target.x86_64-pc-windows-msvc]
+linker = "lld-link"
+rustflags = [
+  "-C", "target-cpu=x86-64-v3",
+  "-C", "link-arg=/OPT:REF",
+  "-C", "link-arg=/OPT:ICF",
+  "-Z", "share-generics=y",
+  "-Z", "threads=0",
+]

@@ -1,0 +1,46 @@
+name: Reusable Bun CI (Global Cache + @aphrody Scope + AOT)
+
+on:
+  workflow_call:
+    inputs:
+      bun_version_file:
+        description: "Path to .bun-version pin"
+        type: string
+        default: ".bun-version"
+      lint_cmd:
+        description: "Lint command"
+        type: string
+        default: "bun run lint:ts"
+      test_cmd:
+        description: "Test command"
+        type: string
+        default: "bun test"
+      aot_test_cmd:
+        description: "Optional Bun AOT test command"
+        type: string
+        default: ""
+
+jobs:
+  bun:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: ${{ inputs.bun_version_file }}
+      - name: Cache Bun global store & install cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.bun/install/cache
+            ~/.bun/install/global
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock', 'package.json') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - if: inputs.lint_cmd != ''
+        run: ${{ inputs.lint_cmd }}
+      - run: ${{ inputs.test_cmd }}
+      - if: inputs.aot_test_cmd != ''
+        run: ${{ inputs.aot_test_cmd }}

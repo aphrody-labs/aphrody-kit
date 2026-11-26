@@ -1,0 +1,24 @@
+[package]
+name = "aphrody-corelib"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Zero-copy pure-Rust corelib: generational Arena/SlotId, zerocopy wire frames, Wyhash64, and structured CoreError."
+keywords = ["zerocopy", "arena", "corelib", "wyhash", "ffi"]
+categories = ["data-structures", "no-std"]
+
+[features]
+default = ["serde"]
+serde = ["dep:serde"]
+
+[dependencies]
+serde = { workspace = true, optional = true }
+thiserror = { workspace = true }
+zerocopy = { workspace = true }
+
+[lints]
+workspace = true

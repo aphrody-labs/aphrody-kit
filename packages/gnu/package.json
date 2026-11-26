@@ -1,0 +1,31 @@
+{
+  "name": "@aphrody/gnu",
+  "version": "0.1.0",
+  "description": "GNU upstream tracker and distributor: ftp.gnu.org, info-gnu, Savannah, GSRC, Guix and the Rust equivalents, as a JSON feed, an Atom feed, a static site and MCP tools",
+  "type": "module",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "bin": {
+    "gnu": "./src/cli.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./tools": "./src/tools.ts"
+  },
+  "scripts": {
+    "test": "bun test test",
+    "test:aot": "bun test --aot test",
+    "lint": "bun lint --quiet src test",
+    "check": "bun check --no-script src/cli.ts",
+    "sync": "bun src/cli.ts sync"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aphrody-labs/aphrody-kit.git",
+    "directory": "packages/gnu"
+  }
+}

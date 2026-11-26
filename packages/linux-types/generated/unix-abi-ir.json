@@ -1,0 +1,972 @@
+{
+  "schemaVersion": "1.0.0",
+  "generator": "packages/linux-types/gen/polyglot.ts",
+  "provenance": {
+    "liveVerified": false,
+    "compiler": "static-x86_64-linux-baseline",
+    "kernelRelease": "v7.3.5-uapi",
+    "targetTriple": "x86_64-unknown-linux-gnu"
+  },
+  "standards": {
+    "fhs": {
+      "version": "3.0",
+      "runtimeDir": "/run",
+      "legacyRuntimeCompat": "/var/run",
+      "systemConfigDir": "/etc/fw",
+      "systemStateDir": "/var/lib/fw",
+      "systemCacheDir": "/var/cache/fw",
+      "systemDataDir": "/usr/share/fw",
+      "osReleasePath": "/etc/os-release",
+      "kiriSocket": "/run/kiri/kiri.sock",
+      "fwControlSocket": "/run/fw/fw.sock",
+      "vmmVsockDir": "/run/fw/vmm",
+      "postgresSocketDir": "/run/postgresql",
+      "redisSocket": "/run/fw/redis/redis.sock"
+    },
+    "xdg": {
+      "spec": "freedesktop.org XDG Base Directory Specification",
+      "version": "0.8",
+      "configHome": {
+        "env": "XDG_CONFIG_HOME",
+        "defaultRel": ".config/fw"
+      },
+      "dataHome": {
+        "env": "XDG_DATA_HOME",
+        "defaultRel": ".local/share/fw"
+      },
+      "stateHome": {
+        "env": "XDG_STATE_HOME",
+        "defaultRel": ".local/state/fw"
+      },
+      "cacheHome": {
+        "env": "XDG_CACHE_HOME",
+        "defaultRel": ".cache/fw"
+      },
+      "runtimeDir": {
+        "env": "XDG_RUNTIME_DIR",
+        "fallbackPattern": "/run/user/$UID",
+        "modeOctal": "0700"
+      },
+      "kiriRootlessSocket": "$XDG_RUNTIME_DIR/kiri/kiri.sock",
+      "fwUserSocket": "$XDG_RUNTIME_DIR/fw/fw.sock"
+    },
+    "freedesktop": {
+      "dbusSession": {
+        "env": "DBUS_SESSION_BUS_ADDRESS",
+        "defaultAddress": "unix:path=$XDG_RUNTIME_DIR/bus",
+        "wellKnown": "org.freedesktop.DBus"
+      },
+      "dbusSystem": {
+        "address": "unix:path=/run/dbus/system_bus_socket",
+        "portal": "org.freedesktop.portal.Desktop",
+        "systemd": "org.freedesktop.systemd1"
+      },
+      "wayland": {
+        "env": "WAYLAND_DISPLAY",
+        "defaultSocket": "$XDG_RUNTIME_DIR/wayland-0",
+        "globals": [
+          "wl_display",
+          "wl_registry",
+          "wl_compositor",
+          "xdg_wm_base"
+        ]
+      },
+      "systemd": {
+        "notifyEnv": "NOTIFY_SOCKET",
+        "socketType": "SOCK_DGRAM",
+        "activationEnvs": [
+          "LISTEN_FDS",
+          "LISTEN_PID",
+          "LISTEN_FDNAMES"
+        ]
+      },
+      "osRelease": {
+        "spec": "os-release(5)",
+        "paths": [
+          "/etc/os-release",
+          "/usr/lib/os-release"
+        ]
+      }
+    },
+    "posix": {
+      "standard": "IEEE Std 1003.1-2024 (POSIX.1-2024 / Issue 8)",
+      "shell": "aphrody sh",
+      "appletsCrate": "src/uutils",
+      "forbidUnsafe": true
+    },
+    "gnu": {
+      "standards": "GNU Coding Standards + glibc Linux extensions",
+      "extensions": [
+        "SO_PEERCRED",
+        "SCM_CREDENTIALS",
+        "SOCK_NONBLOCK",
+        "awk",
+        "sed",
+        "grep",
+        "jq",
+        "column"
+      ]
+    },
+    "oci": {
+      "runtimeSpec": "1.2.0",
+      "imageSpec": "1.1.0",
+      "distributionSpec": "1.1.0",
+      "engineApi": "1.47",
+      "primaryEngine": "aphrody-labs/kiri@aphrody",
+      "wsl2Purged": true
+    }
+  },
+  "linuxUapiSummary": {
+    "enumerators": 21612,
+    "enums": 1674,
+    "ioctlSizeMismatches": 0,
+    "ioctls": 2356,
+    "ioctlsWithStructArgument": 1202,
+    "macroConstants": 29313,
+    "macrosAmbiguous": 384,
+    "macrosNotConstant": 879,
+    "macrosShadowingEnumerators": 2,
+    "offsetsChecked": 27416,
+    "sizesChecked": 5380,
+    "structs": 5260,
+    "syscalls": 386,
+    "typedefAliases": 208,
+    "typedefRecords": 45,
+    "unions": 75
+  },
+  "structs": [
+    {
+      "name": "sockaddr_un",
+      "cType": "struct sockaddr_un",
+      "header": "<sys/un.h>",
+      "domain": "unix",
+      "doc": "POSIX.1-2024 Unix domain socket address (AF_UNIX, sun_path[108])",
+      "size": 110,
+      "align": 2,
+      "fields": [
+        {
+          "name": "sun_family",
+          "cName": "sun_family",
+          "type": "u16",
+          "offset": 0,
+          "size": 2
+        },
+        {
+          "name": "sun_path",
+          "cName": "sun_path",
+          "type": {
+            "array": "u8",
+            "len": 108
+          },
+          "offset": 2,
+          "size": 108
+        }
+      ]
+    },
+    {
+      "name": "ucred",
+      "cType": "struct ucred",
+      "header": "<sys/socket.h>",
+      "domain": "gnu",
+      "doc": "Linux/GNU Unix socket peer credentials (SO_PEERCRED / SCM_CREDENTIALS)",
+      "size": 12,
+      "align": 4,
+      "fields": [
+        {
+          "name": "pid",
+          "cName": "pid",
+          "type": "i32",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "uid",
+          "cName": "uid",
+          "type": "u32",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "gid",
+          "cName": "gid",
+          "type": "u32",
+          "offset": 8,
+          "size": 4
+        }
+      ]
+    },
+    {
+      "name": "sockaddr_vm",
+      "cType": "struct sockaddr_vm",
+      "header": "<linux/vm_sockets.h>",
+      "domain": "linux-uapi",
+      "doc": "Linux AF_VSOCK address for OpenVMM / Kiri microVM host-guest IPC",
+      "size": 16,
+      "align": 4,
+      "fields": [
+        {
+          "name": "svm_family",
+          "cName": "svm_family",
+          "type": "u16",
+          "offset": 0,
+          "size": 2
+        },
+        {
+          "name": "svm_reserved1",
+          "cName": "svm_reserved1",
+          "type": "u16",
+          "offset": 2,
+          "size": 2
+        },
+        {
+          "name": "svm_port",
+          "cName": "svm_port",
+          "type": "u32",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "svm_cid",
+          "cName": "svm_cid",
+          "type": "u32",
+          "offset": 8,
+          "size": 4
+        },
+        {
+          "name": "svm_flags",
+          "cName": "svm_flags",
+          "type": "u8",
+          "offset": 12,
+          "size": 1
+        },
+        {
+          "name": "svm_zero",
+          "cName": "svm_zero",
+          "type": {
+            "array": "u8",
+            "len": 3
+          },
+          "offset": 13,
+          "size": 3
+        }
+      ]
+    },
+    {
+      "name": "pollfd",
+      "cType": "struct pollfd",
+      "header": "<poll.h>",
+      "domain": "posix",
+      "doc": "POSIX.1-2024 poll(2) file descriptor readiness descriptor",
+      "size": 8,
+      "align": 4,
+      "fields": [
+        {
+          "name": "fd",
+          "cName": "fd",
+          "type": "i32",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "events",
+          "cName": "events",
+          "type": "i16",
+          "offset": 4,
+          "size": 2
+        },
+        {
+          "name": "revents",
+          "cName": "revents",
+          "type": "i16",
+          "offset": 6,
+          "size": 2
+        }
+      ]
+    },
+    {
+      "name": "timespec",
+      "cType": "struct timespec",
+      "header": "<time.h>",
+      "domain": "posix",
+      "doc": "POSIX.1-2024 nanosecond-precision timestamp",
+      "size": 16,
+      "align": 8,
+      "fields": [
+        {
+          "name": "tv_sec",
+          "cName": "tv_sec",
+          "type": "i64",
+          "offset": 0,
+          "size": 8
+        },
+        {
+          "name": "tv_nsec",
+          "cName": "tv_nsec",
+          "type": "i64",
+          "offset": 8,
+          "size": 8
+        }
+      ]
+    },
+    {
+      "name": "clone_args",
+      "cType": "struct clone_args",
+      "header": "<linux/sched.h>",
+      "domain": "linux-uapi",
+      "doc": "Linux clone3(2) namespace + cgroup v2 atomic container spawn descriptor",
+      "size": 88,
+      "align": 8,
+      "fields": [
+        {
+          "name": "flags",
+          "cName": "flags",
+          "type": "u64",
+          "offset": 0,
+          "size": 8
+        },
+        {
+          "name": "pidfd",
+          "cName": "pidfd",
+          "type": "u64",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "child_tid",
+          "cName": "child_tid",
+          "type": "u64",
+          "offset": 16,
+          "size": 8
+        },
+        {
+          "name": "parent_tid",
+          "cName": "parent_tid",
+          "type": "u64",
+          "offset": 24,
+          "size": 8
+        },
+        {
+          "name": "exit_signal",
+          "cName": "exit_signal",
+          "type": "u64",
+          "offset": 32,
+          "size": 8
+        },
+        {
+          "name": "stack",
+          "cName": "stack",
+          "type": "u64",
+          "offset": 40,
+          "size": 8
+        },
+        {
+          "name": "stack_size",
+          "cName": "stack_size",
+          "type": "u64",
+          "offset": 48,
+          "size": 8
+        },
+        {
+          "name": "tls",
+          "cName": "tls",
+          "type": "u64",
+          "offset": 56,
+          "size": 8
+        },
+        {
+          "name": "set_tid",
+          "cName": "set_tid",
+          "type": "u64",
+          "offset": 64,
+          "size": 8
+        },
+        {
+          "name": "set_tid_size",
+          "cName": "set_tid_size",
+          "type": "u64",
+          "offset": 72,
+          "size": 8
+        },
+        {
+          "name": "cgroup",
+          "cName": "cgroup",
+          "type": "u64",
+          "offset": 80,
+          "size": 8
+        }
+      ]
+    },
+    {
+      "name": "open_how",
+      "cType": "struct open_how",
+      "header": "<linux/openat2.h>",
+      "domain": "linux-uapi",
+      "doc": "Linux openat2(2) confined path resolution flags (RESOLVE_IN_ROOT / RESOLVE_BENEATH)",
+      "size": 24,
+      "align": 8,
+      "fields": [
+        {
+          "name": "flags",
+          "cName": "flags",
+          "type": "u64",
+          "offset": 0,
+          "size": 8
+        },
+        {
+          "name": "mode",
+          "cName": "mode",
+          "type": "u64",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "resolve",
+          "cName": "resolve",
+          "type": "u64",
+          "offset": 16,
+          "size": 8
+        }
+      ]
+    },
+    {
+      "name": "mount_attr",
+      "cType": "struct mount_attr",
+      "header": "<linux/mount.h>",
+      "domain": "linux-uapi",
+      "doc": "Linux mount_setattr(2) idmapped and read-only mount attribute descriptor",
+      "size": 32,
+      "align": 8,
+      "fields": [
+        {
+          "name": "attr_set",
+          "cName": "attr_set",
+          "type": "u64",
+          "offset": 0,
+          "size": 8
+        },
+        {
+          "name": "attr_clr",
+          "cName": "attr_clr",
+          "type": "u64",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "propagation",
+          "cName": "propagation",
+          "type": "u64",
+          "offset": 16,
+          "size": 8
+        },
+        {
+          "name": "userns_fd",
+          "cName": "userns_fd",
+          "type": "u64",
+          "offset": 24,
+          "size": 8
+        }
+      ]
+    },
+    {
+      "name": "landlock_ruleset_attr",
+      "cType": "struct landlock_ruleset_attr",
+      "header": "<linux/landlock.h>",
+      "domain": "linux-uapi",
+      "doc": "Linux Landlock LSM unprivileged filesystem/network sandbox ruleset attributes",
+      "size": 24,
+      "align": 8,
+      "fields": [
+        {
+          "name": "handled_access_fs",
+          "cName": "handled_access_fs",
+          "type": "u64",
+          "offset": 0,
+          "size": 8
+        },
+        {
+          "name": "handled_access_net",
+          "cName": "handled_access_net",
+          "type": "u64",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "scoped",
+          "cName": "scoped",
+          "type": "u64",
+          "offset": 16,
+          "size": 8
+        }
+      ]
+    },
+    {
+      "name": "seccomp_data",
+      "cType": "struct seccomp_data",
+      "header": "<linux/seccomp.h>",
+      "domain": "linux-uapi",
+      "doc": "Linux seccomp-BPF syscall filter input packet",
+      "size": 64,
+      "align": 8,
+      "fields": [
+        {
+          "name": "nr",
+          "cName": "nr",
+          "type": "i32",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "arch",
+          "cName": "arch",
+          "type": "u32",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "instruction_pointer",
+          "cName": "instruction_pointer",
+          "type": "u64",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "args",
+          "cName": "args",
+          "type": {
+            "array": "u64",
+            "len": 6
+          },
+          "offset": 16,
+          "size": 48
+        }
+      ]
+    },
+    {
+      "name": "nlmsghdr",
+      "cType": "struct nlmsghdr",
+      "header": "<linux/netlink.h>",
+      "domain": "linux-uapi",
+      "doc": "Linux Netlink (AF_NETLINK / rtnetlink / nftables) message header",
+      "size": 16,
+      "align": 4,
+      "fields": [
+        {
+          "name": "nlmsg_len",
+          "cName": "nlmsg_len",
+          "type": "u32",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "nlmsg_type",
+          "cName": "nlmsg_type",
+          "type": "u16",
+          "offset": 4,
+          "size": 2
+        },
+        {
+          "name": "nlmsg_flags",
+          "cName": "nlmsg_flags",
+          "type": "u16",
+          "offset": 6,
+          "size": 2
+        },
+        {
+          "name": "nlmsg_seq",
+          "cName": "nlmsg_seq",
+          "type": "u32",
+          "offset": 8,
+          "size": 4
+        },
+        {
+          "name": "nlmsg_pid",
+          "cName": "nlmsg_pid",
+          "type": "u32",
+          "offset": 12,
+          "size": 4
+        }
+      ]
+    },
+    {
+      "name": "new_utsname",
+      "cType": "struct new_utsname",
+      "header": "<linux/utsname.h>",
+      "domain": "linux-uapi",
+      "doc": "Linux uname(2) kernel identity record (6 x 65-byte NUL-terminated fields)",
+      "size": 390,
+      "align": 1,
+      "fields": [
+        {
+          "name": "sysname",
+          "cName": "sysname",
+          "type": {
+            "array": "u8",
+            "len": 65
+          },
+          "offset": 0,
+          "size": 65
+        },
+        {
+          "name": "nodename",
+          "cName": "nodename",
+          "type": {
+            "array": "u8",
+            "len": 65
+          },
+          "offset": 65,
+          "size": 65
+        },
+        {
+          "name": "release",
+          "cName": "release",
+          "type": {
+            "array": "u8",
+            "len": 65
+          },
+          "offset": 130,
+          "size": 65
+        },
+        {
+          "name": "version",
+          "cName": "version",
+          "type": {
+            "array": "u8",
+            "len": 65
+          },
+          "offset": 195,
+          "size": 65
+        },
+        {
+          "name": "machine",
+          "cName": "machine",
+          "type": {
+            "array": "u8",
+            "len": 65
+          },
+          "offset": 260,
+          "size": 65
+        },
+        {
+          "name": "domainname",
+          "cName": "domainname",
+          "type": {
+            "array": "u8",
+            "len": 65
+          },
+          "offset": 325,
+          "size": 65
+        }
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "AF_UNIX",
+      "domain": "unix",
+      "header": "<sys/socket.h>",
+      "value": 1,
+      "doc": "POSIX Unix domain socket address family"
+    },
+    {
+      "name": "AF_INET",
+      "domain": "posix",
+      "header": "<sys/socket.h>",
+      "value": 2,
+      "doc": "IPv4 Internet protocols"
+    },
+    {
+      "name": "AF_INET6",
+      "domain": "posix",
+      "header": "<sys/socket.h>",
+      "value": 10,
+      "doc": "IPv6 Internet protocols"
+    },
+    {
+      "name": "AF_NETLINK",
+      "domain": "linux-uapi",
+      "header": "<sys/socket.h>",
+      "value": 16,
+      "doc": "Linux kernel-userland Netlink socket family"
+    },
+    {
+      "name": "AF_VSOCK",
+      "domain": "linux-uapi",
+      "header": "<sys/socket.h>",
+      "value": 40,
+      "doc": "Linux hypervisor-guest AF_VSOCK family (OpenVMM/Kiri)"
+    },
+    {
+      "name": "SOCK_STREAM",
+      "domain": "posix",
+      "header": "<sys/socket.h>",
+      "value": 1,
+      "doc": "Sequenced reliable byte stream socket"
+    },
+    {
+      "name": "SOCK_DGRAM",
+      "domain": "posix",
+      "header": "<sys/socket.h>",
+      "value": 2,
+      "doc": "Connectionless datagram socket (sd_notify)"
+    },
+    {
+      "name": "SOCK_SEQPACKET",
+      "domain": "posix",
+      "header": "<sys/socket.h>",
+      "value": 5,
+      "doc": "Sequenced reliable record-boundary socket"
+    },
+    {
+      "name": "SOCK_NONBLOCK",
+      "domain": "gnu",
+      "header": "<sys/socket.h>",
+      "value": 2048,
+      "doc": "O_NONBLOCK atomic socket creation flag"
+    },
+    {
+      "name": "SOCK_CLOEXEC",
+      "domain": "posix",
+      "header": "<sys/socket.h>",
+      "value": 524288,
+      "doc": "FD_CLOEXEC atomic socket creation flag (POSIX.1-2024)"
+    },
+    {
+      "name": "SOL_SOCKET",
+      "domain": "posix",
+      "header": "<sys/socket.h>",
+      "value": 1,
+      "doc": "Socket-level setsockopt/getsockopt layer"
+    },
+    {
+      "name": "SO_REUSEADDR",
+      "domain": "posix",
+      "header": "<sys/socket.h>",
+      "value": 2,
+      "doc": "Allow local address reuse"
+    },
+    {
+      "name": "SO_KEEPALIVE",
+      "domain": "posix",
+      "header": "<sys/socket.h>",
+      "value": 9,
+      "doc": "Enable TCP keepalive probes"
+    },
+    {
+      "name": "SO_REUSEPORT",
+      "domain": "linux-uapi",
+      "header": "<sys/socket.h>",
+      "value": 15,
+      "doc": "Multi-listener socket load distribution"
+    },
+    {
+      "name": "SO_PASSCRED",
+      "domain": "gnu",
+      "header": "<sys/socket.h>",
+      "value": 16,
+      "doc": "Receive SCM_CREDENTIALS ancillary messages"
+    },
+    {
+      "name": "SO_PEERCRED",
+      "domain": "gnu",
+      "header": "<sys/socket.h>",
+      "value": 17,
+      "doc": "Query Unix socket peer pid/uid/gid (struct ucred)"
+    },
+    {
+      "name": "SCM_RIGHTS",
+      "domain": "unix",
+      "header": "<sys/socket.h>",
+      "value": 1,
+      "doc": "Pass open file descriptors over AF_UNIX"
+    },
+    {
+      "name": "SCM_CREDENTIALS",
+      "domain": "gnu",
+      "header": "<sys/socket.h>",
+      "value": 2,
+      "doc": "Pass process credentials over AF_UNIX"
+    },
+    {
+      "name": "SUN_PATH_MAX",
+      "domain": "unix",
+      "header": "<sys/un.h>",
+      "value": 108,
+      "doc": "Maximum byte length of sockaddr_un.sun_path on Linux"
+    },
+    {
+      "name": "CLONE_NEWNS",
+      "domain": "linux-uapi",
+      "header": "<linux/sched.h>",
+      "value": 131072,
+      "doc": "New mount namespace"
+    },
+    {
+      "name": "CLONE_NEWCGROUP",
+      "domain": "linux-uapi",
+      "header": "<linux/sched.h>",
+      "value": 33554432,
+      "doc": "New cgroup namespace"
+    },
+    {
+      "name": "CLONE_NEWUTS",
+      "domain": "linux-uapi",
+      "header": "<linux/sched.h>",
+      "value": 67108864,
+      "doc": "New UTS hostname namespace"
+    },
+    {
+      "name": "CLONE_NEWIPC",
+      "domain": "linux-uapi",
+      "header": "<linux/sched.h>",
+      "value": 134217728,
+      "doc": "New IPC namespace"
+    },
+    {
+      "name": "CLONE_NEWUSER",
+      "domain": "linux-uapi",
+      "header": "<linux/sched.h>",
+      "value": 268435456,
+      "doc": "New unprivileged user namespace"
+    },
+    {
+      "name": "CLONE_NEWPID",
+      "domain": "linux-uapi",
+      "header": "<linux/sched.h>",
+      "value": 536870912,
+      "doc": "New PID namespace"
+    },
+    {
+      "name": "CLONE_NEWNET",
+      "domain": "linux-uapi",
+      "header": "<linux/sched.h>",
+      "value": 1073741824,
+      "doc": "New network namespace"
+    },
+    {
+      "name": "RESOLVE_BENEATH",
+      "domain": "linux-uapi",
+      "header": "<linux/openat2.h>",
+      "value": 8,
+      "doc": "openat2: forbid escaping dirfd"
+    },
+    {
+      "name": "RESOLVE_IN_ROOT",
+      "domain": "linux-uapi",
+      "header": "<linux/openat2.h>",
+      "value": 16,
+      "doc": "openat2: treat dirfd as chroot root"
+    },
+    {
+      "name": "PR_SET_TIMERSLACK",
+      "domain": "linux-uapi",
+      "header": "<linux/prctl.h>",
+      "value": 29,
+      "doc": "Set per-thread timer slack in nanoseconds (CachyOS 50us tuning)"
+    },
+    {
+      "name": "EX_OK",
+      "domain": "sysexits",
+      "header": "<sysexits.h>",
+      "value": 0,
+      "doc": "Successful termination"
+    },
+    {
+      "name": "EX_USAGE",
+      "domain": "sysexits",
+      "header": "<sysexits.h>",
+      "value": 64,
+      "doc": "Command line usage error"
+    },
+    {
+      "name": "EX_DATAERR",
+      "domain": "sysexits",
+      "header": "<sysexits.h>",
+      "value": 65,
+      "doc": "Data format error"
+    },
+    {
+      "name": "EX_NOINPUT",
+      "domain": "sysexits",
+      "header": "<sysexits.h>",
+      "value": 66,
+      "doc": "Cannot open input"
+    },
+    {
+      "name": "EX_UNAVAILABLE",
+      "domain": "sysexits",
+      "header": "<sysexits.h>",
+      "value": 69,
+      "doc": "Service unavailable"
+    },
+    {
+      "name": "EX_SOFTWARE",
+      "domain": "sysexits",
+      "header": "<sysexits.h>",
+      "value": 70,
+      "doc": "Internal software error"
+    },
+    {
+      "name": "EX_OSERR",
+      "domain": "sysexits",
+      "header": "<sysexits.h>",
+      "value": 71,
+      "doc": "Operating system error"
+    },
+    {
+      "name": "EX_IOERR",
+      "domain": "sysexits",
+      "header": "<sysexits.h>",
+      "value": 74,
+      "doc": "Input/output error"
+    },
+    {
+      "name": "EX_TEMPFAIL",
+      "domain": "sysexits",
+      "header": "<sysexits.h>",
+      "value": 75,
+      "doc": "Temporary failure; retry later"
+    },
+    {
+      "name": "EX_PROTOCOL",
+      "domain": "sysexits",
+      "header": "<sysexits.h>",
+      "value": 76,
+      "doc": "Remote protocol error"
+    },
+    {
+      "name": "EX_NOPERM",
+      "domain": "sysexits",
+      "header": "<sysexits.h>",
+      "value": 77,
+      "doc": "Permission denied"
+    },
+    {
+      "name": "EX_CONFIG",
+      "domain": "sysexits",
+      "header": "<sysexits.h>",
+      "value": 78,
+      "doc": "Configuration error"
+    },
+    {
+      "name": "POSIX_EXIT_NOT_EXECUTABLE",
+      "domain": "posix",
+      "header": "POSIX.1-2024",
+      "value": 126,
+      "doc": "Command found but not executable"
+    },
+    {
+      "name": "POSIX_EXIT_NOT_FOUND",
+      "domain": "posix",
+      "header": "POSIX.1-2024",
+      "value": 127,
+      "doc": "Command not found"
+    },
+    {
+      "name": "POSIX_EXIT_SIGNAL_BASE",
+      "domain": "posix",
+      "header": "POSIX.1-2024",
+      "value": 128,
+      "doc": "Process terminated by signal N -> exit 128 + N"
+    }
+  ]
+}

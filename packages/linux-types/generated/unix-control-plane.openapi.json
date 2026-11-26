@@ -1,0 +1,674 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Aphrody Pure-Rust OS — Unix / POSIX / Linux UAPI / GNU / freedesktop Control Plane",
+    "version": "2026.11.0",
+    "summary": "Type-safe AF_UNIX & HTTP/1.1 control plane backed by compiler-verified ABI IR",
+    "license": {
+      "name": "MIT OR Apache-2.0"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost",
+      "description": "AF_UNIX /run/fw/fw.sock / $XDG_RUNTIME_DIR/fw/fw.sock"
+    },
+    {
+      "url": "http://10.200.77.5:2375",
+      "description": "WireGuard mesh Linux node n2 (zero WSL2)"
+    }
+  ],
+  "x-aphrody-abi": {
+    "liveVerified": false,
+    "compiler": "static-x86_64-linux-baseline",
+    "kernelRelease": "v7.3.5-uapi",
+    "targetTriple": "x86_64-unknown-linux-gnu",
+    "linuxUapiCounts": {
+      "enumerators": 21612,
+      "enums": 1674,
+      "ioctlSizeMismatches": 0,
+      "ioctls": 2356,
+      "ioctlsWithStructArgument": 1202,
+      "macroConstants": 29313,
+      "macrosAmbiguous": 384,
+      "macrosNotConstant": 879,
+      "macrosShadowingEnumerators": 2,
+      "offsetsChecked": 27416,
+      "sizesChecked": 5380,
+      "structs": 5260,
+      "syscalls": 386,
+      "typedefAliases": 208,
+      "typedefRecords": 45,
+      "unions": 75
+    },
+    "specs": {
+      "fhs": {
+        "version": "3.0",
+        "runtimeDir": "/run",
+        "legacyRuntimeCompat": "/var/run",
+        "systemConfigDir": "/etc/fw",
+        "systemStateDir": "/var/lib/fw",
+        "systemCacheDir": "/var/cache/fw",
+        "systemDataDir": "/usr/share/fw",
+        "osReleasePath": "/etc/os-release",
+        "kiriSocket": "/run/kiri/kiri.sock",
+        "fwControlSocket": "/run/fw/fw.sock",
+        "vmmVsockDir": "/run/fw/vmm",
+        "postgresSocketDir": "/run/postgresql",
+        "redisSocket": "/run/fw/redis/redis.sock"
+      },
+      "xdg": {
+        "spec": "freedesktop.org XDG Base Directory Specification",
+        "version": "0.8",
+        "configHome": {
+          "env": "XDG_CONFIG_HOME",
+          "defaultRel": ".config/fw"
+        },
+        "dataHome": {
+          "env": "XDG_DATA_HOME",
+          "defaultRel": ".local/share/fw"
+        },
+        "stateHome": {
+          "env": "XDG_STATE_HOME",
+          "defaultRel": ".local/state/fw"
+        },
+        "cacheHome": {
+          "env": "XDG_CACHE_HOME",
+          "defaultRel": ".cache/fw"
+        },
+        "runtimeDir": {
+          "env": "XDG_RUNTIME_DIR",
+          "fallbackPattern": "/run/user/$UID",
+          "modeOctal": "0700"
+        },
+        "kiriRootlessSocket": "$XDG_RUNTIME_DIR/kiri/kiri.sock",
+        "fwUserSocket": "$XDG_RUNTIME_DIR/fw/fw.sock"
+      },
+      "freedesktop": {
+        "dbusSession": {
+          "env": "DBUS_SESSION_BUS_ADDRESS",
+          "defaultAddress": "unix:path=$XDG_RUNTIME_DIR/bus",
+          "wellKnown": "org.freedesktop.DBus"
+        },
+        "dbusSystem": {
+          "address": "unix:path=/run/dbus/system_bus_socket",
+          "portal": "org.freedesktop.portal.Desktop",
+          "systemd": "org.freedesktop.systemd1"
+        },
+        "wayland": {
+          "env": "WAYLAND_DISPLAY",
+          "defaultSocket": "$XDG_RUNTIME_DIR/wayland-0",
+          "globals": [
+            "wl_display",
+            "wl_registry",
+            "wl_compositor",
+            "xdg_wm_base"
+          ]
+        },
+        "systemd": {
+          "notifyEnv": "NOTIFY_SOCKET",
+          "socketType": "SOCK_DGRAM",
+          "activationEnvs": [
+            "LISTEN_FDS",
+            "LISTEN_PID",
+            "LISTEN_FDNAMES"
+          ]
+        },
+        "osRelease": {
+          "spec": "os-release(5)",
+          "paths": [
+            "/etc/os-release",
+            "/usr/lib/os-release"
+          ]
+        }
+      },
+      "posix": {
+        "standard": "IEEE Std 1003.1-2024 (POSIX.1-2024 / Issue 8)",
+        "shell": "aphrody sh",
+        "appletsCrate": "src/uutils",
+        "forbidUnsafe": true
+      },
+      "gnu": {
+        "standards": "GNU Coding Standards + glibc Linux extensions",
+        "extensions": [
+          "SO_PEERCRED",
+          "SCM_CREDENTIALS",
+          "SOCK_NONBLOCK",
+          "awk",
+          "sed",
+          "grep",
+          "jq",
+          "column"
+        ]
+      },
+      "oci": {
+        "runtimeSpec": "1.2.0",
+        "imageSpec": "1.1.0",
+        "distributionSpec": "1.1.0",
+        "engineApi": "1.47",
+        "primaryEngine": "aphrody-labs/kiri@aphrody",
+        "wsl2Purged": true
+      }
+    }
+  },
+  "paths": {
+    "/v1/ostd/version": {
+      "get": {
+        "operationId": "getOstdVersion",
+        "summary": "Read /proc/ostd/version & /etc/os-release",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/linux/sysctl": {
+      "get": {
+        "operationId": "getLinuxSysctl",
+        "summary": "Read CachyOS Linux /proc/sys parameters",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/linux/abi": {
+      "get": {
+        "operationId": "getUnixAbiIr",
+        "summary": "Fetch compiler-verified Unix/POSIX/Linux/GNU + Wasm32 ABI IR",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/vmm/openvmm": {
+      "get": {
+        "operationId": "getOpenVmmStatus",
+        "summary": "Inspect OpenVMM/OpenHCL KVM/WHP & virtiofs policy",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/oci/kiri": {
+      "get": {
+        "operationId": "getKiriStatus",
+        "summary": "Inspect Kiri-Core OCI 1.2 + Swarm engine (zero WSL2)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/posix/exec": {
+      "post": {
+        "operationId": "execPosixShell",
+        "summary": "Execute pure-Rust aphrody sh script / 67 uutils applets",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/freedesktop/xdg": {
+      "get": {
+        "operationId": "getFreedesktopPaths",
+        "summary": "Read FHS 3.0, XDG 0.8, D-Bus, Wayland & systemd socket paths",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Aphrody_sockaddr_un": {
+        "type": "object",
+        "description": "struct sockaddr_un (<sys/un.h>) — 110 bytes, align 2. POSIX.1-2024 Unix domain socket address (AF_UNIX, sun_path[108])",
+        "x-abi-size": 110,
+        "x-abi-align": 2,
+        "x-c-header": "<sys/un.h>",
+        "properties": {
+          "sun_family": {
+            "type": "integer",
+            "description": "u16 at byte offset 0 (2B)"
+          },
+          "sun_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 108,
+            "maxItems": 108,
+            "description": "u8[108] at byte offset 2"
+          }
+        },
+        "required": [
+          "sun_family",
+          "sun_path"
+        ]
+      },
+      "Aphrody_ucred": {
+        "type": "object",
+        "description": "struct ucred (<sys/socket.h>) — 12 bytes, align 4. Linux/GNU Unix socket peer credentials (SO_PEERCRED / SCM_CREDENTIALS)",
+        "x-abi-size": 12,
+        "x-abi-align": 4,
+        "x-c-header": "<sys/socket.h>",
+        "properties": {
+          "pid": {
+            "type": "integer",
+            "description": "i32 at byte offset 0 (4B)"
+          },
+          "uid": {
+            "type": "integer",
+            "description": "u32 at byte offset 4 (4B)"
+          },
+          "gid": {
+            "type": "integer",
+            "description": "u32 at byte offset 8 (4B)"
+          }
+        },
+        "required": [
+          "pid",
+          "uid",
+          "gid"
+        ]
+      },
+      "Aphrody_sockaddr_vm": {
+        "type": "object",
+        "description": "struct sockaddr_vm (<linux/vm_sockets.h>) — 16 bytes, align 4. Linux AF_VSOCK address for OpenVMM / Kiri microVM host-guest IPC",
+        "x-abi-size": 16,
+        "x-abi-align": 4,
+        "x-c-header": "<linux/vm_sockets.h>",
+        "properties": {
+          "svm_family": {
+            "type": "integer",
+            "description": "u16 at byte offset 0 (2B)"
+          },
+          "svm_reserved1": {
+            "type": "integer",
+            "description": "u16 at byte offset 2 (2B)"
+          },
+          "svm_port": {
+            "type": "integer",
+            "description": "u32 at byte offset 4 (4B)"
+          },
+          "svm_cid": {
+            "type": "integer",
+            "description": "u32 at byte offset 8 (4B)"
+          },
+          "svm_flags": {
+            "type": "integer",
+            "description": "u8 at byte offset 12 (1B)"
+          },
+          "svm_zero": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "u8[3] at byte offset 13"
+          }
+        },
+        "required": [
+          "svm_family",
+          "svm_reserved1",
+          "svm_port",
+          "svm_cid",
+          "svm_flags",
+          "svm_zero"
+        ]
+      },
+      "Aphrody_pollfd": {
+        "type": "object",
+        "description": "struct pollfd (<poll.h>) — 8 bytes, align 4. POSIX.1-2024 poll(2) file descriptor readiness descriptor",
+        "x-abi-size": 8,
+        "x-abi-align": 4,
+        "x-c-header": "<poll.h>",
+        "properties": {
+          "fd": {
+            "type": "integer",
+            "description": "i32 at byte offset 0 (4B)"
+          },
+          "events": {
+            "type": "integer",
+            "description": "i16 at byte offset 4 (2B)"
+          },
+          "revents": {
+            "type": "integer",
+            "description": "i16 at byte offset 6 (2B)"
+          }
+        },
+        "required": [
+          "fd",
+          "events",
+          "revents"
+        ]
+      },
+      "Aphrody_timespec": {
+        "type": "object",
+        "description": "struct timespec (<time.h>) — 16 bytes, align 8. POSIX.1-2024 nanosecond-precision timestamp",
+        "x-abi-size": 16,
+        "x-abi-align": 8,
+        "x-c-header": "<time.h>",
+        "properties": {
+          "tv_sec": {
+            "type": "integer",
+            "description": "i64 at byte offset 0 (8B)"
+          },
+          "tv_nsec": {
+            "type": "integer",
+            "description": "i64 at byte offset 8 (8B)"
+          }
+        },
+        "required": [
+          "tv_sec",
+          "tv_nsec"
+        ]
+      },
+      "Aphrody_clone_args": {
+        "type": "object",
+        "description": "struct clone_args (<linux/sched.h>) — 88 bytes, align 8. Linux clone3(2) namespace + cgroup v2 atomic container spawn descriptor",
+        "x-abi-size": 88,
+        "x-abi-align": 8,
+        "x-c-header": "<linux/sched.h>",
+        "properties": {
+          "flags": {
+            "type": "integer",
+            "description": "u64 at byte offset 0 (8B)"
+          },
+          "pidfd": {
+            "type": "integer",
+            "description": "u64 at byte offset 8 (8B)"
+          },
+          "child_tid": {
+            "type": "integer",
+            "description": "u64 at byte offset 16 (8B)"
+          },
+          "parent_tid": {
+            "type": "integer",
+            "description": "u64 at byte offset 24 (8B)"
+          },
+          "exit_signal": {
+            "type": "integer",
+            "description": "u64 at byte offset 32 (8B)"
+          },
+          "stack": {
+            "type": "integer",
+            "description": "u64 at byte offset 40 (8B)"
+          },
+          "stack_size": {
+            "type": "integer",
+            "description": "u64 at byte offset 48 (8B)"
+          },
+          "tls": {
+            "type": "integer",
+            "description": "u64 at byte offset 56 (8B)"
+          },
+          "set_tid": {
+            "type": "integer",
+            "description": "u64 at byte offset 64 (8B)"
+          },
+          "set_tid_size": {
+            "type": "integer",
+            "description": "u64 at byte offset 72 (8B)"
+          },
+          "cgroup": {
+            "type": "integer",
+            "description": "u64 at byte offset 80 (8B)"
+          }
+        },
+        "required": [
+          "flags",
+          "pidfd",
+          "child_tid",
+          "parent_tid",
+          "exit_signal",
+          "stack",
+          "stack_size",
+          "tls",
+          "set_tid",
+          "set_tid_size",
+          "cgroup"
+        ]
+      },
+      "Aphrody_open_how": {
+        "type": "object",
+        "description": "struct open_how (<linux/openat2.h>) — 24 bytes, align 8. Linux openat2(2) confined path resolution flags (RESOLVE_IN_ROOT / RESOLVE_BENEATH)",
+        "x-abi-size": 24,
+        "x-abi-align": 8,
+        "x-c-header": "<linux/openat2.h>",
+        "properties": {
+          "flags": {
+            "type": "integer",
+            "description": "u64 at byte offset 0 (8B)"
+          },
+          "mode": {
+            "type": "integer",
+            "description": "u64 at byte offset 8 (8B)"
+          },
+          "resolve": {
+            "type": "integer",
+            "description": "u64 at byte offset 16 (8B)"
+          }
+        },
+        "required": [
+          "flags",
+          "mode",
+          "resolve"
+        ]
+      },
+      "Aphrody_mount_attr": {
+        "type": "object",
+        "description": "struct mount_attr (<linux/mount.h>) — 32 bytes, align 8. Linux mount_setattr(2) idmapped and read-only mount attribute descriptor",
+        "x-abi-size": 32,
+        "x-abi-align": 8,
+        "x-c-header": "<linux/mount.h>",
+        "properties": {
+          "attr_set": {
+            "type": "integer",
+            "description": "u64 at byte offset 0 (8B)"
+          },
+          "attr_clr": {
+            "type": "integer",
+            "description": "u64 at byte offset 8 (8B)"
+          },
+          "propagation": {
+            "type": "integer",
+            "description": "u64 at byte offset 16 (8B)"
+          },
+          "userns_fd": {
+            "type": "integer",
+            "description": "u64 at byte offset 24 (8B)"
+          }
+        },
+        "required": [
+          "attr_set",
+          "attr_clr",
+          "propagation",
+          "userns_fd"
+        ]
+      },
+      "Aphrody_landlock_ruleset_attr": {
+        "type": "object",
+        "description": "struct landlock_ruleset_attr (<linux/landlock.h>) — 24 bytes, align 8. Linux Landlock LSM unprivileged filesystem/network sandbox ruleset attributes",
+        "x-abi-size": 24,
+        "x-abi-align": 8,
+        "x-c-header": "<linux/landlock.h>",
+        "properties": {
+          "handled_access_fs": {
+            "type": "integer",
+            "description": "u64 at byte offset 0 (8B)"
+          },
+          "handled_access_net": {
+            "type": "integer",
+            "description": "u64 at byte offset 8 (8B)"
+          },
+          "scoped": {
+            "type": "integer",
+            "description": "u64 at byte offset 16 (8B)"
+          }
+        },
+        "required": [
+          "handled_access_fs",
+          "handled_access_net",
+          "scoped"
+        ]
+      },
+      "Aphrody_seccomp_data": {
+        "type": "object",
+        "description": "struct seccomp_data (<linux/seccomp.h>) — 64 bytes, align 8. Linux seccomp-BPF syscall filter input packet",
+        "x-abi-size": 64,
+        "x-abi-align": 8,
+        "x-c-header": "<linux/seccomp.h>",
+        "properties": {
+          "nr": {
+            "type": "integer",
+            "description": "i32 at byte offset 0 (4B)"
+          },
+          "arch": {
+            "type": "integer",
+            "description": "u32 at byte offset 4 (4B)"
+          },
+          "instruction_pointer": {
+            "type": "integer",
+            "description": "u64 at byte offset 8 (8B)"
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 6,
+            "maxItems": 6,
+            "description": "u64[6] at byte offset 16"
+          }
+        },
+        "required": [
+          "nr",
+          "arch",
+          "instruction_pointer",
+          "args"
+        ]
+      },
+      "Aphrody_nlmsghdr": {
+        "type": "object",
+        "description": "struct nlmsghdr (<linux/netlink.h>) — 16 bytes, align 4. Linux Netlink (AF_NETLINK / rtnetlink / nftables) message header",
+        "x-abi-size": 16,
+        "x-abi-align": 4,
+        "x-c-header": "<linux/netlink.h>",
+        "properties": {
+          "nlmsg_len": {
+            "type": "integer",
+            "description": "u32 at byte offset 0 (4B)"
+          },
+          "nlmsg_type": {
+            "type": "integer",
+            "description": "u16 at byte offset 4 (2B)"
+          },
+          "nlmsg_flags": {
+            "type": "integer",
+            "description": "u16 at byte offset 6 (2B)"
+          },
+          "nlmsg_seq": {
+            "type": "integer",
+            "description": "u32 at byte offset 8 (4B)"
+          },
+          "nlmsg_pid": {
+            "type": "integer",
+            "description": "u32 at byte offset 12 (4B)"
+          }
+        },
+        "required": [
+          "nlmsg_len",
+          "nlmsg_type",
+          "nlmsg_flags",
+          "nlmsg_seq",
+          "nlmsg_pid"
+        ]
+      },
+      "Aphrody_new_utsname": {
+        "type": "object",
+        "description": "struct new_utsname (<linux/utsname.h>) — 390 bytes, align 1. Linux uname(2) kernel identity record (6 x 65-byte NUL-terminated fields)",
+        "x-abi-size": 390,
+        "x-abi-align": 1,
+        "x-c-header": "<linux/utsname.h>",
+        "properties": {
+          "sysname": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 65,
+            "maxItems": 65,
+            "description": "u8[65] at byte offset 0"
+          },
+          "nodename": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 65,
+            "maxItems": 65,
+            "description": "u8[65] at byte offset 65"
+          },
+          "release": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 65,
+            "maxItems": 65,
+            "description": "u8[65] at byte offset 130"
+          },
+          "version": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 65,
+            "maxItems": 65,
+            "description": "u8[65] at byte offset 195"
+          },
+          "machine": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 65,
+            "maxItems": 65,
+            "description": "u8[65] at byte offset 260"
+          },
+          "domainname": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 65,
+            "maxItems": 65,
+            "description": "u8[65] at byte offset 325"
+          }
+        },
+        "required": [
+          "sysname",
+          "nodename",
+          "release",
+          "version",
+          "machine",
+          "domainname"
+        ]
+      }
+    }
+  }
+}

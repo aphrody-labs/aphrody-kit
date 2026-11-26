@@ -1,0 +1,34 @@
+{
+  "name": "webkit-upstream-kit",
+  "displayName": "WebKit & JSC Upstream Kit",
+  "version": "1.0.0",
+  "description": "Upstream WebKit/WebKit (eb00b31ae355) .claude plugins (build-webkit, git-webkit, reduce-header-includes) + style/security policies + oven-sh/WebKit (cad01dc3cd19) JSC/WTF/bmalloc/AOT engineering guide converted to agy format.",
+  "suggestedPrompts": [
+    "Build or inspect JavaScriptCore in oven-sh/WebKit with CMake/Ninja or lanes.mjs",
+    "Convert WebKit commit hashes to NNNNNN@main identifiers or inspect build-webkit xcresult failures",
+    "Reduce unnecessary #include headers in JavaScriptCore or WTF"
+  ],
+  "category": [
+    "Developer Tools",
+    "Compilers & Runtimes"
+  ],
+  "author": {
+    "name": "WebKit & oven-sh/WebKit (packaged for Aphrody)",
+    "url": "https://github.com/WebKit/WebKit"
+  },
+  "homepage": "https://webkit.org/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WebKit/WebKit"
+  },
+  "license": "BSD-2-Clause",
+  "keywords": [
+    "webkit",
+    "jsc",
+    "wtf",
+    "bmalloc",
+    "cpp",
+    "cmake",
+    "git-webkit"
+  ]
+}

@@ -1,0 +1,13 @@
+/target
+/node_modules
+/packages/*/node_modules
+/dist
+/.venv
+/.ruff_cache
+__pycache__/
+*.pyc
+*.tgz
+*.log
+.env
+.env.*
+.DS_Store

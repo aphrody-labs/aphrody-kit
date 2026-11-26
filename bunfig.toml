@@ -1,0 +1,19 @@
+# Bun PM: isolated global store + global cache + npm & GitHub Packages scopes.
+[install]
+linker = "isolated"
+globalStore = true
+minimumReleaseAge = 259200
+minimumReleaseAgeExcludes = ["typescript"]
+
+[install.cache]
+disable = false
+disableManifest = false
+
+[install.scopes]
+"@aphrody" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_PACKAGES_TOKEN" }
+
+[run]
+bun = true
+
+[test]
+preload = []

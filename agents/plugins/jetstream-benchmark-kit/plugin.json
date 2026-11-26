@@ -1,0 +1,34 @@
+{
+  "name": "jetstream-benchmark-kit",
+  "displayName": "JetStream Benchmark Kit",
+  "version": "3.0.0-alpha",
+  "description": "Upstream WebKit/JetStream (5fb9b4915f47) JavaScript & WebAssembly benchmark harness, CLI/browser flags, RAMification memory profiler, and multi-engine governance practices mapped to Aphrody's bench/engines/jetstream-hyperfine.ts.",
+  "suggestedPrompts": [
+    "Run JetStream in jsc/v8/spidermonkey shell or headless Chrome with JSON results",
+    "Profile JSC heap footprint and peak RSS with RAMification.py across JIT and no-JIT modes",
+    "Compare Bun (JSC) and Aphrody pure-Rust engines via bench/engines/jetstream-hyperfine.ts"
+  ],
+  "category": [
+    "Benchmarking",
+    "Performance"
+  ],
+  "author": {
+    "name": "WebKit/JetStream (packaged for Aphrody)",
+    "url": "https://github.com/WebKit/JetStream"
+  },
+  "homepage": "https://webkit-jetstream-preview.netlify.app/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WebKit/JetStream"
+  },
+  "license": "BSD-2-Clause",
+  "keywords": [
+    "jetstream",
+    "webkit",
+    "jsc",
+    "wasm",
+    "benchmark",
+    "ramification",
+    "hyperfine"
+  ]
+}

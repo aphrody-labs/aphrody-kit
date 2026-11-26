@@ -1,0 +1,26 @@
+[package]
+name = "aphrody-abi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Stable C ABI shared/static library exposing aphrody-corelib and aphrody-craft-gpui to Bun FFI, Python ctypes, Go cgo, and C/C++."
+keywords = ["ffi", "abi", "cdylib", "bun", "zerocopy"]
+categories = ["api-bindings", "external-ffi-bindings"]
+
+[lib]
+name = "aphrody_abi"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+aphrody-corelib = { workspace = true }
+aphrody-craft-gpui = { workspace = true }
+libc = { workspace = true }
+
+# C ABI crate must declare `#[unsafe(no_mangle)]` and dereference raw FFI pointers.
+[lints.rust]
+unsafe_code = "allow"
+redundant_imports = "warn"

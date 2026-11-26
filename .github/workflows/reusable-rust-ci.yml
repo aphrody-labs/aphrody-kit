@@ -1,0 +1,47 @@
+name: Reusable Rust CI (sccache + lld + Thin LTO)
+
+on:
+  workflow_call:
+    inputs:
+      toolchain:
+        description: "Rust toolchain channel (nightly-2026-11-14 or 1.100.0)"
+        type: string
+        default: "nightly-2026-11-14"
+      clippy_args:
+        description: "Extra clippy flags"
+        type: string
+        default: "--workspace --all-targets"
+      test_args:
+        description: "Extra cargo test flags"
+        type: string
+        default: "--workspace"
+      build_profile:
+        description: "Optional release profile to verify (e.g. release-thin)"
+        type: string
+        default: ""
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TERM_COLOR: always
+      RUSTC_WRAPPER: sccache
+      RUSTFLAGS: "-C link-arg=-fuse-ld=lld -C link-arg=-Wl,--gc-sections"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ inputs.toolchain }}
+          components: rustfmt, clippy
+      - uses: mozilla-actions/sccache-action@v0.0.9
+      - uses: Swatinem/rust-cache@v2
+      - name: Install clang + lld
+        run: sudo apt-get update && sudo apt-get install -y clang lld
+      - name: Format, Clippy & Test
+        run: |
+          cargo fmt --all --check
+          cargo clippy ${{ inputs.clippy_args }} -- -D warnings
+          cargo test ${{ inputs.test_args }}
+      - name: Optional Release Build
+        if: inputs.build_profile != ''
+        run: cargo build --workspace --profile ${{ inputs.build_profile }}

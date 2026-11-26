@@ -1,0 +1,29 @@
+[project]
+name = "aphrody-kit"
+version = "0.1.0"
+description = "Python uv/ruff bindings and utilities for Aphrody Corelib C ABI"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT OR Apache-2.0" }
+authors = [{ name = "aphrody-dev", email = "contact@aphrody.com" }]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["packages/py-kit"]
+
+[tool.ruff.lint]
+# Google Python Style Guide alignment
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]
+ignore = []
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"

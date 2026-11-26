@@ -1,0 +1,28 @@
+name: Release & Publish
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run packaging dry-run without publishing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+
+jobs:
+  release:
+    uses: ./.github/workflows/reusable-release.yml
+    with:
+      toolchain: "nightly-2026-11-14"
+      crates_exclude: "xtask"
+      npm_packages: "packages/abi"
+      abi_crate: "aphrody-abi"
+      dry_run: ${{ github.event.inputs.dry_run == 'true' }}
+    secrets: inherit

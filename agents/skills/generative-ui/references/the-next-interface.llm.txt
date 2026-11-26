@@ -1,0 +1,48 @@
+# The Next Interface (Google Design, Gemini) — LLM digest
+source: https://design.google/library/the-next-interface-gemini
+type: condensed paraphrase for agents; not the article text. Read the source for quotes.
+people: Jenny Blackburn (VP, Google DeepMind), Matias Duarte (Google Fellow), James Gundersen (motion), Gabriella Schwarz (model design), Justin Marx (Immersive View), Anna Sera Garcia (type system), Brett Barros, James Zanoni, Sanchit Sawaria
+media: 8 mp4 clips on storage.googleapis.com/gd-prod/media/ (hero, gym rep tracker, particle "thinking" motion, canvas examples); watch with skills/watch
+
+## Thesis
+AI products repeat the "horseless carriage" mistake: new capability (vision, voice, code, reasoning) squeezed into an old container (a chat text box). Design for people, not for the model. The goal is restored human agency (example: voice gives independence to a user who cannot use touch screens).
+
+## Three shifts
+1. Living layouts
+   - Drop fixed cards and grids when the system understands its own output.
+   - Compose editorial layouts per answer: typography, hierarchy, imagery, negative space shaped around intent.
+   - Rule: the content is the interface; never dump a wall of text.
+2. Ambient communication
+   - No mode toggles (keyboard / mic / camera buttons). Input flows like talking to a person: speech, gesture, gaze.
+   - Camera becomes a shared canvas: recognized objects become tappable prompts.
+   - Replace spinners with living motion: particle clusters (murmuration-like) that gather around what the model sees and pulse while it thinks. Motion = evidence of perception and reasoning.
+3. Continuous collaboration
+   - Proactive, context-aware help (equipment in view -> rep tracker; delayed flight -> alternatives).
+   - Stop choreographing every path; design conditions, constraints and judgment the system adapts within.
+
+## Teaching taste to models
+- Models default to excess (filler words, visual overload). Design decides what must NOT be generated.
+- Method: log real prompts, catch failure modes, hand-edit "golden responses", encode them as system instructions (an editorial spine that self-edits and respects reading time).
+- Immersive explanations: spatial canvas, images explain mechanics, text in the margins.
+- Generated images flatten detail; enforce selective focus (tilt-shift, low angle, shallow depth of field).
+- Avoid photorealism where it implies forensic accuracy; dioramas / matte resin give clarity with honest expectations.
+- One shared visual signature (warm golden-hour light) unifies unrelated topics; add physics-aware exceptions (no sunset in space), reconstruct ruins in their living state, steer anatomy away from gore.
+
+## Designers build their own instruments
+- Type stress tools against live model output (scale, tracking, leading, optical size) before code.
+- Live-build overlay (browser extension): inspect and nudge spacing, icons, radii on the running app, emit reviewable code, "point and speak" edits.
+- Designers ship fixes directly with AI-assisted coding (bug seen in the morning, PR before lunch).
+- Takeaway: the gap between imagining and implementing is collapsing; designers act as creative directors and makers.
+
+## Craft in the AI age
+- Unprompted models average the internet into clichés; the designer's point of view is the differentiator.
+- Fundamentals are unchanged: composition, color, typography, hierarchy, taste.
+- A prompt is an opening sketch; output is raw material to art-direct.
+
+## Agent rules derived
+- R1 Layout per content: choose structure from the answer's shape (comparison -> table, process -> steps, place -> map/canvas), not a fixed chat bubble.
+- R2 No mode switches when input can be inferred; offer all inputs at once.
+- R3 Feedback motion shows what the system attends to; avoid generic spinners; one orchestrated motion, start and end defined, honour reduced motion.
+- R4 Restraint: say less, show selective focus, one visual signature per product.
+- R5 Encode taste as examples plus explicit negatives (what not to generate).
+- R6 Prototype against live output, not static mocks.
