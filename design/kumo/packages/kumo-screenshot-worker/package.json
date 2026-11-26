@@ -1,0 +1,25 @@
+{
+  "name": "@cloudflare/kumo-screenshot-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare Worker for capturing screenshots of Kumo docs pages (visual regression testing)",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "bunx wrangler dev",
+    "deploy": "bunx wrangler deploy",
+    "typecheck": "bunx tsc --noEmit",
+    "cf-typegen": "bunx wrangler types",
+    "lint": "bun lint src/"
+  },
+  "dependencies": {
+    "@cloudflare/puppeteer": "^1.0.0",
+    "hono": "^4.13.5"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "wrangler": "catalog:"
+  }
+}

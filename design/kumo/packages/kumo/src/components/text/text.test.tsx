@@ -1,0 +1,145 @@
+import { describe, expect, it } from "vite-plus/test";
+import { render } from "@testing-library/react";
+import { Text, textVariants } from "./text";
+
+describe("Text", () => {
+  it("renders heading as a 16px semibold span by default", () => {
+    const { container } = render(<Text variant="heading">Heading</Text>);
+    const heading = container.querySelector("span");
+
+    expect(heading).toBeTruthy();
+    expect(heading?.classList.contains("text-lg")).toBe(true);
+    expect(heading?.classList.contains("font-semibold")).toBe(true);
+    expect(container.querySelector("h1, h2, h3, h4, h5, h6")).toBeNull();
+  });
+
+  it("renders a large heading at 20px using the requested element", () => {
+    const { container } = render(
+      <Text variant="heading" size="lg" as="h2">
+        Section title
+      </Text>,
+    );
+    const heading = container.querySelector("h2");
+
+    expect(heading).toBeTruthy();
+    expect(heading?.classList.contains("text-xl")).toBe(true);
+    expect(heading?.classList.contains("font-semibold")).toBe(true);
+  });
+
+  it("renders a compact, muted heading element with a copy variant", () => {
+    const { getByRole } = render(
+      <Text as="h2" variant="secondary" size="base" bold>
+        Payment method
+      </Text>,
+    );
+    const heading = getByRole("heading", { level: 2, name: "Payment method" });
+
+    expect(heading.classList.contains("text-kumo-subtle")).toBe(true);
+    expect(heading.classList.contains("text-kumo-default")).toBe(false);
+    expect(heading.classList.contains("text-base")).toBe(true);
+    expect(heading.classList.contains("font-medium")).toBe(true);
+  });
+
+  it("renders body variant as <p> by default", () => {
+    const { container } = render(<Text>Body copy</Text>);
+    expect(container.querySelector("p")).toBeTruthy();
+  });
+
+  it("uses the token line height for every body font size", () => {
+    const cases = [
+      [{ variant: "body", size: "xs" }, "text-xs"],
+      [{ variant: "body", size: "sm" }, "text-sm"],
+      [{ variant: "body", size: "base" }, "text-base"],
+      [{ variant: "body", size: "lg" }, "text-lg"],
+      [{ variant: "secondary" }, "text-base"],
+      [{ variant: "success" }, "text-base"],
+      [{ variant: "error" }, "text-base"],
+      [{ variant: "mono" }, "text-sm"],
+      [{ variant: "mono-secondary" }, "text-sm"],
+    ] as const;
+
+    for (const [props, sizeClass] of cases) {
+      const classes = textVariants(props).split(" ");
+      expect(classes).toContain(sizeClass);
+      expect(classes.some((c) => c.includes("[inherit]"))).toBe(false);
+    }
+  });
+
+  it("keeps the configured line height for heading variants", () => {
+    expect(textVariants({ variant: "heading" }).split(" ")).toContain(
+      "text-lg",
+    );
+    expect(
+      textVariants({ variant: "heading", size: "lg" }).split(" "),
+    ).toContain("text-xl");
+    expect(textVariants({ variant: "heading1" }).split(" ")).toContain(
+      "text-3xl",
+    );
+    expect(textVariants({ variant: "heading2" }).split(" ")).toContain(
+      "text-2xl",
+    );
+    expect(textVariants({ variant: "heading3" }).split(" ")).toContain(
+      "text-lg",
+    );
+  });
+
+  it("body variant supports optional `as` override", () => {
+    const { container } = render(
+      <Text variant="body" as="span">
+        Inline body
+      </Text>,
+    );
+    expect(container.querySelector("span")).toBeTruthy();
+    expect(container.querySelector("p")).toBeNull();
+  });
+
+  it("allows heading to opt out of semantic heading via as='span'", () => {
+    const { container } = render(
+      <Text variant="heading" as="span">
+        Decorative heading text
+      </Text>,
+    );
+    expect(container.querySelector("span")).toBeTruthy();
+    expect(container.querySelector("h2")).toBeNull();
+  });
+
+  it("renders as <dt> when as='dt'", () => {
+    const { container } = render(<Text as="dt">Term</Text>);
+    expect(container.querySelector("dt")).toBeTruthy();
+    expect(container.querySelector("p")).toBeNull();
+  });
+
+  it("renders as <dd> when as='dd'", () => {
+    const { container } = render(<Text as="dd">Definition</Text>);
+    expect(container.querySelector("dd")).toBeTruthy();
+  });
+
+  it("renders as <label> when as='label'", () => {
+    const { container } = render(<Text as="label">Label</Text>);
+    expect(container.querySelector("label")).toBeTruthy();
+  });
+
+  it("renders as <code> when as='code'", () => {
+    const { container } = render(
+      <Text variant="mono" as="code">
+        const x = 1
+      </Text>,
+    );
+    expect(container.querySelector("code")).toBeTruthy();
+  });
+
+  it("renders as <pre> when as='pre'", () => {
+    const { container } = render(
+      <Text variant="mono" as="pre">
+        preformatted
+      </Text>,
+    );
+    expect(container.querySelector("pre")).toBeTruthy();
+  });
+
+  // Type-level enforcement of the required `as` prop for heading variants
+  // lives in `text.type-spec.tsx`. That file is included in the regular
+  // tsconfig glob, so `pnpm typecheck` evaluates every `@ts-expect-error`
+  // directive and fails if the type contract is broken. Vitest test files
+  // are excluded from tsc, so `@ts-expect-error` is not effective here.
+});

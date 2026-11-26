@@ -20,7 +20,7 @@ Optimized polyglot foundation monorepo uniting reusable Rust crates, C ABI/FFI b
 - [`packages/go-kit`](packages/go-kit): Zero-dependency Go wire framing (`go vet` / `go test`, Google Go Style Guide).
 
 ### Shared Assets
-- [`design/`](design/README.md): Upstream design system reference index (zero-vendor policy).
+- [`design/`](design): Bun-adapted design systems (`astryx`, `base-ui`, `kumo`).
 - [`agents/`](agents): Unified agent marketplace ([`marketplace.json`](agents/marketplace.json), `skills/`, `plugins/`, `subagents/`).
 - [`research/`](research): Centralized research notes across `aphrody`, `shenron`, and `nie`.
 - [`templates/`](templates) & [`examples/`](examples): Shared project templates and standalone examples.

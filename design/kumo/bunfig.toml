@@ -1,0 +1,10 @@
+# Pure-Bun workspace configuration for Cloudflare Kumo + Astro 7 (`packages/kumo`).
+[install]
+exact = false
+
+[run]
+# Execute all bin/shebang scripts (including Astro CLI) natively on Bun.
+bun = true
+
+[test]
+preload = []
