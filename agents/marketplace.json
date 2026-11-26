@@ -6,7 +6,7 @@
     "email": "contact@aphrody.com"
   },
   "totalSkills": 123,
-  "totalPlugins": 4,
+  "totalPlugins": 5,
   "totalSubagents": 5,
   "skillsPath": "./skills",
   "pluginsPath": "./plugins",
@@ -15,6 +15,10 @@
     {
       "id": "bun-upstream-kit",
       "source": "./plugins/bun-upstream-kit"
+    },
+    {
+      "id": "heretic",
+      "source": "./plugins/heretic"
     },
     {
       "id": "jetstream-benchmark-kit",

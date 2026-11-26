@@ -54,9 +54,10 @@ jobs:
           cargo test --workspace
           cargo build -p aphrody-abi --profile release-thin
 
-      - name: Bun lint & test suites (including AOT)
+      - name: Bun check, lint & test suites (including AOT)
         run: |
           bun install --frozen-lockfile
+          bun run check:ts
           bun run lint:ts
           bun run test:ts
 
