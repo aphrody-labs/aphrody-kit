@@ -16,11 +16,11 @@ Optimized polyglot foundation monorepo uniting reusable Rust crates, C ABI/FFI b
 - [`packages/ghidra`](packages/ghidra) (`@aphrody/ghidra`): Ghidra API for Bun (`pyghidra` parity) and Bun plugin.
 - [`packages/gnu`](packages/gnu) (`@aphrody/gnu`): GNU upstream tracker, feed generator, and MCP tools.
 - [`packages/linux-types`](packages/linux-types) (`@aphrody/linux-types`): Kernel-generated Linux UAPI struct codecs, ioctl/syscall tables, and polyglot ABI IR.
+- [`packages/astryx`](packages/astryx), [`packages/base-ui`](packages/base-ui), [`packages/kumo`](packages/kumo): Bun-adapted design systems.
 - [`packages/py-kit`](packages/py-kit): Python `ctypes` bindings checked with `uv` + `ruff` (Google Python Style Guide).
 - [`packages/go-kit`](packages/go-kit): Zero-dependency Go wire framing (`go vet` / `go test`, Google Go Style Guide).
 
 ### Shared Assets
-- [`design/`](design): Bun-adapted design systems (`astryx`, `base-ui`, `kumo`).
 - [`agents/`](agents): Unified agent marketplace ([`marketplace.json`](agents/marketplace.json), `skills/`, `plugins/`, `subagents/`).
 - [`research/`](research): Centralized research notes across `aphrody`, `shenron`, and `nie`.
 - [`templates/`](templates) & [`examples/`](examples): Shared project templates and standalone examples.
