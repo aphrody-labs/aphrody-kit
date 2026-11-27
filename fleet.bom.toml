@@ -14,7 +14,7 @@ hub_repo = "aphrody-labs/aphrody-kit"
 hub_ref = "main"
 
 [toolchains]
-bun = "1.4.5"
+bun = "1.4.6"
 rust_nightly = "nightly-2026-11-14"
 rust_stable = "1.100.0"
 rust_edition = "2024"
