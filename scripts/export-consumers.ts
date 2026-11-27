@@ -1,8 +1,10 @@
 #!/usr/bin/env bun
 /**
- * Export built `aphrody-kit` release artifacts, packed `@aphrody/*` tarballs,
- * prebuilt C ABI binaries, and shared `.agents` governance files to local & cluster
- * caches and downstream consumer repositories declared in `fleet.json`.
+ * Package `aphrody-kit` release artifacts (`dist/prebuilt`, `dist/packages`, `SHA256SUMS.txt`),
+ * generate static R2 registry metadata (`dist/r2`), and mirror to local/cluster caches.
+ *
+ * Pure by default: sibling consumer repositories are ONLY modified when `--sync-consumers`
+ * is passed explicitly.
  */
 import { createHash } from "node:crypto";
 import {
@@ -29,6 +31,7 @@ interface FleetRepoEntry {
   syncBunVersion?: boolean;
 }
 
+const SYNC_CONSUMERS = Bun.argv.includes("--sync-consumers");
 const SRC_ROOT = resolve(WORKSPACE_ROOT, "..");
 const fleet = JSON.parse(
   readFileSync(join(WORKSPACE_ROOT, "fleet.json"), "utf8"),
@@ -69,7 +72,10 @@ const distPackages = join(WORKSPACE_ROOT, "dist", "packages");
 const localPrebuilt =
   Bun.env.APHRODY_PREBUILT_DIR ??
   join(homedir(), ".cache", "aphrody", "prebuilt");
-const clusterShared = "/srv/cluster/shared/aphrody-kit";
+const clusterMount = Bun.env.APHRODY_CLUSTER_MOUNT ?? "";
+const clusterShared =
+  Bun.env.APHRODY_CLUSTER_SHARED ??
+  (clusterMount ? join(clusterMount, "shared", "aphrody-kit") : "");
 
 mkdirSync(distPrebuilt, { recursive: true });
 mkdirSync(distPackages, { recursive: true });
@@ -128,8 +134,8 @@ console.log(
   `[export] packed ${packedFiles.length} @aphrody/* tarballs -> ${distPackages}`,
 );
 
-// 3. Mirror dist/ to /srv/cluster/shared/aphrody-kit when the cluster mount is present
-if (existsSync("/srv/cluster/shared")) {
+// 3. Mirror dist/ to cluster shared cache when configured and mounted
+if (clusterShared && existsSync(resolve(clusterShared, ".."))) {
   const clusterPrebuilt = join(clusterShared, "prebuilt");
   const clusterPackages = join(clusterShared, "packages");
   mkdirSync(clusterPrebuilt, { recursive: true });
@@ -147,52 +153,53 @@ if (existsSync("/srv/cluster/shared")) {
   console.log(`[export] mirrored release v${version} -> ${clusterShared}`);
 }
 
-// 4. Sync canonical @aphrody/bun-types declarations into sibling aphrody/packages/bun-types
-const bunTypesSrc = join(WORKSPACE_ROOT, "packages", "bun-types");
-const aphrodyBunTypesDst = join(SRC_ROOT, "aphrody", "packages", "bun-types");
-if (existsSync(bunTypesSrc) && existsSync(aphrodyBunTypesDst)) {
-  for (const stale of [".eslintignore", ".eslintrc.cjs", ".prettierignore"]) {
-    rmSync(join(aphrodyBunTypesDst, stale), { force: true });
-  }
-  for (const entry of readdirSync(bunTypesSrc)) {
-    if (
-      entry.endsWith(".d.ts") ||
-      entry === "strict.tsconfig.json" ||
-      entry === "UPSTREAM.json"
-    ) {
-      copyFileSync(join(bunTypesSrc, entry), join(aphrodyBunTypesDst, entry));
-    } else if (entry === "ts7.1" || entry === "vendor") {
-      cpSync(join(bunTypesSrc, entry), join(aphrodyBunTypesDst, entry), {
-        recursive: true,
-        force: true,
-      });
+// 4. Optional explicit consumer governance sync (--sync-consumers)
+if (SYNC_CONSUMERS) {
+  const bunTypesSrc = join(WORKSPACE_ROOT, "packages", "bun-types");
+  const aphrodyBunTypesDst = join(SRC_ROOT, "aphrody", "packages", "bun-types");
+  if (existsSync(bunTypesSrc) && existsSync(aphrodyBunTypesDst)) {
+    for (const stale of [".eslintignore", ".eslintrc.cjs", ".prettierignore"]) {
+      rmSync(join(aphrodyBunTypesDst, stale), { force: true });
     }
+    for (const entry of readdirSync(bunTypesSrc)) {
+      if (
+        entry.endsWith(".d.ts") ||
+        entry === "strict.tsconfig.json" ||
+        entry === "UPSTREAM.json"
+      ) {
+        copyFileSync(join(bunTypesSrc, entry), join(aphrodyBunTypesDst, entry));
+      } else if (entry === "ts7.1" || entry === "vendor") {
+        cpSync(join(bunTypesSrc, entry), join(aphrodyBunTypesDst, entry), {
+          recursive: true,
+          force: true,
+        });
+      }
+    }
+    console.log(`[export] synced @aphrody/bun-types -> ${aphrodyBunTypesDst}`);
   }
-  console.log(`[export] synced @aphrody/bun-types -> ${aphrodyBunTypesDst}`);
-}
 
-// 5. Export shared governance files to fleet repos respecting each repo's agentsMode
-const bunVersion = readFileSync(join(WORKSPACE_ROOT, ".bun-version"), "utf8");
-const syncWorkflow = readFileSync(
-  join(WORKSPACE_ROOT, ".github", "workflows", "sync-agents-submodules.yml"),
-  "utf8",
-);
-const exportedConsumers: string[] = [];
+  const bunVersion = readFileSync(join(WORKSPACE_ROOT, ".bun-version"), "utf8");
+  const syncWorkflow = readFileSync(
+    join(WORKSPACE_ROOT, ".github", "workflows", "sync-agents-submodules.yml"),
+    "utf8",
+  );
+  const exportedConsumers: string[] = [];
 
-for (const repo of fleet.repos) {
-  if (repo.name === "aphrody-kit") continue;
-  const dir = join(SRC_ROOT, repo.name);
-  if (!existsSync(join(dir, ".git"))) continue;
-  if (repo.syncBunVersion !== false) {
-    writeFileSync(join(dir, ".bun-version"), bunVersion);
+  for (const repo of fleet.repos) {
+    if (repo.name === "aphrody-kit") continue;
+    const dir = join(SRC_ROOT, repo.name);
+    if (!existsSync(join(dir, ".git"))) continue;
+    if (repo.syncBunVersion !== false) {
+      writeFileSync(join(dir, ".bun-version"), bunVersion);
+    }
+    if (repo.agentsMode === "submodules") {
+      const wfDir = join(dir, ".github", "workflows");
+      mkdirSync(wfDir, { recursive: true });
+      writeFileSync(join(wfDir, "sync-agents-submodules.yml"), syncWorkflow);
+    }
+    exportedConsumers.push(basename(dir));
   }
-  if (repo.agentsMode === "submodules") {
-    const wfDir = join(dir, ".github", "workflows");
-    mkdirSync(wfDir, { recursive: true });
-    writeFileSync(join(wfDir, "sync-agents-submodules.yml"), syncWorkflow);
-  }
-  exportedConsumers.push(basename(dir));
+  console.log(
+    `[export] synced governance files -> ${exportedConsumers.join(", ")}`,
+  );
 }
-console.log(
-  `[export] synced governance files -> ${exportedConsumers.join(", ")}`,
-);

@@ -23,6 +23,9 @@
       "bin": {
         "apm": "./src/cli.ts",
       },
+      "dependencies": {
+        "@aphrody/plugin": "workspace:*",
+      },
       "devDependencies": {
         "@aphrody/bun-types": "catalog:",
         "typescript": "catalog:",
@@ -90,6 +93,7 @@
         "graphify-mcp": "./src/graph/mcp.ts",
       },
       "dependencies": {
+        "@aphrody/core": "workspace:*",
         "@ast-grep/lang-bash": "0.0.8",
         "@ast-grep/lang-c": "0.0.6",
         "@ast-grep/lang-cpp": "0.0.6",

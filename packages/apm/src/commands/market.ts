@@ -4,7 +4,7 @@ import { $ } from "bun";
 import { existsSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import { basename, join, relative, resolve } from "node:path";
-import { pluginManifest } from "../../../plugin/src/marketplace.ts";
+import { pluginManifest } from "@aphrody/plugin/marketplace";
 import { credential } from "../auth.ts";
 import {
   block,

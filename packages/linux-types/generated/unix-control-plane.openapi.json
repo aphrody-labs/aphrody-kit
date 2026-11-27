@@ -14,7 +14,7 @@
       "description": "AF_UNIX /run/fw/fw.sock / $XDG_RUNTIME_DIR/fw/fw.sock"
     },
     {
-      "url": "http://10.200.77.5:2375",
+      "url": "http://unix-control.internal:2375",
       "description": "WireGuard mesh Linux node n2 (zero WSL2)"
     }
   ],

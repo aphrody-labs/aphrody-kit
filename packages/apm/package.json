@@ -29,6 +29,9 @@
     "test:aot": "bun test --aot ./test",
     "typecheck": "bun check --no-script"
   },
+  "dependencies": {
+    "@aphrody/plugin": "workspace:*"
+  },
   "devDependencies": {
     "@aphrody/bun-types": "catalog:",
     "typescript": "catalog:"

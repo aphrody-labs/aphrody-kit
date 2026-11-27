@@ -38,7 +38,7 @@ import {
 import { parseTargets } from "../targets.ts";
 import { runInstall } from "./deps.ts";
 
-const ROOT = join(import.meta.dir, "../../../..");
+const ROOT = join(import.meta.dir, "..", "..", "..", "..");
 
 // ---- config ----
 

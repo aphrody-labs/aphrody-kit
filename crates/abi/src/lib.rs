@@ -4,7 +4,7 @@
 //! - All upstream logic crates (`aphrody-corelib`, `aphrody-craft-gpui`) enforce
 //!   `#![forbid(unsafe_code)]`.
 //! - Every raw-pointer dereference in this crate routes through the single audited
-//!   leaf helper [`ffi_slice`], which checks null, zero-length, and `isize::MAX`
+//!   leaf helper `ffi_slice`, which checks null, zero-length, and `isize::MAX`
 //!   bounds before invoking `std::slice::from_raw_parts`.
 //! - Every `#[unsafe(no_mangle)]` export is total and panic-free on its documented
 //!   input domain so Rust unwinding can never cross the C ABI boundary.

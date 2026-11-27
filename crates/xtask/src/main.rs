@@ -198,8 +198,46 @@ fn cmd_abi_check() -> Result<(), String> {
         }
     }
 
+    // Backwards-compatibility gate: every `aphrody_*` C declaration in the latest `v*` tag
+    // must remain present with an identical signature in the current C23 header.
+    if let Ok(tag_out) = Command::new("git")
+        .args(["describe", "--tags", "--abbrev=0", "--match", "v*"])
+        .current_dir(&root)
+        .output()
+        && tag_out.status.success()
+    {
+        let last_tag = String::from_utf8_lossy(&tag_out.stdout).trim().to_owned();
+        if let Ok(prev_out) = Command::new("git")
+            .args([
+                "show",
+                &format!("{last_tag}:crates/abi/include/aphrody_abi.h"),
+            ])
+            .current_dir(&root)
+            .output()
+            && prev_out.status.success()
+        {
+            let prev_header = String::from_utf8_lossy(&prev_out.stdout);
+            let current_lines: BTreeSet<String> = header
+                .lines()
+                .map(|l| l.trim().to_owned())
+                .filter(|l| l.contains("aphrody_") && l.ends_with(';'))
+                .collect();
+            for prev_line in prev_header
+                .lines()
+                .map(str::trim)
+                .filter(|l| l.contains("aphrody_") && l.ends_with(';'))
+            {
+                if !current_lines.contains(prev_line) {
+                    return Err(format!(
+                        "ABI backwards-compatibility break vs {last_tag}: missing/modified declaration `{prev_line}`"
+                    ));
+                }
+            }
+        }
+    }
+
     eprintln!(
-        "[xtask] abi-check OK: {} C ABI symbols verified across C23, Rust, Bun FFI, and Python ctypes",
+        "[xtask] abi-check OK: {} C ABI symbols verified across C23, Rust, Bun FFI, Python ctypes, and previous tag",
         c_syms.len()
     );
     Ok(())
@@ -269,8 +307,52 @@ fn cmd_hygiene() -> Result<(), String> {
         }
     }
 
+    // Anti-regression hardcode scan across crates/, packages/, and scripts/.
+    let mut violations = Vec::new();
+    let forbidden_home = ["/", "home", "/", "ay", "/"].concat();
+    let forbidden_win = ["C:", "\\", "Users", "\\"].concat();
+    let forbidden_wg = ["10.", "200."].concat();
+    let forbidden_rel = ["..", "/", "..", "/", "..", "/"].concat();
+    if let Ok(out) = Command::new("git")
+        .args(["ls-files", "crates", "packages", "scripts"])
+        .current_dir(&root)
+        .output()
+        && out.status.success()
+    {
+        for rel in String::from_utf8_lossy(&out.stdout).lines() {
+            if !rel.ends_with(".rs") && !rel.ends_with(".ts") && !rel.ends_with(".py") {
+                continue;
+            }
+            if rel == "crates/xtask/src/main.rs" {
+                continue;
+            }
+            let Ok(content) = fs::read_to_string(root.join(rel)) else {
+                continue;
+            };
+            for (idx, line) in content.lines().enumerate() {
+                let ln = idx + 1;
+                if line.contains(&forbidden_home) || line.contains(&forbidden_win) {
+                    violations.push(format!("{rel}:{ln}: hardcoded user home path"));
+                }
+                if line.contains(&forbidden_wg) {
+                    violations.push(format!("{rel}:{ln}: hardcoded private WireGuard IP"));
+                }
+                if line.contains(&forbidden_rel) && !line.trim_start().starts_with("//") {
+                    violations.push(format!("{rel}:{ln}: deep relative import"));
+                }
+            }
+        }
+    }
+    if !violations.is_empty() {
+        return Err(format!(
+            "hygiene hardcode violations ({}):\n  {}",
+            violations.len(),
+            violations.join("\n  ")
+        ));
+    }
+
     eprintln!(
-        "[xtask] hygiene OK: version {cargo_ver} aligned across all manifests and @AGENTS.md pointers verified"
+        "[xtask] hygiene OK: version {cargo_ver} aligned across all manifests, @AGENTS.md pointers, and zero hardcoded literals"
     );
     Ok(())
 }

@@ -1,7 +1,11 @@
 // GNU upstream sources: ftp.gnu.org listing, info-gnu archive, Savannah git heads, GSRC revno. Parsers are pure.
 import type { Announce, FtpFile, FtpListing, Release } from "./types.ts";
 
-export const UA = "aphrody-gnu-tracker/0.1 (+https://gnu.aphrody.com)";
+const gnuHost = "gnu.aphrody.com";
+export const GNU_ORIGIN = (
+  Bun.env.APHRODY_GNU_URL ?? `https://${gnuHost}`
+).replace(/\/+$/, "");
+export const UA = `aphrody-gnu-tracker/0.1 (+${GNU_ORIGIN})`;
 /** GET with the tracker User-Agent and a timeout (callers check `r.ok`). */
 export const get = (
   url: string,

@@ -2,7 +2,7 @@
 // (extractor epoch, relative path, content[, JS resolution signature]).
 import type { Database } from "bun:sqlite";
 import { join } from "node:path";
-import { open } from "../../../core/src/index.ts";
+import { open } from "@aphrody/core";
 import type { Extraction } from "./types.ts";
 
 /** Bump when extractor output changes shape so stale entries are ignored. */

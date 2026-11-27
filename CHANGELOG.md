@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- Multi-channel parallel release pipeline (`.github/workflows/reusable-release.yml`: `crates.io`, `npmjs.org`, GitHub Packages, PyPI, Cloudflare R2, GitHub Releases — independently gated so no channel blocks another).
+- Static R2 npm packument generator (`scripts/generate-r2-registry.ts`), R2 uploader (`scripts/upload-r2.ts`), and `releases.aphrody.com` primary source with GitHub fallback in `scripts/fetch-prebuilt.ts`.
+- Auto-synced documentation (`docs/wiki/*.md`, `scripts/build-docs.ts` generating GitHub Pages + `rustdoc` + `llms.txt`, and `.github/workflows/docs.yml`).
+- Backwards-compatibility C ABI v1 check against the latest `v*` tag in `cargo xtask abi-check` and anti-hardcode checks (private IPs, user home paths, `../../../` imports) in `cargo xtask hygiene`.
+
+### Changed
+- Guarded `scripts/bump.ts` (`--allow-breaking` required for `0.x` minor bumps, non-empty `CHANGELOG.md` `[Unreleased]` required, automatic promotion) and pure-by-default `scripts/export-consumers.ts` (`--sync-consumers` opt-in).
+- Sanitized hardcoded paths/IPs across `research/`, `fleet.json`, `crates/craft-gpui` tests, and `packages/linux-types/gen/gen.ts`, and relocated `scripts/fleet-control.test.ts`.
+
+### Removed
+- Unbuilt vendored upstream trees (`packages/astryx`, `packages/base-ui`, `packages/kumo`, `examples/gs-cua` — 17,030 files removed, zero active references).
+
 ## [0.5.0] - 2026-11-27
 
 ### Added

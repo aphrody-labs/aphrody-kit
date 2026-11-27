@@ -59,8 +59,8 @@ rust_channel = "stable"
 runner = "ubuntu-latest"
 
 # Canonical shared Rust crates across [workspace.dependencies].
-# Patch/minor differences are auto-reconciled; major-version divergences are
-# reported separately as major-drift and require explicit `--include-major`.
+# All drift (patch, minor, major, and pinned `=X.Y.Z`) fails `fleet-bom.ts check`
+# by default; `sync --apply` reconciles safe patch/minor updates automatically.
 [crates]
 anyhow = "1.0.104"
 async-trait = "0.1.92"
@@ -82,6 +82,7 @@ libc = "0.2.191"
 log = "0.4.34"
 memmap2 = "0.9.12"
 naga = "30.0.2"
+wgpu = "30.0.1"
 png = "0.18.1"
 proc-macro2 = "1.0.107"
 rayon = "1.12.0"
@@ -237,4 +238,16 @@ tag = "v4"
 
 [actions."github/codeql-action/analyze"]
 sha = "915412ff23e8b7659517e607487dbeae018f2934"
+tag = "v4"
+
+[actions."actions/configure-pages"]
+sha = "983d7736d9b0ae728b81ab479565c72886d7745b"
+tag = "v5"
+
+[actions."actions/upload-pages-artifact"]
+sha = "56afc609e74202658d3ffba0e8f6dda462b719fa"
+tag = "v3"
+
+[actions."actions/deploy-pages"]
+sha = "d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e"
 tag = "v4"

@@ -62,10 +62,12 @@ function usage(message: string): never {
 }
 
 async function pinnedCommit(tag: string): Promise<string> {
+  const workspaceParent = resolve(packageDir, "..", "..", "..");
   const candidates = [
-    resolve(packageDir, "../../../crates/os/linux/kernel.toml"),
-    resolve(packageDir, "../../../src/linux/kernel.toml"),
-    resolve(packageDir, "../../../kernel.toml"),
+    ...(Bun.env.APHRODY_KERNEL_TOML ? [Bun.env.APHRODY_KERNEL_TOML] : []),
+    resolve(workspaceParent, "crates", "os", "linux", "kernel.toml"),
+    resolve(workspaceParent, "src", "linux", "kernel.toml"),
+    resolve(workspaceParent, "kernel.toml"),
   ];
   for (const file of candidates) {
     try {

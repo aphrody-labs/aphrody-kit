@@ -3,9 +3,9 @@
   "organization": "aphrody-labs",
   "clusterHub": {
     "sshHost": "n1",
-    "srcRoot": "/srv/xbuild/src",
-    "sharedRoot": "/srv/xbuild/shared/aphrody-kit",
-    "nfsMount": "/srv/cluster"
+    "srcRootEnv": "APHRODY_CLUSTER_SRC_ROOT",
+    "sharedRootEnv": "APHRODY_CLUSTER_SHARED",
+    "nfsMountEnv": "APHRODY_CLUSTER_MOUNT"
   },
   "clusterNodes": [
     { "id": "n1", "weight": 2, "role": "hub-xbuild-nfs" },

@@ -3,10 +3,8 @@
  * and AccessKit/MCP semantic UI automation (`gpui-agent` / `egui_kittest` parity).
  */
 
-export type GpuBackendKind =
-  "webgpu" | "webgl2" | "vulkan" | "metal" | "dx12" | "null";
-export type WebBackendPreference =
-  "webgpu-with-webgl2-fallback" | "webgpu-only" | "webgl2-only";
+export type GpuBackendKind = "webgpu" | "vulkan" | "metal" | "dx12" | "null";
+export type WebBackendPreference = "webgpu-only";
 export type CanvasFontFallback = "disabled" | "emoji" | "emoji-and-cjk";
 export type WebThreadingMode =
   | "multi-threaded-wait-async"
@@ -22,11 +20,10 @@ export interface WebCapabilities {
   readonly atomics: boolean;
   readonly atomicsWaitAsync: boolean;
   readonly webgpu: boolean;
-  readonly webgl2: boolean;
   readonly offscreenCanvas: boolean;
 }
 
-/** Probe browser/runtime WebGPU, WebGL2, OffscreenCanvas, and COOP/COEP SharedArrayBuffer support. */
+/** Probe browser/runtime WebGPU, OffscreenCanvas, and COOP/COEP SharedArrayBuffer support (WebGPU-only, zero WebGL). */
 export function probeWebCapabilities(
   env: Record<string, unknown> = globalThis as Record<string, unknown>,
 ): WebCapabilities {
@@ -37,24 +34,17 @@ export function probeWebCapabilities(
     atomics: typeof atomics === "object" && atomics !== null,
     atomicsWaitAsync: typeof atomics?.waitAsync === "function",
     webgpu: typeof nav?.gpu === "object" && nav.gpu !== null,
-    webgl2: typeof env.WebGL2RenderingContext === "function",
     offscreenCanvas: typeof env.OffscreenCanvas === "function",
   };
 }
 
 export function resolveWebBackend(
   preference: WebBackendPreference,
-  caps: Pick<WebCapabilities, "webgpu" | "webgl2">,
-): "webgpu" | "webgl2" | null {
+  caps: Pick<WebCapabilities, "webgpu">,
+): "webgpu" | null {
   switch (preference) {
-    case "webgpu-with-webgl2-fallback":
-      if (caps.webgpu) return "webgpu";
-      if (caps.webgl2) return "webgl2";
-      return null;
     case "webgpu-only":
       return caps.webgpu ? "webgpu" : null;
-    case "webgl2-only":
-      return caps.webgl2 ? "webgl2" : null;
   }
 }
 

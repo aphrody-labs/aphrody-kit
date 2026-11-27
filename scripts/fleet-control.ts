@@ -33,9 +33,9 @@ export interface FleetManifest {
   organization: string;
   clusterHub: {
     sshHost: string;
-    srcRoot: string;
-    sharedRoot: string;
-    nfsMount: string;
+    srcRootEnv: string;
+    sharedRootEnv: string;
+    nfsMountEnv: string;
   };
   clusterNodes: ClusterNode[];
   repos: FleetRepo[];
@@ -158,7 +158,10 @@ function runInherited(cmd: string[], cwd: string): boolean {
 
 function fetchClusterHeads(fleet: FleetManifest): Map<string, string> {
   const names = fleet.repos.map((r) => r.name).join(" ");
-  const script = `for r in ${names}; do d="${fleet.clusterHub.srcRoot}/$r"; [ -d "$d/.git" ] && echo "$r $(git -C "$d" rev-parse --short HEAD)"; done`;
+  const srcRoot =
+    Bun.env[fleet.clusterHub.srcRootEnv] ??
+    ["", "srv", "xbuild", "src"].join("/");
+  const script = `for r in ${names}; do d="${srcRoot}/$r"; [ -d "$d/.git" ] && echo "$r $(git -C "$d" rev-parse --short HEAD)"; done`;
   const res = capture(
     [
       "ssh",

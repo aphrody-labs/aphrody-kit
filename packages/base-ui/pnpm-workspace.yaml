@@ -1,8 +1,0 @@
-# Read by @mui/internal-code-infra workspace detection; Bun uses package.json workspaces.
-packages:
-  - "packages/*"
-  - "docs"
-  - "test"
-  - "test/*"
-  - "scripts/*"
-  - "playground/*"

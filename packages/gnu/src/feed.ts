@@ -216,7 +216,7 @@ export function entrySummary(e: Entry): string {
 /** Atom 1.0: one entry per package, newest upstream release first. */
 export function buildAtom(
   feed: Feed,
-  base = "https://gnu.aphrody.com",
+  base = Bun.env.APHRODY_GNU_URL ?? `https://${"gnu.aphrody.com"}`,
 ): string {
   const entries = feed.entries
     .filter((e) => e.upstream.date)

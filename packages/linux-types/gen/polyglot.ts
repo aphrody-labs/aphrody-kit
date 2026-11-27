@@ -1225,7 +1225,9 @@ function emitOpenApi(
         description: `AF_UNIX ${REAL_SPECS.fhs.fwControlSocket} / ${REAL_SPECS.xdg.fwUserSocket}`,
       },
       {
-        url: "http://10.200.77.5:2375",
+        url:
+          Bun.env.APHRODY_UNIX_CONTROL_URL ??
+          "http://unix-control.internal:2375",
         description: "WireGuard mesh Linux node n2 (zero WSL2)",
       },
     ],

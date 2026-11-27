@@ -15,7 +15,7 @@ keeps in sync?
   export of the staged tree (`git archive $(git write-tree)`), with `RUSTFLAGS=` and no
   `sccache`.
 - Heavy checks on the build host `fr1` (Ubuntu 26.10, kernel 7.3.0-10-generic, 12 cores, shared
-  with other workers; load average 50 to 90 during the run), in `/srv/xbuild/nie/tree-idx`,
+  with other workers; load average 50 to 90 during the run), in `$XBUILD_ROOT/nie/tree-idx`,
   exported from the same staged tree.
 
 ## Method

@@ -4,7 +4,8 @@ import { buildAtom, entryTitle } from "./feed.ts";
 import { paths, readEvents } from "./store.ts";
 import type { Entry, Feed, GnuEvent } from "./types.ts";
 
-export const PUBLIC_FEED = "https://gnu.aphrody.com/feed.json";
+import { GNU_ORIGIN } from "./upstream.ts";
+export const PUBLIC_FEED = `${GNU_ORIGIN}/feed.json`;
 
 let cached: { at: number; feed: Feed } | null = null;
 

@@ -4,16 +4,16 @@ Updated: 2026-11-26.
 
 ## Active Workspaces (Native ext4 in WSL2 CachyOS)
 
-All primary repositories live on native ext4 under `/home/ay/src/` (10x faster I/O than `/mnt/c`):
+All primary repositories live on native ext4 under `$APHRODY_SRC/` (10x faster I/O than `/mnt/c`):
 
 | Repo | Path (WSL2) | Role |
 | --- | --- | --- |
-| `aphrody` | `/home/ay/src/aphrody` | Unified Pure-Rust framework/runtime, Bun control plane, Cloudflare Workers (`.cloudflare/{cdn,edge,kb}`) |
-| `ay` | `/home/ay/src/ay` | Core shared crates (`aphrody-core`, `design-engine`, `bun_wyhash`, `bun_hpack`, `rope`, `sum_tree`, `ztracing`) |
-| `nie` | `/home/ay/src/nie` | Game/asset/RE engine, plugins, MCP, WASM/Craft browser apps |
-| `shenron` | `/home/ay/src/shenron` | Unified Rust + Bun monorepo (CLI, API, MCP, Koharu ML engine, Dragon Ball FR site/bot, 3-container OCI + CF R2 deploy) |
+| `aphrody` | `$APHRODY_SRC/aphrody` | Unified Pure-Rust framework/runtime, Bun control plane, Cloudflare Workers (`.cloudflare/{cdn,edge,kb}`) |
+| `ay` | `$APHRODY_SRC/ay` | Core shared crates (`aphrody-core`, `design-engine`, `bun_wyhash`, `bun_hpack`, `rope`, `sum_tree`, `ztracing`) |
+| `nie` | `$APHRODY_SRC/nie` | Game/asset/RE engine, plugins, MCP, WASM/Craft browser apps |
+| `shenron` | `$APHRODY_SRC/shenron` | Unified Rust + Bun monorepo (CLI, API, MCP, Koharu ML engine, Dragon Ball FR site/bot, 3-container OCI + CF R2 deploy) |
 
-## CachyOS Toolchain Configuration (`/home/ay/.cargo/config.toml`)
+## CachyOS Toolchain Configuration (`$HOME/.cargo/config.toml`)
 
 - Compiler wrapper: `sccache`
 - Shared build dir: `{cargo-cache-home}/build/{workspace-path-hash}`
@@ -27,7 +27,7 @@ All primary repositories live on native ext4 under `/home/ay/src/` (10x faster I
 
 - Active zones: `aphrody.com`, `aphrody.app`, `dragonballfr.com`, `rosegriffon.fr`
 - Workers subdomain: `aphrody-labs.workers.dev`
-- Shared Knowledge Base MCP & REST Worker: `aphrody-kb` (`https://kb.aphrody.com/mcp`, R2 bucket `aphrody-kb`)
+- Shared Knowledge Base MCP & REST Worker: `aphrody-kb` (`<kb-mcp-endpoint>`, R2 bucket `aphrody-kb`)
 - Edge Worker: `aphrody-edge` (`aphrody.app`, Vectorize `aphrody-memory`, AI Search `aphrody-docs-rag`, KV `aphrody-edge-cache`)
 - D1 databases: `auto` (`0bf82fc0-dd45-4381-a426-a572efe3ace2`), `ostendis` (`de92dd5e-5802-42a7-b65d-8691bf88b0b6`)
 

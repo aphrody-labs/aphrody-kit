@@ -120,8 +120,10 @@ mod tests {
 
     #[test]
     fn command_registry_sandbox_and_semantic_tree() {
-        let sandbox =
-            AutomationSandbox::new("/srv/cluster/read", "/srv/cluster/write").expect("valid roots");
+        let base = std::env::temp_dir();
+        let read_root = base.join("aphrody-craft-sandbox-read");
+        let write_root = base.join("aphrody-craft-sandbox-write");
+        let sandbox = AutomationSandbox::new(&read_root, &write_root).expect("valid roots");
         assert!(sandbox.resolve_read("doc.json").is_ok());
         assert!(matches!(
             sandbox.resolve_read("../../etc/passwd"),
@@ -193,13 +195,10 @@ mod tests {
     }
 
     #[test]
-    fn gpu_null_provider_backend_fallback_and_frame_diff() {
+    fn gpu_null_provider_webgpu_only_and_frame_diff() {
+        assert_eq!(WebBackendPreference::WebGpuOnly.resolve(false), None);
         assert_eq!(
-            WebBackendPreference::WebGpuWithWebGl2Fallback.resolve(false, true),
-            Some(GpuBackendKind::WebGl2)
-        );
-        assert_eq!(
-            WebBackendPreference::WebGpuWithWebGl2Fallback.resolve(true, true),
+            WebBackendPreference::WebGpuOnly.resolve(true),
             Some(GpuBackendKind::WebGpu)
         );
 
@@ -262,7 +261,6 @@ mod tests {
             shared_wasm_memory: true,
             atomics_wait_async: true,
             webgpu: true,
-            webgl2: true,
             offscreen_canvas: true,
         };
         assert_eq!(

@@ -1,6 +1,6 @@
-//! Provider-neutral GPU job envelope (`craft-gpu` / `craft-gpu-null` pattern),
-//! `WebBackendPreference` (`gpui_web` WebGPU->WebGL2 fallback), and headless RGBA8
-//! framebuffers with perceptual/exact `FrameDiff` (`dify`-style visual snapshot testing).
+//! Provider-neutral GPU job envelope (`wgpu` / headless CI null provider),
+//! WebGPU-only `WebBackendPreference` (zero WebGL), and headless RGBA8
+//! framebuffers with exact/PSNR `FrameDiff` visual snapshot verification.
 
 use aphrody_corelib::wyhash64;
 use serde::{Deserialize, Serialize};
@@ -8,53 +8,33 @@ use serde::{Deserialize, Serialize};
 use crate::color::CraftColor;
 use crate::geom::CraftRect;
 
-/// Target GPU execution backend (`wgpu 30` native + Wasm + headless CI null provider).
+/// Target GPU execution backend (`wgpu 30` native + WebGPU Wasm + headless CI null provider).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum GpuBackendKind {
     WebGpu,
-    WebGl2,
     Vulkan,
     Metal,
     Dx12,
     Null,
 }
 
-/// Browser rendering preference mirroring `gpui_wgpu::WebBackendPreference`.
+/// Browser rendering preference (WebGPU WGSL only; zero WebGL fallback).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum WebBackendPreference {
-    /// Prefer WebGPU and automatically fall back to WebGL2 when unavailable.
     #[default]
-    WebGpuWithWebGl2Fallback,
     WebGpuOnly,
-    WebGl2Only,
 }
 
 impl WebBackendPreference {
-    /// Resolve the active browser backend given runtime capabilities.
+    /// Resolve the active browser backend given runtime WebGPU capability.
     #[must_use]
-    pub const fn resolve(self, has_webgpu: bool, has_webgl2: bool) -> Option<GpuBackendKind> {
+    pub const fn resolve(self, has_webgpu: bool) -> Option<GpuBackendKind> {
         match self {
-            Self::WebGpuWithWebGl2Fallback => {
-                if has_webgpu {
-                    Some(GpuBackendKind::WebGpu)
-                } else if has_webgl2 {
-                    Some(GpuBackendKind::WebGl2)
-                } else {
-                    None
-                }
-            }
             Self::WebGpuOnly => {
                 if has_webgpu {
                     Some(GpuBackendKind::WebGpu)
-                } else {
-                    None
-                }
-            }
-            Self::WebGl2Only => {
-                if has_webgl2 {
-                    Some(GpuBackendKind::WebGl2)
                 } else {
                     None
                 }

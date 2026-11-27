@@ -1,5 +1,5 @@
 // graph settings (config namespace "graph"): AGENTKIT_GRAPH_*, and graphify's GRAPHIFY_* variables.
-import { config } from "../../../core/src/index.ts";
+import { config } from "@aphrody/core";
 
 export const settings = () =>
   config(

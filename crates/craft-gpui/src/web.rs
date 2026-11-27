@@ -190,7 +190,6 @@ pub struct WebCapabilities {
     pub shared_wasm_memory: bool,
     pub atomics_wait_async: bool,
     pub webgpu: bool,
-    pub webgl2: bool,
     pub offscreen_canvas: bool,
 }
 

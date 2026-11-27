@@ -2,7 +2,7 @@
 // graphify-mcp: ./mcp/tools.ts served over stdio by the agentkit MCP layer (packages/core mcp).
 //   graphify-mcp [graph.json] [--graph PATH]
 import { resolve } from "node:path";
-import { mcp } from "../../../core/src/index.ts";
+import { mcp } from "@aphrody/core";
 import {
   readResource,
   resources,

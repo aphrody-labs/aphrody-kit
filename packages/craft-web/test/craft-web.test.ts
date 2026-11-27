@@ -13,25 +13,9 @@ import {
 } from "../src/index.ts";
 
 describe("@aphrody/craft-web", () => {
-  test("resolves WebGPU->WebGL2 fallback and threading capabilities", () => {
-    expect(
-      resolveWebBackend("webgpu-with-webgl2-fallback", {
-        webgpu: true,
-        webgl2: true,
-      }),
-    ).toBe("webgpu");
-    expect(
-      resolveWebBackend("webgpu-with-webgl2-fallback", {
-        webgpu: false,
-        webgl2: true,
-      }),
-    ).toBe("webgl2");
-    expect(
-      resolveWebBackend("webgpu-only", { webgpu: false, webgl2: true }),
-    ).toBeNull();
-    expect(
-      resolveWebBackend("webgl2-only", { webgpu: true, webgl2: true }),
-    ).toBe("webgl2");
+  test("resolves WebGPU-only backend and threading capabilities", () => {
+    expect(resolveWebBackend("webgpu-only", { webgpu: true })).toBe("webgpu");
+    expect(resolveWebBackend("webgpu-only", { webgpu: false })).toBeNull();
 
     const liveCaps = probeWebCapabilities();
     expect(typeof liveCaps.sharedArrayBuffer).toBe("boolean");
