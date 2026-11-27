@@ -20,7 +20,28 @@ aphrody-corelib = { workspace = true }
 aphrody-craft-gpui = { workspace = true }
 libc = { workspace = true }
 
-# C ABI crate must declare `#[unsafe(no_mangle)]` and dereference raw FFI pointers.
+# C ABI crate isolates all `#[unsafe(no_mangle)]` exports and the single audited
+# raw-pointer slice boundary (`ffi_slice`). Every `unsafe` block must carry a proof-grade
+# `// SAFETY:` comment under `clippy::undocumented_unsafe_blocks = "deny"`.
 [lints.rust]
 unsafe_code = "allow"
-redundant_imports = "warn"
+unsafe_op_in_unsafe_fn = "deny"
+redundant_imports = "deny"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "deny"
+panic_in_result_fn = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+redundant_clone = "deny"
+unnecessary_to_owned = "deny"
+needless_collect = "deny"
+trivially_copy_pass_by_ref = "deny"
+large_types_passed_by_value = "deny"
+manual_memcpy = "deny"
+inefficient_to_string = "deny"
+manual_string_new = "deny"

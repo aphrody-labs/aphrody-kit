@@ -17,7 +17,7 @@ default-members = [
 ]
 
 [workspace.package]
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT OR Apache-2.0"
@@ -26,8 +26,8 @@ repository = "https://github.com/aphrody-labs/aphrody-kit"
 homepage = "https://aphrody.com"
 
 [workspace.dependencies]
-aphrody-corelib = { version = "0.4.0", path = "crates/corelib" }
-aphrody-craft-gpui = { version = "0.4.0", path = "crates/craft-gpui" }
+aphrody-corelib = { version = "0.5.0", path = "crates/corelib" }
+aphrody-craft-gpui = { version = "0.5.0", path = "crates/craft-gpui" }
 libc = "0.2.191"
 serde = { version = "1.0.229", features = ["derive"] }
 thiserror = "2.0.21"
@@ -35,10 +35,18 @@ zerocopy = { version = "0.8.66", features = ["derive"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
-redundant_imports = "warn"
+unsafe_op_in_unsafe_fn = "deny"
+redundant_imports = "deny"
+missing_debug_implementations = "warn"
 
 [workspace.lints.clippy]
 all = { level = "deny", priority = -1 }
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "deny"
+panic_in_result_fn = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
 redundant_clone = "deny"
 unnecessary_to_owned = "deny"
 needless_collect = "deny"

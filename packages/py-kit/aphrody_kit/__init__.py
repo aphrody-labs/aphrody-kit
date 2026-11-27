@@ -61,6 +61,17 @@ class AphrodyAbi:
         self._lib.aphrody_frame_verify.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
         self._lib.aphrody_frame_verify.restype = ctypes.c_int32
 
+        self._lib.aphrody_frame_max_size.argtypes = []
+        self._lib.aphrody_frame_max_size.restype = ctypes.c_uint32
+
+        self._lib.aphrody_rendezvous_pick.argtypes = [
+            ctypes.c_char_p,
+            ctypes.c_size_t,
+            ctypes.c_uint32,
+            ctypes.c_uint64,
+        ]
+        self._lib.aphrody_rendezvous_pick.restype = ctypes.c_uint32
+
         self._lib.aphrody_craft_theme_contrast_x100.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
         self._lib.aphrody_craft_theme_contrast_x100.restype = ctypes.c_uint32
 
@@ -105,6 +116,12 @@ class AphrodyAbi:
         if not frame:
             return False
         return int(self._lib.aphrody_frame_verify(frame, len(frame))) == 0
+
+    def frame_max_size(self) -> int:
+        return int(self._lib.aphrody_frame_max_size())
+
+    def rendezvous_pick(self, key: bytes, node_count: int, seed: int = 0) -> int:
+        return int(self._lib.aphrody_rendezvous_pick(key, len(key), node_count, seed))
 
     def craft_contrast_x100(self, fg_rgb: int, bg_rgb: int) -> int:
         return int(self._lib.aphrody_craft_theme_contrast_x100(fg_rgb, bg_rgb))

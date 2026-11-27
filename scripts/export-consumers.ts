@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Export built `aphrody-kit` release artifacts, packed `@aphrody/*` tarballs,
- * prebuilt C ABI binaries, and shared `.agents` submodules to local & cluster
- * caches and downstream consumer repositories (`aphrody`, `ay`, `gs`, `nie`, `shenron`).
+ * prebuilt C ABI binaries, and shared `.agents` governance files to local & cluster
+ * caches and downstream consumer repositories declared in `fleet.json`.
  */
 import { createHash } from "node:crypto";
 import {
@@ -17,27 +17,27 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import {
+  readRootManifest,
+  readWorkspacePackages,
+  WORKSPACE_ROOT,
+} from "./workspace.ts";
 
-const ROOT = resolve(import.meta.dir, "..");
-const SRC_ROOT = resolve(ROOT, "..");
-const CONSUMERS = ["aphrody", "ay", "gs", "nie", "shenron"];
-const BUN_PACKAGES = [
-  "packages/abi",
-  "packages/apm",
-  "packages/bun-types",
-  "packages/core",
-  "packages/craft-web",
-  "packages/ffi",
-  "packages/ghidra",
-  "packages/gnu",
-  "packages/ingest",
-  "packages/linux-types",
-  "packages/plugin",
-];
+interface FleetRepoEntry {
+  name: string;
+  agentsMode: "submodules" | "repo-local";
+  syncBunVersion?: boolean;
+}
+
+const SRC_ROOT = resolve(WORKSPACE_ROOT, "..");
+const fleet = JSON.parse(
+  readFileSync(join(WORKSPACE_ROOT, "fleet.json"), "utf8"),
+) as { repos: FleetRepoEntry[] };
+const BUN_PACKAGES = readWorkspacePackages(WORKSPACE_ROOT);
 
 function run(
   cmd: string[],
-  cwd = ROOT,
+  cwd = WORKSPACE_ROOT,
   env?: Record<string, string | undefined>,
 ) {
   const proc = Bun.spawnSync(cmd, {
@@ -63,12 +63,9 @@ function writeChecksums(dir: string): string[] {
   return files;
 }
 
-const rootPkg = JSON.parse(
-  readFileSync(join(ROOT, "package.json"), "utf8"),
-) as { version: string };
-const version = rootPkg.version;
-const distPrebuilt = join(ROOT, "dist", "prebuilt");
-const distPackages = join(ROOT, "dist", "packages");
+const version = readRootManifest(WORKSPACE_ROOT).version;
+const distPrebuilt = join(WORKSPACE_ROOT, "dist", "prebuilt");
+const distPackages = join(WORKSPACE_ROOT, "dist", "packages");
 const localPrebuilt =
   Bun.env.APHRODY_PREBUILT_DIR ??
   join(homedir(), ".cache", "aphrody", "prebuilt");
@@ -79,8 +76,8 @@ mkdirSync(distPackages, { recursive: true });
 mkdirSync(localPrebuilt, { recursive: true });
 
 // 1. Copy release-thin C ABI outputs to dist/prebuilt + ~/.cache/aphrody/prebuilt
-const targetRelease = join(ROOT, "target", "release-thin");
-const targetDebug = join(ROOT, "target", "debug");
+const targetRelease = join(WORKSPACE_ROOT, "target", "release-thin");
+const targetDebug = join(WORKSPACE_ROOT, "target", "debug");
 const abiDir = existsSync(join(targetRelease, "libaphrody_abi.so"))
   ? targetRelease
   : targetDebug;
@@ -98,7 +95,13 @@ for (const name of [
   copyFileSync(src, join(localPrebuilt, name));
   copiedPrebuilt.push(name);
 }
-const headerSrc = join(ROOT, "crates", "abi", "include", "aphrody_abi.h");
+const headerSrc = join(
+  WORKSPACE_ROOT,
+  "crates",
+  "abi",
+  "include",
+  "aphrody_abi.h",
+);
 if (existsSync(headerSrc)) {
   copyFileSync(headerSrc, join(distPrebuilt, "aphrody_abi.h"));
   copyFileSync(headerSrc, join(localPrebuilt, "aphrody_abi.h"));
@@ -113,7 +116,10 @@ console.log(
   `[export] prebuilt (${copiedPrebuilt.length} files) -> ${distPrebuilt} & ${localPrebuilt}`,
 );
 
-// 2. Pack all @aphrody/* tarballs into dist/packages
+// 2. Clean stale tarballs and pack all @aphrody/* tarballs into dist/packages
+for (const old of readdirSync(distPackages)) {
+  if (old.endsWith(".tgz")) rmSync(join(distPackages, old), { force: true });
+}
 for (const pkg of BUN_PACKAGES) {
   run(["bun", "pm", "pack", "--cwd", pkg, "--destination", distPackages]);
 }
@@ -142,7 +148,7 @@ if (existsSync("/srv/cluster/shared")) {
 }
 
 // 4. Sync canonical @aphrody/bun-types declarations into sibling aphrody/packages/bun-types
-const bunTypesSrc = join(ROOT, "packages", "bun-types");
+const bunTypesSrc = join(WORKSPACE_ROOT, "packages", "bun-types");
 const aphrodyBunTypesDst = join(SRC_ROOT, "aphrody", "packages", "bun-types");
 if (existsSync(bunTypesSrc) && existsSync(aphrodyBunTypesDst)) {
   for (const stale of [".eslintignore", ".eslintrc.cjs", ".prettierignore"]) {
@@ -165,23 +171,28 @@ if (existsSync(bunTypesSrc) && existsSync(aphrodyBunTypesDst)) {
   console.log(`[export] synced @aphrody/bun-types -> ${aphrodyBunTypesDst}`);
 }
 
-// 5. Export shared governance files (.bun-version, sync-agents-submodules.yml) to sibling consumers
-const bunVersion = readFileSync(join(ROOT, ".bun-version"), "utf8");
+// 5. Export shared governance files to fleet repos respecting each repo's agentsMode
+const bunVersion = readFileSync(join(WORKSPACE_ROOT, ".bun-version"), "utf8");
 const syncWorkflow = readFileSync(
-  join(ROOT, ".github", "workflows", "sync-agents-submodules.yml"),
+  join(WORKSPACE_ROOT, ".github", "workflows", "sync-agents-submodules.yml"),
   "utf8",
 );
 const exportedConsumers: string[] = [];
 
-for (const name of CONSUMERS) {
-  const dir = join(SRC_ROOT, name);
+for (const repo of fleet.repos) {
+  if (repo.name === "aphrody-kit") continue;
+  const dir = join(SRC_ROOT, repo.name);
   if (!existsSync(join(dir, ".git"))) continue;
-  writeFileSync(join(dir, ".bun-version"), bunVersion);
-  const wfDir = join(dir, ".github", "workflows");
-  mkdirSync(wfDir, { recursive: true });
-  writeFileSync(join(wfDir, "sync-agents-submodules.yml"), syncWorkflow);
+  if (repo.syncBunVersion !== false) {
+    writeFileSync(join(dir, ".bun-version"), bunVersion);
+  }
+  if (repo.agentsMode === "submodules") {
+    const wfDir = join(dir, ".github", "workflows");
+    mkdirSync(wfDir, { recursive: true });
+    writeFileSync(join(wfDir, "sync-agents-submodules.yml"), syncWorkflow);
+  }
   exportedConsumers.push(basename(dir));
 }
 console.log(
-  `[export] synced .bun-version + sync-agents-submodules.yml -> ${exportedConsumers.join(", ")}`,
+  `[export] synced governance files -> ${exportedConsumers.join(", ")}`,
 );

@@ -35,6 +35,12 @@ export interface AphrodyAbi {
   abiVersion(): number;
   wyhash64(data: Uint8Array, seed?: bigint): bigint;
   verifyFrame(frame: Uint8Array): boolean;
+  frameMaxSize(): number;
+  rendezvousPick(
+    key: Uint8Array | string,
+    nodeCount: number,
+    seed?: bigint,
+  ): number;
   craftContrastX100(fgRgb: number, bgRgb: number): number;
   craftOklchLerpRgb(c1Rgb: number, c2Rgb: number, t: number): number;
   craftFrameDiffPixels(
@@ -61,6 +67,14 @@ export function openAphrodyAbi(explicitPath?: string): AphrodyAbi {
     aphrody_frame_verify: {
       args: [FFIType.ptr, FFIType.u64],
       returns: FFIType.i32,
+    },
+    aphrody_frame_max_size: {
+      args: [],
+      returns: FFIType.u32,
+    },
+    aphrody_rendezvous_pick: {
+      args: [FFIType.ptr, FFIType.u64, FFIType.u32, FFIType.u64],
+      returns: FFIType.u32,
     },
     aphrody_craft_theme_contrast_x100: {
       args: [FFIType.u32, FFIType.u32],
@@ -98,6 +112,22 @@ export function openAphrodyAbi(explicitPath?: string): AphrodyAbi {
           ptr(frame),
           BigInt(frame.byteLength),
         ) === 0
+      );
+    },
+    frameMaxSize: () => lib.symbols.aphrody_frame_max_size(),
+    rendezvousPick: (
+      key: Uint8Array | string,
+      nodeCount: number,
+      seed = 0n,
+    ) => {
+      const bytes =
+        typeof key === "string" ? new TextEncoder().encode(key) : key;
+      const p = bytes.byteLength > 0 ? ptr(bytes) : null;
+      return lib.symbols.aphrody_rendezvous_pick(
+        p,
+        BigInt(bytes.byteLength),
+        nodeCount >>> 0,
+        seed,
       );
     },
     craftContrastX100: (fgRgb: number, bgRgb: number) =>

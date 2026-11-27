@@ -9,8 +9,11 @@ export class Graph {
   /** For directed graphs: predecessors. */
   pred = new Map<string, Map<string, Attrs>>();
   meta: Attrs = {};
+  readonly directed: boolean;
 
-  constructor(readonly directed = false) {}
+  constructor(directed = false) {
+    this.directed = directed;
+  }
 
   addNode(id: string, attrs: Attrs = {}): void {
     const cur = this.nodes.get(id);

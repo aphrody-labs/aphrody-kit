@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-27
+
+### Added
+- `aphrody-corelib`: restructured into 7 `#![forbid(unsafe_code)]` modules (`error`, `hash`, `arena`, `frame`, `stream`, `resilience`, `shard`), adding bounded anti-DoS `FrameStreamDecoder`, monotonic nanosecond `TokenBucket` & `CircuitBreaker`, weighted HRW `RendezvousRouter` / `rendezvous_pick_index`, fallible `try_insert`/`try_encode_frame`, and compile-time `zerocopy` layout proofs (`SlotId`, `FrameHeader`).
+- `aphrody-abi` (C ABI v1.2, `(1 << 16) | 2`): added `aphrody_frame_max_size` and `aphrody_rendezvous_pick` across `aphrody_abi.h`, Rust `cdylib`, `@aphrody/abi` (Bun FFI), and `packages/py-kit` (`ctypes`).
+- `@aphrody/graphql` (`packages/graphql`): adopted into workspace as the 12th publishable `@aphrody/*` package (September 2026 GraphQL + DataLoader + Bun/Worker server + JIT/AOT tests).
+- `crates/xtask`: added `cargo xtask abi-check` (4-language C23/Rust/Bun/Python symbol parity gate), `cargo xtask hygiene` (manifest version alignment + `@AGENTS.md` pointer checks), 400 ms auto-healing `sccache` dist-scheduler probe, and parallel Bun/Python/Go CI execution (`std::thread::scope`).
+- Fleet control plane (`fleet.json`, `scripts/fleet-control.ts`, `packages/core/test/fleet-control.test.ts`, `just fleet-{status,upgrade,route}`) and reference `ARCHITECTURE.md`.
+
+### Changed
+- `crates/abi`: consolidated all raw-pointer slice creation behind a single audited leaf helper `ffi_slice` with proof-grade `// SAFETY:` comments, `unsafe_op_in_unsafe_fn = "deny"`, and `clippy::undocumented_unsafe_blocks = "deny"`.
+- Workspace lints (`Cargo.toml`, `crates/abi/Cargo.toml`): enforced `clippy::unwrap_used = "deny"`, `clippy::panic_in_result_fn = "deny"`, `clippy::todo = "deny"`, `clippy::dbg_macro = "deny"`, and `missing_debug_implementations = "warn"`.
+- `crates/craft-gpui`: added compile-time `zerocopy` layout assertions on `CraftPoint`/`CraftSize`/`CraftRect`, NaN/Inf-proof `CraftViewport::{physical_size,zoom_at}`, and `Debug` impl on `CommandRegistry<S>`.
+- Workspace SSOT: `scripts/workspace.ts`, `scripts/run-tests.ts`, `scripts/bump.ts`, `scripts/export-consumers.ts`, and `xtask` now derive workspace packages dynamically from root `package.json`; `tsconfig.base.json` extends `packages/bun-types/strict.tsconfig.json` (`erasableSyntaxOnly` + `noUncheckedIndexedAccess` clean across 188 files).
+- `scripts/fetch-prebuilt.ts`: hardened to fail-closed SHA-256 verification and atomic temp-file + `renameSync` writes.
+
 ## [0.4.0] - 2026-11-27
 
 ### Added
@@ -40,7 +56,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Restored Bun-adapted design systems (`packages/{astryx,base-ui,kumo}`).
 - Wired `bun check:ts` and AOT test suites into `xtask` and CI, migrated the `heretic` plugin, and normalized file modes and LF line endings.
 
-[Unreleased]: https://github.com/aphrody-labs/aphrody-kit/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/aphrody-labs/aphrody-kit/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/aphrody-labs/aphrody-kit/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/aphrody-labs/aphrody-kit/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/aphrody-labs/aphrody-kit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/aphrody-labs/aphrody-kit/compare/4e9b93da...v0.2.0

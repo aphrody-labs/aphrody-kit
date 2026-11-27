@@ -141,6 +141,14 @@ pub struct CommandRegistry<S> {
     handlers: BTreeMap<String, BoxedHandler<S>>,
 }
 
+impl<S> std::fmt::Debug for CommandRegistry<S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CommandRegistry")
+            .field("commands", &self.descriptors.keys().collect::<Vec<_>>())
+            .finish()
+    }
+}
+
 impl<S> Default for CommandRegistry<S> {
     fn default() -> Self {
         Self::new()

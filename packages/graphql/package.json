@@ -1,0 +1,37 @@
+{
+  "name": "@aphrody/graphql",
+  "version": "0.5.0",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "description": "Aphrody GraphQL (September 2026 Edition + GraphQL-over-HTTP) types, DataLoader, client, and Bun/Cloudflare Worker server.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aphrody-labs/aphrody-kit.git",
+    "directory": "packages/graphql"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts",
+    "./client": "./src/client.ts",
+    "./server": "./src/server.ts",
+    "./dataloader": "./src/dataloader.ts",
+    "./schema": "./src/schema.ts"
+  },
+  "scripts": {
+    "test": "bun test test/graphql.test.ts",
+    "typecheck": "bun check --no-script -p ./tsconfig.json"
+  },
+  "dependencies": {
+    "graphql": "17.1.0"
+  },
+  "devDependencies": {
+    "@aphrody/bun-types": "catalog:",
+    "typescript": "catalog:"
+  }
+}

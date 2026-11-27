@@ -5,7 +5,12 @@ describe("@aphrody/abi — Bun FFI <-> Rust C ABI", () => {
   test("calls aphrody_abi_version, wyhash64, frame_verify, contrast, oklch_lerp, frame_diff, and ime_window", () => {
     const abi = openAphrodyAbi();
     try {
-      expect(abi.abiVersion()).toBe((1 << 16) | 1);
+      expect(abi.abiVersion()).toBe((1 << 16) | 2);
+      expect(abi.frameMaxSize()).toBe(16 * 1024 * 1024);
+      const shard = abi.rendezvousPick("aphrody-kit", 4, 7n);
+      expect(shard).toBeGreaterThanOrEqual(0);
+      expect(shard).toBeLessThan(4);
+      expect(abi.rendezvousPick("aphrody-kit", 4, 7n)).toBe(shard);
       expect(
         abi.wyhash64(new TextEncoder().encode("aphrody-wire-v1"), 7n),
       ).toBe(0x30d07f43dfe56bd2n);

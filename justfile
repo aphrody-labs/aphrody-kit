@@ -4,9 +4,17 @@ set shell := ["sh", "-eu", "-c"]
 default:
     @just --list
 
-# Full polyglot verification via cargo xtask
+# Full polyglot verification (hygiene + 4-language ABI parity + Rust + parallel Bun/Python/Go)
 ci:
     cargo xtask ci
+
+# Verify 1-to-1 C ABI symbol parity across C23 header, Rust, Bun FFI, and Python ctypes
+abi-check:
+    cargo xtask abi-check
+
+# Verify workspace version alignment and @AGENTS.md pointer hygiene
+hygiene:
+    cargo xtask hygiene
 
 # Rust checks (sccache + wild dev linker)
 check-rust:
@@ -43,9 +51,21 @@ publish-dry-run:
 bump version:
     bun scripts/bump.ts {{version}}
 
-# Export prebuilt ABI, packed @aphrody/* tarballs, and synced .agents submodules to consumers
+# Export prebuilt ABI, packed @aphrody/* tarballs, and synced governance files to consumers
 export-consumers:
     bun scripts/export-consumers.ts
+
+# Audit all 7 Aphrody Labs repos for drift, dirty trees, and optional cluster parity (--cluster)
+fleet-status *args:
+    bun scripts/fleet-control.ts status {{args}}
+
+# Atomically upgrade @aphrody/* release tarballs in clean consumer repos with verification + rollback
+fleet-upgrade *args:
+    bun scripts/fleet-control.ts upgrade {{args}}
+
+# Route a build/job key deterministically onto cluster nodes (n1..n4) via HRW consistent hashing
+fleet-route key replicas="2":
+    bun scripts/fleet-control.ts route {{key}} {{replicas}}
 
 # Auto-sync .agents/skills + .agents/plugins submodules across repos and refresh global agy install
 sync-agents:

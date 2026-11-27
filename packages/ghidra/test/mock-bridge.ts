@@ -23,7 +23,10 @@ const dec = (v: any): any =>
       ? BigInt(v.$long)
       : v;
 class Addr {
-  constructor(public off: number) {}
+  off: number;
+  constructor(off: number) {
+    this.off = off;
+  }
   toString() {
     return this.off.toString(16);
   }
@@ -32,10 +35,12 @@ class Addr {
   }
 }
 class Func {
-  constructor(
-    public nm: string,
-    public a: Addr,
-  ) {}
+  nm: string;
+  a: Addr;
+  constructor(nm: string, a: Addr) {
+    this.nm = nm;
+    this.a = a;
+  }
   getName() {
     return this.nm;
   }

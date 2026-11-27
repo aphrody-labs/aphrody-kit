@@ -129,10 +129,11 @@ async function normaliseSource(
 /** Token for a GitHub host: explicit/GITHUB_TOKEN first, else `gh auth token` on demand. */
 export class Auth {
   private ghTried = false;
-  constructor(
-    public token: string | undefined,
-    private host: string,
-  ) {
+  token: string | undefined;
+  private host: string;
+  constructor(token: string | undefined, host: string) {
+    this.token = token;
+    this.host = host;
     if (token && host.startsWith("github.") && !PAT.test(token))
       console.error(
         "Warning: GitHub token does not look like a personal access token",

@@ -87,11 +87,14 @@ class Walker {
   callPairs = new Set<string>();
   typePaths = new Map<string, string>();
 
-  constructor(
-    readonly lang: LangKey,
-    readonly cfg: LangConfig,
-    readonly ctx: FileCtx,
-  ) {
+  readonly lang: LangKey;
+  readonly cfg: LangConfig;
+  readonly ctx: FileCtx;
+
+  constructor(lang: LangKey, cfg: LangConfig, ctx: FileCtx) {
+    this.lang = lang;
+    this.cfg = cfg;
+    this.ctx = ctx;
     this.stem = fileStem(ctx.rel);
     this.fileNid = makeId(this.stem);
     this.decl = new DeclIds([this.fileNid]);

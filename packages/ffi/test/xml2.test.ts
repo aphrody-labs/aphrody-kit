@@ -14,14 +14,15 @@ describe("xml2 (libxml2): parseXml / parseXmlFile", () => {
   test("text content of a child", () => {
     const root = parseXml("<root><child>hello world</child></root>");
     expect(root.children).toHaveLength(1);
-    expect(root.children[0].name).toBe("child");
-    expect(root.children[0].content).toBe("hello world");
+    const child = root.children[0]!;
+    expect(child.name).toBe("child");
+    expect(child.content).toBe("hello world");
   });
 
   // 3. Read an attribute
   test("getAttribute: <item id='42'/> -> getAttribute('id') === '42'", () => {
     const root = parseXml('<root><item id="42" type="foo"/></root>');
-    const item = root.children[0];
+    const item = root.children[0]!;
     expect(item.getAttribute("id")).toBe("42");
     expect(item.getAttribute("type")).toBe("foo");
     expect(item.getAttribute("missing")).toBeNull();
@@ -38,9 +39,11 @@ describe("xml2 (libxml2): parseXml / parseXmlFile", () => {
     `;
     const root = parseXml(xml);
     expect(root.name).toBe("a");
-    expect(root.children[0].name).toBe("b");
-    expect(root.children[0].children[0].name).toBe("c");
-    expect(root.children[0].children[0].content).toBe("deep");
+    const b = root.children[0]!;
+    expect(b.name).toBe("b");
+    const c = b.children[0]!;
+    expect(c.name).toBe("c");
+    expect(c.content).toBe("deep");
   });
 
   // 5. XML with namespaces must not crash
@@ -71,10 +74,10 @@ describe("xml2 (libxml2): parseXml / parseXmlFile", () => {
     const root = parseXmlFile(tmpPath);
     expect(root.name).toBe("config");
     expect(root.children).toHaveLength(2);
-    expect(root.children[0].name).toBe("host");
-    expect(root.children[0].content).toBe("localhost");
-    expect(root.children[1].name).toBe("port");
-    expect(root.children[1].content).toBe("8080");
+    expect(root.children[0]!.name).toBe("host");
+    expect(root.children[0]!.content).toBe("localhost");
+    expect(root.children[1]!.name).toBe("port");
+    expect(root.children[1]!.content).toBe("8080");
   });
 
   // Bonus: missing file throws
@@ -99,6 +102,6 @@ describe("xml2 (libxml2): parseXml / parseXmlFile", () => {
   test("elements without text have null content", () => {
     const root = parseXml("<a><b/></a>");
     expect(root.content).toBeNull();
-    expect(root.children[0].content).toBeNull();
+    expect(root.children[0]!.content).toBeNull();
   });
 });

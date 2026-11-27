@@ -1,25 +1,15 @@
 #!/usr/bin/env bun
 /**
  * Atomically bump the workspace version across Cargo.toml, root package.json,
- * all `@aphrody/*` workspace packages, and pyproject.toml.
+ * all `@aphrody/*` workspace packages (discovered from package.json), and pyproject.toml.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-
-const ROOT = resolve(import.meta.dir, "..");
-const PACKAGES = [
-  "packages/abi",
-  "packages/apm",
-  "packages/bun-types",
-  "packages/core",
-  "packages/craft-web",
-  "packages/ffi",
-  "packages/ghidra",
-  "packages/gnu",
-  "packages/ingest",
-  "packages/linux-types",
-  "packages/plugin",
-];
+import {
+  readRootManifest,
+  readWorkspacePackages,
+  WORKSPACE_ROOT,
+} from "./workspace.ts";
 
 function parseSemver(v: string): [number, number, number] {
   const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v.trim());
@@ -33,10 +23,9 @@ if (!arg) {
   process.exit(2);
 }
 
-const rootPkgPath = resolve(ROOT, "package.json");
-const rootPkg = JSON.parse(readFileSync(rootPkgPath, "utf8")) as {
-  version: string;
-};
+const rootPkgPath = resolve(WORKSPACE_ROOT, "package.json");
+const rootPkg = readRootManifest(WORKSPACE_ROOT);
+const packages = readWorkspacePackages(WORKSPACE_ROOT);
 const [maj, min, pat] = parseSemver(rootPkg.version);
 
 let nextVersion: string;
@@ -49,7 +38,7 @@ else {
 }
 
 // 1. Root Cargo.toml ([workspace.package] and internal [workspace.dependencies])
-const cargoPath = resolve(ROOT, "Cargo.toml");
+const cargoPath = resolve(WORKSPACE_ROOT, "Cargo.toml");
 let cargo = readFileSync(cargoPath, "utf8");
 cargo = cargo.replace(
   /^version = "\d+\.\d+\.\d+"$/m,
@@ -62,7 +51,7 @@ cargo = cargo.replace(
 writeFileSync(cargoPath, cargo);
 
 // 2. pyproject.toml
-const pyPath = resolve(ROOT, "pyproject.toml");
+const pyPath = resolve(WORKSPACE_ROOT, "pyproject.toml");
 const py = readFileSync(pyPath, "utf8").replace(
   /^version = "\d+\.\d+\.\d+"$/m,
   `version = "${nextVersion}"`,
@@ -72,7 +61,7 @@ writeFileSync(pyPath, py);
 // 3. Root package.json + all workspace packages
 const pkgPaths = [
   rootPkgPath,
-  ...PACKAGES.map((p) => resolve(ROOT, p, "package.json")),
+  ...packages.map((p) => resolve(WORKSPACE_ROOT, p, "package.json")),
 ];
 for (const p of pkgPaths) {
   const data = JSON.parse(readFileSync(p, "utf8")) as Record<string, unknown>;

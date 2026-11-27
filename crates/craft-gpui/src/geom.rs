@@ -79,6 +79,11 @@ pub struct CraftRect {
     pub height: f32,
 }
 
+// Compile-time zero-copy ABI layout proofs (zero hidden padding across C/WGSL/Wasm).
+const _: () = assert!(size_of::<CraftPoint>() == 8 && align_of::<CraftPoint>() == 4);
+const _: () = assert!(size_of::<CraftSize>() == 8 && align_of::<CraftSize>() == 4);
+const _: () = assert!(size_of::<CraftRect>() == 16 && align_of::<CraftRect>() == 4);
+
 impl CraftRect {
     #[must_use]
     pub const fn new(x: f32, y: f32, width: f32, height: f32) -> Self {
@@ -158,13 +163,25 @@ impl CraftViewport {
         }
     }
 
-    /// Physical device pixel dimensions clamped to `max_texture_dimension` (WebGPU/WebGL2 safe).
+    /// Physical device pixel dimensions clamped to `max_texture_dimension` (WebGPU/WebGL2 safe, NaN/Inf-proof).
     #[must_use]
     pub fn physical_size(self, max_texture_dimension: u32) -> (u32, u32) {
-        let s = self.scale_factor.max(0.25);
-        let w = ((self.bounds.width * s).round().max(1.0) as u32).min(max_texture_dimension);
-        let h = ((self.bounds.height * s).round().max(1.0) as u32).min(max_texture_dimension);
-        (w, h)
+        let cap = max_texture_dimension.max(1);
+        let s = if self.scale_factor.is_finite() {
+            self.scale_factor.clamp(0.25, 16.0)
+        } else {
+            1.0
+        };
+        let clamp_dim = |logical: f32| -> u32 {
+            if !logical.is_finite() {
+                return 1;
+            }
+            let px = (f64::from(logical) * f64::from(s))
+                .round()
+                .clamp(1.0, f64::from(cap));
+            px as u32
+        };
+        (clamp_dim(self.bounds.width), clamp_dim(self.bounds.height))
     }
 
     /// Transform world canvas coordinates into logical viewport coordinates.
@@ -186,7 +203,7 @@ impl CraftViewport {
         )
     }
 
-    /// Zoom around a fixed screen focal point without cursor drift.
+    /// Zoom around a fixed screen focal point without cursor drift (ignores non-finite inputs).
     pub fn zoom_at(
         &mut self,
         screen_anchor: CraftPoint,
@@ -194,8 +211,19 @@ impl CraftViewport {
         min_zoom: f32,
         max_zoom: f32,
     ) {
+        if !factor.is_finite()
+            || factor <= 0.0
+            || !min_zoom.is_finite()
+            || !max_zoom.is_finite()
+            || !screen_anchor.x.is_finite()
+            || !screen_anchor.y.is_finite()
+        {
+            return;
+        }
+        let lo = min_zoom.max(1e-4);
+        let hi = max_zoom.max(lo);
         let world_before = self.screen_to_world(screen_anchor);
-        self.zoom = (self.zoom * factor).clamp(min_zoom, max_zoom);
+        self.zoom = (self.zoom * factor).clamp(lo, hi);
         let world_after = self.screen_to_world(screen_anchor);
         self.pan.x += world_before.x - world_after.x;
         self.pan.y += world_before.y - world_after.y;

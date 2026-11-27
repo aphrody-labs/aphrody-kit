@@ -1,12 +1,6 @@
 {
+  "extends": "./packages/bun-types/strict.tsconfig.json",
   "compilerOptions": {
-    "target": "ESNext",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
-    "strict": true,
-    "noEmit": true,
-    "skipLibCheck": true,
-    "types": ["bun"]
+    "noEmit": true
   }
 }

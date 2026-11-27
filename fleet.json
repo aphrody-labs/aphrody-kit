@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "organization": "aphrody-labs",
+  "clusterHub": {
+    "sshHost": "n1",
+    "srcRoot": "/srv/xbuild/src",
+    "sharedRoot": "/srv/xbuild/shared/aphrody-kit",
+    "nfsMount": "/srv/cluster"
+  },
+  "clusterNodes": [
+    { "id": "n1", "weight": 2, "role": "hub-xbuild-nfs" },
+    { "id": "n2", "weight": 2, "role": "compute-worker" },
+    { "id": "n3", "weight": 1, "role": "edge-worker" },
+    { "id": "n4", "weight": 1, "role": "edge-worker" }
+  ],
+  "repos": [
+    {
+      "name": "aphrody-kit",
+      "url": "https://github.com/aphrody-labs/aphrody-kit",
+      "agentsMode": "submodules",
+      "syncBunVersion": true,
+      "manifestPaths": ["package.json"],
+      "verifyCommands": [["just", "ci"]]
+    },
+    {
+      "name": "aphrody",
+      "url": "https://github.com/aphrody-labs/aphrody",
+      "agentsMode": "submodules",
+      "syncBunVersion": true,
+      "manifestPaths": ["package.json"],
+      "verifyCommands": [["bun", "run", "check:ts"]]
+    },
+    {
+      "name": "ay",
+      "url": "https://github.com/aphrody-labs/ay",
+      "agentsMode": "submodules",
+      "syncBunVersion": true,
+      "manifestPaths": [],
+      "verifyCommands": []
+    },
+    {
+      "name": "gpui-store",
+      "url": "https://github.com/aphrody-labs/gpui-store",
+      "agentsMode": "repo-local",
+      "syncBunVersion": true,
+      "manifestPaths": ["package.json"],
+      "verifyCommands": [
+        ["uv", "run", "check-jsonschema", "--schemafile", "projects.schema.json", "projects.json"],
+        ["uv", "run", "scripts/sort_projects.py", "--check"],
+        ["uv", "run", "pytest"],
+        ["bun", "run", "check"],
+        ["bun", "run", "matrix:check"],
+        ["bun", "test"]
+      ]
+    },
+    {
+      "name": "gs",
+      "url": "https://github.com/aphrody-labs/gs",
+      "agentsMode": "submodules",
+      "syncBunVersion": true,
+      "manifestPaths": ["package.json"],
+      "verifyCommands": [["bun", "run", "check"], ["bun", "test"]]
+    },
+    {
+      "name": "nie",
+      "url": "https://github.com/aphrody-labs/nie",
+      "agentsMode": "submodules",
+      "syncBunVersion": true,
+      "manifestPaths": ["packages/nie-sdk/package.json"],
+      "verifyCommands": [["bun", "run", "--cwd", "packages/nie-sdk", "check"]]
+    },
+    {
+      "name": "shenron",
+      "url": "https://github.com/aphrody-labs/shenron",
+      "agentsMode": "submodules",
+      "syncBunVersion": true,
+      "manifestPaths": ["package.json"],
+      "verifyCommands": [["bun", "check", "--no-script", "-p", "./tsconfig.json"]]
+    }
+  ]
+}

@@ -16,7 +16,12 @@ class TestAphrodyAbi(unittest.TestCase):
 
     def test_abi_version_hash_and_contrast(self) -> None:
         abi = AphrodyAbi()
-        self.assertEqual(abi.abi_version(), (1 << 16) | 1)
+        self.assertEqual(abi.abi_version(), (1 << 16) | 2)
+        self.assertEqual(abi.frame_max_size(), 16 * 1024 * 1024)
+        shard = abi.rendezvous_pick(b"aphrody-kit", 4, 7)
+        self.assertGreaterEqual(shard, 0)
+        self.assertLess(shard, 4)
+        self.assertEqual(abi.rendezvous_pick(b"aphrody-kit", 4, 7), shard)
         self.assertEqual(abi.wyhash64(b"aphrody-wire-v1", 7), 0x30D07F43DFE56BD2)
         h1 = abi.wyhash64(b"aphrody-python-uv", 42)
         h2 = abi.wyhash64(b"aphrody-python-uv", 42)

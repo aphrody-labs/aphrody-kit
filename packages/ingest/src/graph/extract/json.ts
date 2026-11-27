@@ -15,7 +15,10 @@ type JVal =
 class Parser {
   i = 0;
   line = 1;
-  constructor(readonly s: string) {}
+  readonly s: string;
+  constructor(s: string) {
+    this.s = s;
+  }
   ws() {
     const s = this.s;
     for (;;) {
