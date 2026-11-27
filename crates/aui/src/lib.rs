@@ -22,6 +22,8 @@
 pub mod adapters;
 pub mod compositor;
 pub mod cosmic;
+#[cfg(feature = "egui")]
+pub mod renderer;
 pub mod tea;
 pub mod text;
 
