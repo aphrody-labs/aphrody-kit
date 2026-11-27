@@ -2,7 +2,11 @@
 // build → cluster → label → analyze → GRAPH_REPORT.md + graph.json + graph.html + sidecars.
 import { existsSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
-import { godNodes, suggestQuestions, surprisingConnections } from "./analyze.ts";
+import {
+  godNodes,
+  suggestQuestions,
+  surprisingConnections,
+} from "./analyze.ts";
 import { buildFromJson, graphFromJson } from "./build.ts";
 import { cachePathFor } from "./cache.ts";
 import { settings } from "./config.ts";
@@ -64,12 +68,20 @@ function md5File(p: string): string {
 }
 
 /** Semantic (LLM) nodes and their edges from an existing graph.json survive an AST-only update. */
-function preservedSemantic(existing: GraphJson | null, astSources: Set<string>): Extraction {
+function preservedSemantic(
+  existing: GraphJson | null,
+  astSources: Set<string>,
+): Extraction {
   if (!existing) return { nodes: [], edges: [] };
-  const nodes = (existing.nodes ?? []).filter((n) => n._origin && n._origin !== "ast" && !n.external);
+  const nodes = (existing.nodes ?? []).filter(
+    (n) => n._origin && n._origin !== "ast" && !n.external,
+  );
   const keep = new Set(nodes.map((n) => n.id));
   const edges = (existing.links ?? []).filter(
-    (e) => e._origin && e._origin !== "ast" && (keep.has(e.source) || keep.has(e.target)),
+    (e) =>
+      e._origin &&
+      e._origin !== "ast" &&
+      (keep.has(e.source) || keep.has(e.target)),
   );
   for (const n of nodes) {
     delete n.community;
@@ -87,9 +99,15 @@ export function loadLabels(
   previous: Map<string, number>,
 ): { labels: Map<number, string>; pending: Set<number> } {
   const curated = new Map<number, string>();
-  const raw = readJson<Record<string, string>>(join(out, ".graphify_labels.json")) ?? {};
-  const pendingRaw = readJson<Record<string, string>>(join(out, ".graphify_labels.pending.json")) ?? {};
-  const sigs = readJson<Record<string, string>>(join(out, ".graphify_labels.json.sig"));
+  const raw =
+    readJson<Record<string, string>>(join(out, ".graphify_labels.json")) ?? {};
+  const pendingRaw =
+    readJson<Record<string, string>>(
+      join(out, ".graphify_labels.pending.json"),
+    ) ?? {};
+  const sigs = readJson<Record<string, string>>(
+    join(out, ".graphify_labels.json.sig"),
+  );
   const cur = communityMemberSigs(communities);
   for (const [k, v] of Object.entries(raw)) {
     const cid = Number(k);
@@ -97,10 +115,14 @@ export function loadLabels(
     let ok = false;
     if (sigs?.[k] && sigs[k] === cur[k]) ok = true;
     else {
-      const prevMembers = [...previous].filter(([, c]) => c === cid).map(([n]) => n);
+      const prevMembers = [...previous]
+        .filter(([, c]) => c === cid)
+        .map(([n]) => n);
       const now = communities.get(cid)!;
       const overlap = prevMembers.filter((m) => now.includes(m)).length;
-      ok = sigs ? overlap * 2 > prevMembers.length && overlap * 2 > now.length : true;
+      ok = sigs
+        ? overlap * 2 > prevMembers.length && overlap * 2 > now.length
+        : true;
     }
     if (ok) curated.set(cid, v);
   }
@@ -127,12 +149,20 @@ export function writeLabelFiles(
 ) {
   const curated: Record<string, string> = {};
   const pend: Record<string, string> = {};
-  for (const [cid, l] of [...labels].sort((a, b) => a[0] - b[0])) (pending.has(cid) ? pend : curated)[String(cid)] = l;
-  writeAtomic(join(out, ".graphify_labels.json"), `${JSON.stringify(curated, null, 2)}\n`);
+  for (const [cid, l] of [...labels].sort((a, b) => a[0] - b[0]))
+    (pending.has(cid) ? pend : curated)[String(cid)] = l;
+  writeAtomic(
+    join(out, ".graphify_labels.json"),
+    `${JSON.stringify(curated, null, 2)}\n`,
+  );
   const pp = join(out, ".graphify_labels.pending.json");
-  if (Object.keys(pend).length) writeAtomic(pp, `${JSON.stringify(pend, null, 2)}\n`);
+  if (Object.keys(pend).length)
+    writeAtomic(pp, `${JSON.stringify(pend, null, 2)}\n`);
   else if (existsSync(pp)) unlinkSync(pp);
-  writeAtomic(join(out, ".graphify_labels.json.sig"), JSON.stringify(communityMemberSigs(communities)));
+  writeAtomic(
+    join(out, ".graphify_labels.json.sig"),
+    JSON.stringify(communityMemberSigs(communities)),
+  );
 }
 
 export function finishGraph(
@@ -148,7 +178,8 @@ export function finishGraph(
   },
 ) {
   const prevMap = new Map<string, number>();
-  for (const n of opts.previous?.nodes ?? []) if (typeof n.community === "number") prevMap.set(n.id, n.community);
+  for (const n of opts.previous?.nodes ?? [])
+    if (typeof n.community === "number") prevMap.set(n.id, n.community);
   let communities = cluster(G, { cacheDir: out });
   communities = remapToPrevious(communities, prevMap);
   const cohesion = scoreAll(G, communities);
@@ -182,7 +213,9 @@ export function finishGraph(
     join(out, ".graphify_analysis.json"),
     JSON.stringify({
       communities: Object.fromEntries(communities),
-      cohesion: Object.fromEntries([...cohesion].map(([k, v]) => [k, Math.round(v * 100) / 100])),
+      cohesion: Object.fromEntries(
+        [...cohesion].map(([k, v]) => [k, Math.round(v * 100) / 100]),
+      ),
       gods,
       surprises,
       questions,
@@ -196,7 +229,10 @@ export function finishGraph(
   return { ok, communities, labels };
 }
 
-export async function update(rootIn: string, opts: UpdateOptions = {}): Promise<UpdateResult> {
+export async function update(
+  rootIn: string,
+  opts: UpdateOptions = {},
+): Promise<UpdateResult> {
   const root = resolve(rootIn);
   const out = outDirFor(root);
   const t0 = performance.now();
@@ -206,7 +242,9 @@ export async function update(rootIn: string, opts: UpdateOptions = {}): Promise<
   });
   const docsWithExtractor = opts.codeOnly
     ? []
-    : detection.files.document.filter((f) => /\.(md|mdx|qmd|markdown)$/i.test(f));
+    : detection.files.document.filter((f) =>
+        /\.(md|mdx|qmd|markdown)$/i.test(f),
+      );
   const files = [...detection.files.code, ...docsWithExtractor];
   const { extraction, stats } = await extractCorpus({
     root,
@@ -238,7 +276,8 @@ export async function update(rootIn: string, opts: UpdateOptions = {}): Promise<
     edges = G.edgeCount;
     // AST-only update: shrinking is legitimate when code was deleted; semantic loss is still refused.
     const lostSemantic = (existing?.nodes ?? []).filter(
-      (n) => n._origin && n._origin !== "ast" && !n.external && !G.nodes.has(n.id),
+      (n) =>
+        n._origin && n._origin !== "ast" && !n.external && !G.nodes.has(n.id),
     );
     if (lostSemantic.length && !opts.force) {
       console.error(
@@ -283,7 +322,12 @@ export async function update(rootIn: string, opts: UpdateOptions = {}): Promise<
 export function saveManifest(out: string, root: string, files: string[]) {
   const path = join(out, "manifest.json");
   const prev =
-    readJson<Record<string, { mtime: number; seen: number; ast_hash: string; semantic_hash: string }>>(path) ?? {};
+    readJson<
+      Record<
+        string,
+        { mtime: number; seen: number; ast_hash: string; semantic_hash: string }
+      >
+    >(path) ?? {};
   const now = Date.now() / 1000;
   const m: Record<string, unknown> = {};
   for (const f of files) {
@@ -308,7 +352,10 @@ export function saveManifest(out: string, root: string, files: string[]) {
 }
 
 /** Re-cluster an existing graph.json and regenerate the report (`graphify cluster-only`). */
-export function clusterOnly(rootIn: string, opts: { graph?: string; noViz?: boolean } = {}) {
+export function clusterOnly(
+  rootIn: string,
+  opts: { graph?: string; noViz?: boolean } = {},
+) {
   const root = resolve(rootIn);
   const out = outDirFor(root);
   const graphPath = opts.graph ?? join(out, "graph.json");
@@ -318,7 +365,9 @@ export function clusterOnly(rootIn: string, opts: { graph?: string; noViz?: bool
   const det = { total_files: files.size, total_words: 0, unclassified: [] };
   return finishGraph(
     G,
-    graphPath.endsWith("graph.json") ? graphPath.slice(0, -"/graph.json".length) : out,
+    graphPath.endsWith("graph.json")
+      ? graphPath.slice(0, -"/graph.json".length)
+      : out,
     rootIn,
     det,
     {

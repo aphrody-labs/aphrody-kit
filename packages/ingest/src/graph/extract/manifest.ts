@@ -14,7 +14,13 @@ export const MANIFESTS: Record<string, string> = {
 const coerce = (v: unknown): string[] =>
   Array.isArray(v)
     ? v
-        .map((x) => (typeof x === "string" ? x : x && typeof x === "object" ? Object.keys(x)[0] : undefined))
+        .map((x) =>
+          typeof x === "string"
+            ? x
+            : x && typeof x === "object"
+              ? Object.keys(x)[0]
+              : undefined,
+        )
         .filter((x): x is string => !!x)
     : v && typeof v === "object"
       ? Object.keys(v)
@@ -48,20 +54,24 @@ function parse(
     const deps = (proj.dependencies ?? [])
       .filter((s: unknown) => typeof s === "string")
       .map((s: string) => s.trim().split(/[\s<>=!~;[(]/)[0]!);
-    for (const dep of Object.keys(poetry.dependencies ?? {})) if (dep.toLowerCase() !== "python") deps.push(dep);
+    for (const dep of Object.keys(poetry.dependencies ?? {}))
+      if (dep.toLowerCase() !== "python") deps.push(dep);
     return { name, version: proj.version ?? poetry.version, deps };
   }
   if (eco === "cargo") {
     const d = Bun.TOML.parse(text) as Record<string, any>;
     const name = d.package?.name;
     if (typeof name !== "string" || !name)
-      return d.workspace ? { deps: [], skipped: "virtual workspace root Cargo.toml" } : null;
+      return d.workspace
+        ? { deps: [], skipped: "virtual workspace root Cargo.toml" }
+        : null;
     const deps = coerce(d.dependencies);
     for (const cfg of Object.values(d.target ?? {}))
       deps.push(...coerce((cfg as Record<string, unknown>)?.dependencies));
     return {
       name,
-      version: typeof d.package.version === "string" ? d.package.version : undefined,
+      version:
+        typeof d.package.version === "string" ? d.package.version : undefined,
       deps,
     };
   }
@@ -93,9 +103,13 @@ function parse(
   return null;
 }
 
-export function extractManifest(ctx: { rel: string; source: string }): Extraction {
+export function extractManifest(ctx: {
+  rel: string;
+  source: string;
+}): Extraction {
   const eco = MANIFESTS[basename(ctx.rel).toLowerCase()]!;
-  if (ctx.source.length > 2_000_000) return { nodes: [], edges: [], error: "manifest too large to index" };
+  if (ctx.source.length > 2_000_000)
+    return { nodes: [], edges: [], error: "manifest too large to index" };
   let info;
   try {
     info = parse(eco, ctx.source);

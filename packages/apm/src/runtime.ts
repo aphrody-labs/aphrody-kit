@@ -13,22 +13,44 @@ export type Runtime = {
 };
 
 export const RUNTIMES = {
-  claude: { bin: "claude", npm: "@anthropic-ai/claude-code", argv: (a, p) => ["claude", ...a, "-p", p] },
-  codex: { bin: "codex", npm: "@openai/codex", argv: (a, p) => ["codex", "exec", ...a.filter((x) => x !== "exec"), p] },
-  copilot: { bin: "copilot", npm: "@github/copilot", argv: (a, p) => ["copilot", ...a, "-p", p] },
-  gemini: { bin: "gemini", npm: "@google/gemini-cli", argv: (a, p) => ["gemini", ...a, "-p", p] },
+  claude: {
+    bin: "claude",
+    npm: "@anthropic-ai/claude-code",
+    argv: (a, p) => ["claude", ...a, "-p", p],
+  },
+  codex: {
+    bin: "codex",
+    npm: "@openai/codex",
+    argv: (a, p) => ["codex", "exec", ...a.filter((x) => x !== "exec"), p],
+  },
+  copilot: {
+    bin: "copilot",
+    npm: "@github/copilot",
+    argv: (a, p) => ["copilot", ...a, "-p", p],
+  },
+  gemini: {
+    bin: "gemini",
+    npm: "@google/gemini-cli",
+    argv: (a, p) => ["gemini", ...a, "-p", p],
+  },
   llm: { bin: "llm", uv: "llm", argv: (a, p) => ["llm", ...a, p] },
 } satisfies Record<string, Runtime>;
 export type RuntimeName = keyof typeof RUNTIMES;
-export const isRuntime = (s: string): s is RuntimeName => Object.hasOwn(RUNTIMES, s);
+export const isRuntime = (s: string): s is RuntimeName =>
+  Object.hasOwn(RUNTIMES, s);
 
-export const installed = (name: RuntimeName) => Bun.which(RUNTIMES[name].bin) ?? undefined;
+export const installed = (name: RuntimeName) =>
+  Bun.which(RUNTIMES[name].bin) ?? undefined;
 
 export async function version(name: RuntimeName): Promise<string | undefined> {
   const bin = installed(name);
   if (!bin) return;
   try {
-    const p = Bun.spawn([bin, "--version"], { stdout: "pipe", stderr: "pipe", timeout: 10_000 });
+    const p = Bun.spawn([bin, "--version"], {
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: 10_000,
+    });
     const [text] = await Promise.all([new Response(p.stdout).text(), p.exited]);
     return text.trim().split("\n")[0] || undefined;
   } catch {
@@ -44,7 +66,10 @@ export function active(): RuntimeName | undefined {
 }
 
 /** The command `setup`/`remove` runs. */
-export function installCommand(name: RuntimeName, o: { version?: string; remove?: boolean }): string[] {
+export function installCommand(
+  name: RuntimeName,
+  o: { version?: string; remove?: boolean },
+): string[] {
   const r: Runtime = RUNTIMES[name];
   if (r.uv)
     return o.remove
@@ -52,11 +77,20 @@ export function installCommand(name: RuntimeName, o: { version?: string; remove?
       : ["uv", "tool", "install", o.version ? `${r.uv}==${o.version}` : r.uv];
   return o.remove
     ? [process.execPath, "remove", "-g", r.npm!]
-    : [process.execPath, "add", "-g", o.version ? `${r.npm}@${o.version}` : r.npm!];
+    : [
+        process.execPath,
+        "add",
+        "-g",
+        o.version ? `${r.npm}@${o.version}` : r.npm!,
+      ];
 }
 
-export async function setup(name: RuntimeName, o: { version?: string; remove?: boolean } = {}): Promise<number> {
+export async function setup(
+  name: RuntimeName,
+  o: { version?: string; remove?: boolean } = {},
+): Promise<number> {
   const cmd = installCommand(name, o);
-  if (cmd[0] === "uv" && !Bun.which("uv")) throw new Error("uv is not installed (llm is a Python tool)");
+  if (cmd[0] === "uv" && !Bun.which("uv"))
+    throw new Error("uv is not installed (llm is a Python tool)");
   return Bun.spawn(cmd, { stdio: ["inherit", "inherit", "inherit"] }).exited;
 }

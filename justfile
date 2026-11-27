@@ -18,9 +18,10 @@ check-rust:
 release:
     cargo xtask build-release
 
-# Build C ABI cdylib + run all Bun package lint & tests (including AOT)
+# Build C ABI cdylib + run all Bun package checks, lint & tests (including AOT)
 check-bun:
     cargo build -p aphrody-abi
+    bun run check:ts
     bun run lint:ts
     bun run test:ts
 
@@ -37,3 +38,15 @@ check-go:
 # Dry-run crates.io + npm/GitHub Packages publish pipeline
 publish-dry-run:
     cargo xtask publish-dry-run
+
+# Bump workspace version atomically across Cargo, Bun packages, and pyproject.toml
+bump version:
+    bun scripts/bump.ts {{version}}
+
+# Export prebuilt ABI, packed @aphrody/* tarballs, and synced .agents submodules to consumers
+export-consumers:
+    bun scripts/export-consumers.ts
+
+# Auto-sync .agents/skills + .agents/plugins submodules across repos and refresh global agy install
+sync-agents:
+    bun scripts/sync-agents.ts

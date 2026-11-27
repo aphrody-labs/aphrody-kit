@@ -108,18 +108,11 @@
         "systemd": {
           "notifyEnv": "NOTIFY_SOCKET",
           "socketType": "SOCK_DGRAM",
-          "activationEnvs": [
-            "LISTEN_FDS",
-            "LISTEN_PID",
-            "LISTEN_FDNAMES"
-          ]
+          "activationEnvs": ["LISTEN_FDS", "LISTEN_PID", "LISTEN_FDNAMES"]
         },
         "osRelease": {
           "spec": "os-release(5)",
-          "paths": [
-            "/etc/os-release",
-            "/usr/lib/os-release"
-          ]
+          "paths": ["/etc/os-release", "/usr/lib/os-release"]
         }
       },
       "posix": {
@@ -253,10 +246,7 @@
             "description": "u8[108] at byte offset 2"
           }
         },
-        "required": [
-          "sun_family",
-          "sun_path"
-        ]
+        "required": ["sun_family", "sun_path"]
       },
       "Aphrody_ucred": {
         "type": "object",
@@ -278,11 +268,7 @@
             "description": "u32 at byte offset 8 (4B)"
           }
         },
-        "required": [
-          "pid",
-          "uid",
-          "gid"
-        ]
+        "required": ["pid", "uid", "gid"]
       },
       "Aphrody_sockaddr_vm": {
         "type": "object",
@@ -350,11 +336,7 @@
             "description": "i16 at byte offset 6 (2B)"
           }
         },
-        "required": [
-          "fd",
-          "events",
-          "revents"
-        ]
+        "required": ["fd", "events", "revents"]
       },
       "Aphrody_timespec": {
         "type": "object",
@@ -372,10 +354,7 @@
             "description": "i64 at byte offset 8 (8B)"
           }
         },
-        "required": [
-          "tv_sec",
-          "tv_nsec"
-        ]
+        "required": ["tv_sec", "tv_nsec"]
       },
       "Aphrody_clone_args": {
         "type": "object",
@@ -463,11 +442,7 @@
             "description": "u64 at byte offset 16 (8B)"
           }
         },
-        "required": [
-          "flags",
-          "mode",
-          "resolve"
-        ]
+        "required": ["flags", "mode", "resolve"]
       },
       "Aphrody_mount_attr": {
         "type": "object",
@@ -493,12 +468,7 @@
             "description": "u64 at byte offset 24 (8B)"
           }
         },
-        "required": [
-          "attr_set",
-          "attr_clr",
-          "propagation",
-          "userns_fd"
-        ]
+        "required": ["attr_set", "attr_clr", "propagation", "userns_fd"]
       },
       "Aphrody_landlock_ruleset_attr": {
         "type": "object",
@@ -520,11 +490,7 @@
             "description": "u64 at byte offset 16 (8B)"
           }
         },
-        "required": [
-          "handled_access_fs",
-          "handled_access_net",
-          "scoped"
-        ]
+        "required": ["handled_access_fs", "handled_access_net", "scoped"]
       },
       "Aphrody_seccomp_data": {
         "type": "object",
@@ -555,12 +521,7 @@
             "description": "u64[6] at byte offset 16"
           }
         },
-        "required": [
-          "nr",
-          "arch",
-          "instruction_pointer",
-          "args"
-        ]
+        "required": ["nr", "arch", "instruction_pointer", "args"]
       },
       "Aphrody_nlmsghdr": {
         "type": "object",

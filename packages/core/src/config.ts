@@ -8,20 +8,27 @@ import { join } from "node:path";
 
 export type Value = string | number | boolean | undefined;
 
-const env = (name: string) => (Bun.env[name]?.trim() ? Bun.env[name] : undefined);
+const env = (name: string) =>
+  Bun.env[name]?.trim() ? Bun.env[name] : undefined;
 
 export const home = () => env("HOME") ?? env("USERPROFILE") ?? homedir();
-const xdg = (name: string, fallback: string) => env(name) ?? join(home(), fallback);
+const xdg = (name: string, fallback: string) =>
+  env(name) ?? join(home(), fallback);
 /** $AGENTKIT_CONFIG_DIR, else $XDG_CONFIG_HOME/agentkit, else ~/.config/agentkit. */
-export const configDir = () => env("AGENTKIT_CONFIG_DIR") ?? join(xdg("XDG_CONFIG_HOME", ".config"), "agentkit");
+export const configDir = () =>
+  env("AGENTKIT_CONFIG_DIR") ??
+  join(xdg("XDG_CONFIG_HOME", ".config"), "agentkit");
 /** $XDG_STATE_HOME/agentkit, else ~/.local/state/agentkit: databases and run history. */
-export const stateDir = () => join(xdg("XDG_STATE_HOME", ".local/state"), "agentkit");
+export const stateDir = () =>
+  join(xdg("XDG_STATE_HOME", ".local/state"), "agentkit");
 /** $XDG_CACHE_HOME/agentkit, else ~/.cache/agentkit: anything that can be rebuilt. */
 export const cacheDir = () => join(xdg("XDG_CACHE_HOME", ".cache"), "agentkit");
 /** `path`, unless only `legacy` exists (data written before a default moved stays in use). */
-export const existing = (path: string, legacy: string) => (!existsSync(path) && existsSync(legacy) ? legacy : path);
+export const existing = (path: string, legacy: string) =>
+  !existsSync(path) && existsSync(legacy) ? legacy : path;
 
-let cached: { path: string; text: string; data: Record<string, unknown> } | undefined;
+let cached:
+  { path: string; text: string; data: Record<string, unknown> } | undefined;
 const warned = new Set<string>();
 /**
  * The parsed config.toml (empty when there is none). A file that does not parse is reported once on stderr and
@@ -55,7 +62,10 @@ export const envName = (ns: string, key: string) =>
 function coerce(like: Value, raw: unknown, where: string): Value {
   if (typeof like === "number") {
     const n = typeof raw === "number" ? raw : Number(String(raw).trim());
-    if (Number.isNaN(n)) throw new Error(`${where}: expected a number, got ${JSON.stringify(raw)}`);
+    if (Number.isNaN(n))
+      throw new Error(
+        `${where}: expected a number, got ${JSON.stringify(raw)}`,
+      );
     return n;
   }
   if (typeof like === "boolean") {
@@ -80,7 +90,10 @@ export function config<T extends Record<string, Value>>(
   const out = {} as T;
   for (const [key, def] of Object.entries(defaults)) {
     const resolve = (): Value => {
-      const names = [envName(ns, key), ...[legacy[key as keyof T] ?? []].flat()];
+      const names = [
+        envName(ns, key),
+        ...[legacy[key as keyof T] ?? []].flat(),
+      ];
       const name = names.find(env);
       if (name) return coerce(def, env(name), name);
       const section = (file()[ns] ?? {}) as Record<string, unknown>;
@@ -88,7 +101,10 @@ export function config<T extends Record<string, Value>>(
       return k ? coerce(def, section[k], `config.toml [${ns}] ${k}`) : def;
     };
     let value: { v: Value } | undefined;
-    Object.defineProperty(out, key, { enumerable: true, get: () => (value ??= { v: resolve() }).v });
+    Object.defineProperty(out, key, {
+      enumerable: true,
+      get: () => (value ??= { v: resolve() }).v,
+    });
   }
   return out;
 }

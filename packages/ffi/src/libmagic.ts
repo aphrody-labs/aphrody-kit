@@ -19,8 +19,14 @@ export const MAGIC_MIME = MAGIC_MIME_TYPE | MAGIC_MIME_ENCODING;
 const lib = dlopen("libmagic.so.1", {
   magic_open: { args: [FFIType.i32], returns: FFIType.ptr },
   magic_load: { args: [FFIType.ptr, FFIType.cstring], returns: FFIType.i32 },
-  magic_file: { args: [FFIType.ptr, FFIType.cstring], returns: FFIType.cstring },
-  magic_buffer: { args: [FFIType.ptr, FFIType.ptr, FFIType.u64], returns: FFIType.cstring },
+  magic_file: {
+    args: [FFIType.ptr, FFIType.cstring],
+    returns: FFIType.cstring,
+  },
+  magic_buffer: {
+    args: [FFIType.ptr, FFIType.ptr, FFIType.u64],
+    returns: FFIType.cstring,
+  },
   magic_error: { args: [FFIType.ptr], returns: FFIType.cstring },
   magic_close: { args: [FFIType.ptr], returns: FFIType.void },
 });
@@ -57,7 +63,11 @@ export class MagicCookie {
   buffer(data: Uint8Array): string {
     this.ensureOpen();
     if (data.byteLength === 0) return "application/x-empty";
-    const result = lib.symbols.magic_buffer(this.cookie, ptr(data), BigInt(data.byteLength));
+    const result = lib.symbols.magic_buffer(
+      this.cookie,
+      ptr(data),
+      BigInt(data.byteLength),
+    );
     return result?.toString() ?? "";
   }
 

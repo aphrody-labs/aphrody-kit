@@ -63,12 +63,15 @@ export async function main(argv: string[]): Promise<number> {
     process.stdout.write(HELP);
     return 0;
   }
-  if (positionals.length > 1) return usageError(`Got unexpected extra argument (${positionals[1]})`);
+  if (positionals.length > 1)
+    return usageError(`Got unexpected extra argument (${positionals[1]})`);
 
   let maxSize = MAX_FILE_SIZE;
   if (v["max-size"] !== undefined) {
     if (!/^\s*[+-]?\d+\s*$/.test(v["max-size"]))
-      return usageError(`Invalid value for '--max-size' / '-s': '${v["max-size"]}' is not a valid integer.`);
+      return usageError(
+        `Invalid value for '--max-size' / '-s': '${v["max-size"]}' is not a valid integer.`,
+      );
     maxSize = Number(v["max-size"]);
   }
 
@@ -101,9 +104,13 @@ export async function main(argv: string[]): Promise<number> {
   }
 
   if (output === "-") {
-    err(`\n--- Summary ---\n${summary}\n--- End Summary ---\nAnalysis complete! Output sent to stdout.`);
+    err(
+      `\n--- Summary ---\n${summary}\n--- End Summary ---\nAnalysis complete! Output sent to stdout.`,
+    );
   } else {
-    process.stdout.write(`Analysis complete! Output written to: ${output}\n\nSummary:\n${summary}\n`);
+    process.stdout.write(
+      `Analysis complete! Output written to: ${output}\n\nSummary:\n${summary}\n`,
+    );
   }
   return 0;
 }

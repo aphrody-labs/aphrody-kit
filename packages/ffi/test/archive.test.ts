@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createTarGz, extractAll, listEntries } from "../src/archive.ts";
@@ -30,7 +36,15 @@ beforeAll(() => {
   }
 
   // Create the test archive with the system tar
-  const result = Bun.spawnSync(["tar", "-czf", archivePath, "-C", srcDir, "hello.txt", "sub/nested.txt"]);
+  const result = Bun.spawnSync([
+    "tar",
+    "-czf",
+    archivePath,
+    "-C",
+    srcDir,
+    "hello.txt",
+    "sub/nested.txt",
+  ]);
   if (result.exitCode !== 0) {
     throw new Error(`tar failed: ${new TextDecoder().decode(result.stderr)}`);
   }
@@ -87,7 +101,9 @@ describe("archive: extractAll", () => {
 
   test("extractAll also restores nested paths", () => {
     extractAll(archivePath, extractDir);
-    expect(readFileSync(join(extractDir, "sub/nested.txt"), "utf8")).toBe(FILES["sub/nested.txt"]);
+    expect(readFileSync(join(extractDir, "sub/nested.txt"), "utf8")).toBe(
+      FILES["sub/nested.txt"],
+    );
   });
 
   test("extractAll skips entries that escape destDir with '..'", () => {
@@ -130,16 +146,24 @@ describe("archive: createTarGz", () => {
   test("created archive round-trips through extractAll and system tar", () => {
     const dest = join(workDir, "roundtrip");
     mkdirSync(dest, { recursive: true });
-    const result = Bun.spawnSync(["tar", "-xzf", createdArchivePath, "-C", dest]);
+    const result = Bun.spawnSync([
+      "tar",
+      "-xzf",
+      createdArchivePath,
+      "-C",
+      dest,
+    ]);
     expect(result.exitCode).toBe(0);
-    expect(readFileSync(join(dest, "hello.txt"), "utf8")).toBe(FILES["hello.txt"]);
+    expect(readFileSync(join(dest, "hello.txt"), "utf8")).toBe(
+      FILES["hello.txt"],
+    );
   });
 });
 
 describe("archive: errors", () => {
   test("8. missing archive -> explicit error", () => {
-    expect(() => listEntries(join(tmpdir(), "nonexistent-archive-xyz-12345.tar.gz"))).toThrow(
-      "Cannot open archive",
-    );
+    expect(() =>
+      listEntries(join(tmpdir(), "nonexistent-archive-xyz-12345.tar.gz")),
+    ).toThrow("Cannot open archive");
   });
 });

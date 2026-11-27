@@ -10,7 +10,16 @@ import type { Extraction, GEdge, GNode, RawCall, UseFact } from "../types.ts";
 import { extractFile, kindFor } from "./file.ts";
 import { register } from "./langs.ts";
 
-const JS_EXTS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
+const JS_EXTS = new Set([
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+]);
 const PARALLEL_THRESHOLD = 24;
 
 const BUILTIN_GLOBALS = new Set(
@@ -19,7 +28,9 @@ const BUILTIN_GLOBALS = new Set(
   ),
 );
 const GO_PREDECLARED = new Set(
-  "append cap clear close complex copy delete imag len make max min new panic print println real recover".split(" "),
+  "append cap clear close complex copy delete imag len make max min new panic print println real recover".split(
+    " ",
+  ),
 );
 
 export interface ExtractStats {
@@ -46,7 +57,11 @@ function jsResolutionSalt(root: string, files: string[]): string {
   for (const f of files) {
     h.update(f).update("\0");
     const b = basename(f);
-    if (b === "package.json" || /^tsconfig.*\.json$/.test(b) || b === "jsconfig.json") {
+    if (
+      b === "package.json" ||
+      /^tsconfig.*\.json$/.test(b) ||
+      b === "jsconfig.json"
+    ) {
       try {
         h.update(readFileSync(join(root, f)));
       } catch {}
@@ -63,7 +78,9 @@ async function runWorkers(
   const out = new Map<number, Extraction>();
   // Interleave by size so batches are balanced.
   const batches: (typeof jobs)[] = Array.from({ length: n }, () => []);
-  const sized = jobs.map((j) => ({ j, size: Bun.file(j.abs).size })).sort((a, b) => b.size - a.size);
+  const sized = jobs
+    .map((j) => ({ j, size: Bun.file(j.abs).size }))
+    .sort((a, b) => b.size - a.size);
   const load = new Array(n).fill(0);
   for (const { j, size } of sized) {
     let k = 0;
@@ -78,7 +95,9 @@ async function runWorkers(
         (batch) =>
           new Promise<void>((resolve, reject) => {
             const w = new Worker(new URL("./worker.ts", import.meta.url).href);
-            w.onmessage = (ev: MessageEvent<{ i: number; result: Extraction }[]>) => {
+            w.onmessage = (
+              ev: MessageEvent<{ i: number; result: Extraction }[]>,
+            ) => {
               for (const r of ev.data) out.set(r.i, r.result);
               w.terminate();
               resolve();
@@ -94,7 +113,9 @@ async function runWorkers(
   return out;
 }
 
-export async function extractCorpus(opts: ExtractOptions): Promise<{ extraction: Extraction; stats: ExtractStats }> {
+export async function extractCorpus(
+  opts: ExtractOptions,
+): Promise<{ extraction: Extraction; stats: ExtractStats }> {
   const t0 = performance.now();
   const { root } = opts;
   const files = opts.files.filter((f) => kindFor(f) !== null || !extname(f));
@@ -114,7 +135,13 @@ export async function extractCorpus(opts: ExtractOptions): Promise<{ extraction:
       results[i] = { nodes: [], edges: [], error: "unreadable" };
       return;
     }
-    const key = AstCache.key(rel, bytes, JS_EXTS.has(extname(rel).toLowerCase()) || extname(rel) === ".md" ? salt : "");
+    const key = AstCache.key(
+      rel,
+      bytes,
+      JS_EXTS.has(extname(rel).toLowerCase()) || extname(rel) === ".md"
+        ? salt
+        : "",
+    );
     keys.push(key);
     const hit = cache?.load(key);
     if (hit) {
@@ -123,7 +150,13 @@ export async function extractCorpus(opts: ExtractOptions): Promise<{ extraction:
     } else todo.push({ i, rel, abs });
   });
   const threshold = opts.parallelThreshold ?? PARALLEL_THRESHOLD;
-  const nWorkers = Math.max(1, Math.min(opts.workers ?? availableParallelism(), Math.ceil(todo.length / 12)));
+  const nWorkers = Math.max(
+    1,
+    Math.min(
+      opts.workers ?? availableParallelism(),
+      Math.ceil(todo.length / 12),
+    ),
+  );
   if (todo.length >= threshold && nWorkers > 1) {
     register(); // dynamic grammars must be registered on the main thread before any worker parses
     const got = await runWorkers(root, todo, nWorkers);
@@ -136,7 +169,9 @@ export async function extractCorpus(opts: ExtractOptions): Promise<{ extraction:
   } else for (const j of todo) results[j.i] = extractFile(j.rel, j.abs, root);
   if (cache) {
     cache.saveMany(
-      todo.filter((j) => !results[j.i]!.error).map((j) => ({ key: keys[j.i]!, rel: j.rel, result: results[j.i]! })),
+      todo
+        .filter((j) => !results[j.i]!.error)
+        .map((j) => ({ key: keys[j.i]!, rel: j.rel, result: results[j.i]! })),
     );
     cache.prune(new Map(files.map((f, i) => [f, keys[i]!])));
     cache.close();
@@ -152,7 +187,8 @@ export async function extractCorpus(opts: ExtractOptions): Promise<{ extraction:
   files.forEach((f, i) => {
     const r = results[i]!;
     if (r.error) stats.failed.push({ file: f, error: r.error });
-    else if (!r.skipped && r.nodes.length <= 1 && kindFor(f) === "code") stats.empty.push(f);
+    else if (!r.skipped && r.nodes.length <= 1 && kindFor(f) === "code")
+      stats.empty.push(f);
   });
   currentRoot = root;
   crateCache.clear();
@@ -163,15 +199,29 @@ export async function extractCorpus(opts: ExtractOptions): Promise<{ extraction:
 
 const LANG_FAMILY: Record<string, string> = {};
 for (const e of [".py", ".pyw"]) LANG_FAMILY[e] = "python";
-for (const e of [".js", ".jsx", ".mjs", ".cjs", ".ejs", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"])
+for (const e of [
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".ejs",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".vue",
+  ".svelte",
+])
   LANG_FAMILY[e] = "js";
 for (const e of [".go"]) LANG_FAMILY[e] = "go";
 for (const e of [".rs"]) LANG_FAMILY[e] = "rust";
 for (const e of [".java", ".kt", ".kts", ".scala"]) LANG_FAMILY[e] = "jvm";
-for (const e of [".c", ".h", ".cpp", ".cc", ".cxx", ".hpp"]) LANG_FAMILY[e] = "c";
+for (const e of [".c", ".h", ".cpp", ".cc", ".cxx", ".hpp"])
+  LANG_FAMILY[e] = "c";
 for (const e of [".rb", ".rake"]) LANG_FAMILY[e] = "ruby";
 for (const e of [".sh", ".bash"]) LANG_FAMILY[e] = "bash";
-export const langFamily = (sf: string | undefined) => (sf ? LANG_FAMILY[extname(sf).toLowerCase()] : undefined);
+export const langFamily = (sf: string | undefined) =>
+  sf ? LANG_FAMILY[extname(sf).toLowerCase()] : undefined;
 
 /** Corpus-level passes over per-file results. */
 export function resolveCorpus(perFile: Extraction[]): Extraction {
@@ -194,10 +244,16 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
 
   const fileNodeOf = new Map<string, string>(); // source_file → file node id
   for (const n of byId.values())
-    if (n.source_file && n.label === basename(n.source_file)) fileNodeOf.set(n.source_file, n.id);
+    if (n.source_file && n.label === basename(n.source_file))
+      fileNodeOf.set(n.source_file, n.id);
   const labelIndex = new Map<string, string[]>();
   for (const n of byId.values()) {
-    if (!n.source_file || n.file_type === "rationale" || n.file_type === "document" || n.file_type === "concept")
+    if (
+      !n.source_file ||
+      n.file_type === "rationale" ||
+      n.file_type === "document" ||
+      n.file_type === "concept"
+    )
       continue;
     const key = n.label.replace(/^\.+/, "").replace(/\(\)$/, "");
     if (!key) continue;
@@ -223,12 +279,21 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
   }
   // `from pkg import X` where pkg/__init__.py re-exports X: follow to the defining module.
   for (const e of edges) {
-    if (e.relation !== "imports" || byId.has(e.target) || typeof e.target_file !== "string" || !e.import_name) continue;
+    if (
+      e.relation !== "imports" ||
+      byId.has(e.target) ||
+      typeof e.target_file !== "string" ||
+      !e.import_name
+    )
+      continue;
     let file = e.target_file as string;
     for (let depth = 0; depth < 4 && file.endsWith("__init__.py"); depth++) {
       const initNid = fileNodeOf.get(file) ?? makeId(fileStem(file));
       const hop = edges.find(
-        (x) => x.source === initNid && x.relation === "imports" && x.import_name === e.import_name,
+        (x) =>
+          x.source === initNid &&
+          x.relation === "imports" &&
+          x.import_name === e.import_name,
       );
       if (!hop) break;
       if (byId.has(hop.target)) {
@@ -244,7 +309,11 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
     const seenImp = new Set<string>();
     const kept: GEdge[] = [];
     for (const e of [...edges].sort((a, b) =>
-      a.relation === b.relation && a.source === b.source && a.target === b.target ? lineOf(a) - lineOf(b) : 0,
+      a.relation === b.relation &&
+      a.source === b.source &&
+      a.target === b.target
+        ? lineOf(a) - lineOf(b)
+        : 0,
     ))
       void e;
     const firstLine = new Map<string, number>();
@@ -255,7 +324,8 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
       if (!firstLine.has(k) || l < firstLine.get(k)!) firstLine.set(k, l);
     }
     for (const e of edges) {
-      if (e.relation === "imports" && e.import_name && !byId.has(e.target)) continue;
+      if (e.relation === "imports" && e.import_name && !byId.has(e.target))
+        continue;
       if (e.relation === "imports" && e.import_name) {
         const k = `${e.source}\0${e.target}\0${e.relation}`;
         if (seenImp.has(k) || lineOf(e) !== firstLine.get(k)) continue;
@@ -276,8 +346,12 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
     const sf = byId.get(id)?.source_file;
     return sf ? (fileNodeOf.get(sf) ?? makeId(fileStem(sf))) : undefined;
   };
-  const methodIds = new Set(edges.filter((e) => e.relation === "method").map((e) => e.target));
-  const callableIds = new Set([...byId.values()].filter((n) => n._callable).map((n) => n.id));
+  const methodIds = new Set(
+    edges.filter((e) => e.relation === "method").map((e) => e.target),
+  );
+  const callableIds = new Set(
+    [...byId.values()].filter((n) => n._callable).map((n) => n.id),
+  );
 
   // ── type uses: inherits / implements / embeds ─────────────────────────────
   for (const u of uses) {
@@ -285,7 +359,9 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
     let cands = (labelIndex.get(u.name) ?? []).filter((c) => !methodIds.has(c));
     const sameFile = cands.filter((c) => byId.get(c)?.source_file === u.file);
     const imported = cands.filter(
-      (c) => symbolImports.get(fileNid)?.has(c) || moduleImports.get(fileNid)?.has(nodeFile(c) ?? ""),
+      (c) =>
+        symbolImports.get(fileNid)?.has(c) ||
+        moduleImports.get(fileNid)?.has(nodeFile(c) ?? ""),
     );
     let target: string | undefined;
     let confidence = "EXTRACTED";
@@ -341,7 +417,8 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
     });
     if (types.length !== 1) continue;
     const tgt = methodsOf.get(types[0]!)?.get(rc.callee);
-    if (!tgt || tgt === rc.caller || pairs.has(`${rc.caller}\0${tgt}`)) continue;
+    if (!tgt || tgt === rc.caller || pairs.has(`${rc.caller}\0${tgt}`))
+      continue;
     pairs.add(`${rc.caller}\0${tgt}`);
     edges.push({
       source: rc.caller,
@@ -371,11 +448,20 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
         .map((s) => s.split("<")[0]!.trim())
         .filter(Boolean);
       const last = segs.at(-1);
-      if (!last || ["crate", "super", "self"].includes(last) || /^[A-Z]/.test(last)) continue;
+      if (
+        !last ||
+        ["crate", "super", "self"].includes(last) ||
+        /^[A-Z]/.test(last)
+      )
+        continue;
       const crate = rustCrateRoot(rc.file);
       const surv = (labelIndex.get(rc.callee) ?? []).filter((c) => {
         const n = byId.get(c)!;
-        if (!n.source_file.endsWith(".rs") || n.label.startsWith(".") || rustCrateRoot(n.source_file) !== crate)
+        if (
+          !n.source_file.endsWith(".rs") ||
+          n.label.startsWith(".") ||
+          rustCrateRoot(n.source_file) !== crate
+        )
           return false;
         const parts = n.source_file.replace(/\.rs$/, "").split("/");
         let i = parts.length - 1;
@@ -392,14 +478,19 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
       if (surv.length !== 1) continue;
       tgt = surv[0];
     } else {
-      const owners = (labelIndex.get(lastSegmentRs(r.rust_self_type!)) ?? []).filter(
+      const owners = (
+        labelIndex.get(lastSegmentRs(r.rust_self_type!)) ?? []
+      ).filter(
         (o) => !methodIds.has(o) && byId.get(o)!.source_file.endsWith(".rs"),
       );
-      const ms = owners.map((o) => methodsOf.get(o)?.get(rc.callee)).filter((x): x is string => !!x);
+      const ms = owners
+        .map((o) => methodsOf.get(o)?.get(rc.callee))
+        .filter((x): x is string => !!x);
       if (new Set(ms).size !== 1) continue;
       tgt = ms[0];
     }
-    if (!tgt || tgt === rc.caller || pairs.has(`${rc.caller}\0${tgt}`)) continue;
+    if (!tgt || tgt === rc.caller || pairs.has(`${rc.caller}\0${tgt}`))
+      continue;
     pairs.add(`${rc.caller}\0${tgt}`);
     edges.push({
       source: rc.caller,
@@ -430,9 +521,16 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
     const q = (rc as RawCall & { qualifier?: string }).qualifier;
     if (q) {
       // `Type::fn()` — prefer a method of a type labelled `q`
-      const owners = new Set((labelIndex.get(q) ?? []).filter((o) => !methodIds.has(o)));
+      const owners = new Set(
+        (labelIndex.get(q) ?? []).filter((o) => !methodIds.has(o)),
+      );
       const scoped = edges
-        .filter((e) => e.relation === "method" && owners.has(e.source) && cands.includes(e.target))
+        .filter(
+          (e) =>
+            e.relation === "method" &&
+            owners.has(e.source) &&
+            cands.includes(e.target),
+        )
         .map((e) => e.target);
       cands = scoped.length ? scoped : cands.filter((c) => !methodIds.has(c));
     }
@@ -447,7 +545,9 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
       tgt = cands[0];
       hasEvidence =
         evidence(tgt!) ||
-        (rc.lang === "go" && nodeFile(tgt!) !== undefined && dirOf(byId.get(tgt!)!.source_file) === dirOf(rc.file));
+        (rc.lang === "go" &&
+          nodeFile(tgt!) !== undefined &&
+          dirOf(byId.get(tgt!)!.source_file) === dirOf(rc.file));
     } else {
       const s = cands.filter((c) => syms.has(c));
       if (s.length === 1) {
@@ -457,7 +557,9 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
         const m = cands.filter((c) => mods.has(nodeFile(c) ?? ""));
         if (m.length === 1) tgt = m[0];
         else {
-          const same = cands.filter((c) => dirOf(byId.get(c)!.source_file) === dirOf(rc.file));
+          const same = cands.filter(
+            (c) => dirOf(byId.get(c)!.source_file) === dirOf(rc.file),
+          );
           if (same.length === 1) tgt = same[0];
           else continue;
         }
@@ -510,18 +612,27 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
       });
       continue;
     }
-    let cands = (labelIndex.get(rc.callee) ?? []).filter((c) => byId.get(c)?.file_type === "code");
-    if (r.path) cands = cands.filter((c) => byId.get(c)!.source_file.endsWith(r.path!));
+    let cands = (labelIndex.get(rc.callee) ?? []).filter(
+      (c) => byId.get(c)?.file_type === "code",
+    );
+    if (r.path)
+      cands = cands.filter((c) => byId.get(c)!.source_file.endsWith(r.path!));
     if (r.qualifiers?.length) {
       const q = r.qualifiers.at(-1)!;
-      const owners = new Set((labelIndex.get(q) ?? []).filter((o) => !methodIds.has(o)));
+      const owners = new Set(
+        (labelIndex.get(q) ?? []).filter((o) => !methodIds.has(o)),
+      );
       const scoped = edges
         .filter(
           (e) =>
-            (e.relation === "method" || e.relation === "contains") && owners.has(e.source) && cands.includes(e.target),
+            (e.relation === "method" || e.relation === "contains") &&
+            owners.has(e.source) &&
+            cands.includes(e.target),
         )
         .map((e) => e.target);
-      const fileScoped = cands.filter((c) => fileStem(byId.get(c)!.source_file).split("/").pop() === q);
+      const fileScoped = cands.filter(
+        (c) => fileStem(byId.get(c)!.source_file).split("/").pop() === q,
+      );
       cands = scoped.length ? scoped : fileScoped;
     }
     if (cands.length !== 1) continue;
@@ -590,16 +701,22 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
   }
   const importedByLabel = (file: string, labelName: string) => {
     const fnid = fileNodeOf.get(file) ?? makeId(fileStem(file));
-    for (const t of symbolImports.get(fnid) ?? []) if (byId.get(t)?.label.replace(/\(\)$/, "") === labelName) return t;
+    for (const t of symbolImports.get(fnid) ?? [])
+      if (byId.get(t)?.label.replace(/\(\)$/, "") === labelName) return t;
     return undefined;
   };
-  const variantIds = new Set(edges.filter((e) => e.relation === "case_of").map((e) => e.target));
+  const variantIds = new Set(
+    edges.filter((e) => e.relation === "case_of").map((e) => e.target),
+  );
   const remap = new Map<string, string>();
   for (const [id, origins] of stubOrigins) {
     const n = byId.get(id)!;
     const fam = langFamily([...origins][0]);
     const real = (labelIndex.get(n.label) ?? []).filter(
-      (c) => !methodIds.has(c) && !variantIds.has(c) && langFamily(byId.get(c)?.source_file) === fam,
+      (c) =>
+        !methodIds.has(c) &&
+        !variantIds.has(c) &&
+        langFamily(byId.get(c)?.source_file) === fam,
     );
     if (real.length === 1) remap.set(id, real[0]!);
   }
@@ -607,7 +724,13 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
   const newStubs: GNode[] = [];
   for (const e of edges) {
     const stub = byId.get(e.target);
-    if (!stub || stub.source_file || stub.type === "external" || !stubOrigins.has(e.target)) continue;
+    if (
+      !stub ||
+      stub.source_file ||
+      stub.type === "external" ||
+      !stubOrigins.has(e.target)
+    )
+      continue;
     const imported = importedByLabel(e.source_file, stub.label);
     if (imported) {
       e.target = imported;
@@ -632,7 +755,8 @@ export function resolveCorpus(perFile: Extraction[]): Extraction {
     }
   }
   const referenced = new Set<string>();
-  for (let i = edges.length - 1; i >= 0; i--) if (edges[i]!._rust_use_group) edges.splice(i, 1);
+  for (let i = edges.length - 1; i >= 0; i--)
+    if (edges[i]!._rust_use_group) edges.splice(i, 1);
   for (const e of edges) {
     e.source = remap.get(e.source) ?? e.source;
     e.target = remap.get(e.target) ?? e.target;
@@ -673,5 +797,6 @@ function rustCrateRoot(file: string): string {
 }
 let currentRoot = ".";
 const lastSegmentRs = (s: string) => s.split("<")[0]!.split("::").pop()!.trim();
-const lineOf = (e: GEdge) => Number(String(e.source_location ?? "L0").slice(1)) || 0;
+const lineOf = (e: GEdge) =>
+  Number(String(e.source_location ?? "L0").slice(1)) || 0;
 const dirOf = (p: string) => p.slice(0, Math.max(0, p.lastIndexOf("/")));

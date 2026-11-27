@@ -206,7 +206,10 @@ function translateSegmentGlob(pattern: string): string {
       regex += reEscape(char);
     }
   }
-  if (escape) throw new Error(`Escape character found with no next character to escape: ${pattern}`);
+  if (escape)
+    throw new Error(
+      `Escape character found with no next character to escape: ${pattern}`,
+    );
   return regex;
 }
 
@@ -235,13 +238,15 @@ export function compilePattern(pattern: string): CompiledPattern | null {
   }
   if (segs.length === 0) return null; // pathspec raises GitIgnorePatternError
   if (!segs.at(-1)) segs[segs.length - 1] = "**";
-  for (let i = segs.length - 1; i > 0; i--) if (segs[i - 1] === "**" && segs[i] === "**") segs.splice(i, 1);
+  for (let i = segs.length - 1; i > 0; i--)
+    if (segs[i - 1] === "**" && segs[i] === "**") segs.splice(i, 1);
 
   let regex: string;
   const n = segs.length;
   if (n === 1 && segs[0] === "**") regex = isDir ? "/" : ".";
   else if (n === 2 && segs[0] === "**" && segs[1] === "*") regex = ".";
-  else if (n === 3 && segs[0] === "**" && segs[1] === "*" && segs[2] === "**") regex = "/";
+  else if (n === 3 && segs[0] === "**" && segs[1] === "*" && segs[2] === "**")
+    regex = "/";
   else {
     const out: string[] = [];
     let needSlash = false;
@@ -312,7 +317,15 @@ export class PathSpec {
       const rest = pats.filter((p) => !p.regex.unicode).map((p) => p.regex);
       let regex: RegExp[];
       try {
-        regex = uni.length ? [new RegExp(uni.map((p) => `(?:${p.regex.source})`).join("|"), "u"), ...rest] : rest;
+        regex = uni.length
+          ? [
+              new RegExp(
+                uni.map((p) => `(?:${p.regex.source})`).join("|"),
+                "u",
+              ),
+              ...rest,
+            ]
+          : rest;
       } catch {
         regex = pats.map((p) => p.regex);
       }
@@ -344,7 +357,8 @@ export function parsePatterns(patterns: string | Iterable<string>): string[] {
   const list = typeof patterns === "string" ? [patterns] : [...patterns];
   const out = new Set<string>();
   for (const pat of list)
-    for (const part of pat.trim().split(PATTERN_SPLIT)) if (part) out.add(part.replaceAll("\\", "/"));
+    for (const part of pat.trim().split(PATTERN_SPLIT))
+      if (part) out.add(part.replaceAll("\\", "/"));
   return [...out];
 }
 
@@ -368,7 +382,9 @@ export function processPatterns(
 
 /** `pathlib.PurePosixPath(...).as_posix()` normalisation: drop empty and "." segments. */
 function posixJoin(...parts: string[]): string {
-  const segs = parts.flatMap((p) => p.split("/")).filter((s) => s !== "" && s !== ".");
+  const segs = parts
+    .flatMap((p) => p.split("/"))
+    .filter((s) => s !== "" && s !== ".");
   return segs.length ? segs.join("/") : ".";
 }
 

@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { totalmem } from "node:os";
-import { SyscallError, addressOf, allocAligned, ioctl, syscall } from "../src/runtime/index.ts";
+import {
+  SyscallError,
+  addressOf,
+  allocAligned,
+  ioctl,
+  syscall,
+} from "../src/runtime/index.ts";
 import { hostCommand, kernel as k, skipReason } from "./support.ts";
 
 // Real kernel interfaces through bun:ffi, using only generated numbers, constants and layouts.
@@ -26,7 +32,9 @@ if (skipReason) {
       const info = k.struct_sysinfo.read(buffer);
       expect(Number(info.totalram) * info.mem_unit).toBe(totalmem());
       expect(info.procs).toBeGreaterThan(0);
-      const procUptime = Number((await Bun.file("/proc/uptime").text()).split(" ")[0]);
+      const procUptime = Number(
+        (await Bun.file("/proc/uptime").text()).split(" ")[0],
+      );
       expect(Math.abs(Number(info.uptime) - procUptime)).toBeLessThanOrEqual(2);
       expect(info.freeram).toBeLessThanOrEqual(info.totalram);
     });
@@ -34,7 +42,9 @@ if (skipReason) {
     test("getrandom fills the buffer, twice differently", () => {
       const first = new Uint8Array(32);
       const second = new Uint8Array(32);
-      expect(syscall(k.syscalls.getrandom, first, first.length, k.GRND_NONBLOCK)).toBe(32);
+      expect(
+        syscall(k.syscalls.getrandom, first, first.length, k.GRND_NONBLOCK),
+      ).toBe(32);
       expect(syscall(k.syscalls.getrandom, second, second.length, 0)).toBe(32);
       expect(first.some((byte) => byte !== 0)).toBe(true);
       expect(Buffer.from(first).equals(Buffer.from(second))).toBe(false);
@@ -59,11 +69,24 @@ if (skipReason) {
 
   describe("ioctl", () => {
     test("TIOCSWINSZ then TIOCGWINSZ on a pty master round-trips the generated winsize layout", () => {
-      const fd = Number(syscall(k.syscalls.openat, k.AT_FDCWD, Buffer.from("/dev/ptmx\0"), k.O_RDWR | k.O_NOCTTY, 0));
+      const fd = Number(
+        syscall(
+          k.syscalls.openat,
+          k.AT_FDCWD,
+          Buffer.from("/dev/ptmx\0"),
+          k.O_RDWR | k.O_NOCTTY,
+          0,
+        ),
+      );
       try {
         const { TIOCGWINSZ, TIOCSWINSZ } = k.ioctls;
         expect(TIOCGWINSZ.arg).toBe(k.struct_winsize);
-        const written = { ws_row: 37, ws_col: 121, ws_xpixel: 1000, ws_ypixel: 777 };
+        const written = {
+          ws_row: 37,
+          ws_col: 121,
+          ws_xpixel: 1000,
+          ws_ypixel: 777,
+        };
         ioctl(fd, TIOCSWINSZ.request, allocWith(written));
         const readBack = allocAligned(k.struct_winsize);
         expect(ioctl(fd, TIOCGWINSZ.request, readBack)).toBe(0);
@@ -74,7 +97,15 @@ if (skipReason) {
     });
 
     test("TIOCGPTN (an _IOR) returns the pty number as the decoded unsigned int", () => {
-      const fd = Number(syscall(k.syscalls.openat, k.AT_FDCWD, Buffer.from("/dev/ptmx\0"), k.O_RDWR | k.O_NOCTTY, 0));
+      const fd = Number(
+        syscall(
+          k.syscalls.openat,
+          k.AT_FDCWD,
+          Buffer.from("/dev/ptmx\0"),
+          k.O_RDWR | k.O_NOCTTY,
+          0,
+        ),
+      );
       try {
         const { TIOCGPTN } = k.ioctls;
         expect(TIOCGPTN.size).toBe(4);
@@ -100,7 +131,12 @@ if (skipReason) {
 
   describe("helpers", () => {
     test("allocAligned returns a buffer aligned to the layout", () => {
-      for (const layout of [k.struct_winsize, k.struct_new_utsname, k.struct_sysinfo, k.struct_perf_event_attr]) {
+      for (const layout of [
+        k.struct_winsize,
+        k.struct_new_utsname,
+        k.struct_sysinfo,
+        k.struct_perf_event_attr,
+      ]) {
         const buffer = allocAligned(layout);
         expect(buffer.length).toBe(layout.size);
         expect(Number(addressOf(buffer)) % layout.align).toBe(0);
@@ -109,7 +145,12 @@ if (skipReason) {
   });
 }
 
-function allocWith(value: { ws_row: number; ws_col: number; ws_xpixel: number; ws_ypixel: number }): Uint8Array {
+function allocWith(value: {
+  ws_row: number;
+  ws_col: number;
+  ws_xpixel: number;
+  ws_ypixel: number;
+}): Uint8Array {
   const buffer = allocAligned(k.struct_winsize);
   k.struct_winsize.write(buffer, value);
   return buffer;

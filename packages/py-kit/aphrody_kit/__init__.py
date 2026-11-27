@@ -4,8 +4,13 @@ from __future__ import annotations
 
 import ctypes
 import os
+import struct
 import sys
 from pathlib import Path
+
+FRAME_MAGIC = b"APHR"
+FRAME_VERSION = 1
+_HEADER_STRUCT = struct.Struct("<4sHHI4sQ")
 
 
 def resolve_abi_library(explicit_path: str | Path | None = None) -> Path:
@@ -16,7 +21,6 @@ def resolve_abi_library(explicit_path: str | Path | None = None) -> Path:
     if env_path:
         return Path(env_path)
 
-    repo_root = Path(__file__).resolve().parents[3]
     if sys.platform == "win32":
         lib_name = "aphrody_abi.dll"
     elif sys.platform == "darwin":
@@ -24,6 +28,14 @@ def resolve_abi_library(explicit_path: str | Path | None = None) -> Path:
     else:
         lib_name = "libaphrody_abi.so"
 
+    cache_dir = Path(
+        os.environ.get("APHRODY_PREBUILT_DIR", Path.home() / ".cache" / "aphrody" / "prebuilt")
+    )
+    prebuilt = cache_dir / lib_name
+    if prebuilt.is_file():
+        return prebuilt
+
+    repo_root = Path(__file__).resolve().parents[3]
     for profile in ("release-thin", "release", "debug"):
         candidate = repo_root / "target" / profile / lib_name
         if candidate.is_file():
@@ -57,6 +69,24 @@ class AphrodyAbi:
 
     def wyhash64(self, data: bytes, seed: int = 0) -> int:
         return int(self._lib.aphrody_wyhash64(data, len(data), seed))
+
+    def encode_frame(self, payload: bytes, flags: int = 0) -> bytes:
+        masked_flags = flags & 0xFFFF
+        checksum = self.wyhash64(payload, masked_flags)
+        header = _HEADER_STRUCT.pack(
+            FRAME_MAGIC,
+            FRAME_VERSION,
+            masked_flags,
+            len(payload),
+            b"\x00\x00\x00\x00",
+            checksum,
+        )
+        return header + payload
+
+    def verify_frame(self, frame: bytes) -> bool:
+        if not frame:
+            return False
+        return int(self._lib.aphrody_frame_verify(frame, len(frame))) == 0
 
     def craft_contrast_x100(self, fg_rgb: int, bg_rgb: int) -> int:
         return int(self._lib.aphrody_craft_theme_contrast_x100(fg_rgb, bg_rgb))

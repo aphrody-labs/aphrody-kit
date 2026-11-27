@@ -1,7 +1,11 @@
 // Graph analysis (graphify/analyze.py): god nodes, surprising connections, suggested questions,
 // import cycles, betweenness centrality.
 import { isFileNodeLabel } from "./build.ts";
-import { cohesionScore, nodeCommunityMap, type Communities } from "./cluster.ts";
+import {
+  cohesionScore,
+  nodeCommunityMap,
+  type Communities,
+} from "./cluster.ts";
 import { CODE_EXTENSIONS } from "./detect.ts";
 import { Graph } from "./graph.ts";
 import { extname } from "./ids.ts";
@@ -52,7 +56,10 @@ export function isConceptNode(G: Graph, id: string): boolean {
 }
 
 function isJsonKeyNode(G: Graph, id: string) {
-  return sf(G, id).toLowerCase().endsWith(".json") && JSON_NOISE.has(label(G, id).trim().toLowerCase());
+  return (
+    sf(G, id).toLowerCase().endsWith(".json") &&
+    JSON_NOISE.has(label(G, id).trim().toLowerCase())
+  );
 }
 
 export interface GodNode {
@@ -61,18 +68,27 @@ export interface GodNode {
   degree: number;
 }
 
-export function godNodes(G: Graph, topN = 10, excludeHubsPercentile?: number): GodNode[] {
+export function godNodes(
+  G: Graph,
+  topN = 10,
+  excludeHubsPercentile?: number,
+): GodNode[] {
   const deg = [...G.nodes.keys()].map((id) => [id, G.degree(id)] as const);
   let thr: number | undefined;
   if (excludeHubsPercentile !== undefined) {
     const ds = deg.map((d) => d[1]).sort((a, b) => a - b);
-    if (ds.length) thr = ds[Math.max(0, Math.floor((ds.length * excludeHubsPercentile) / 100) - 1)];
+    if (ds.length)
+      thr =
+        ds[
+          Math.max(0, Math.floor((ds.length * excludeHubsPercentile) / 100) - 1)
+        ];
   }
   const sorted = [...deg].sort((a, b) => b[1] - a[1]); // stable: ties keep node order
   const out: GodNode[] = [];
   for (const [id, d] of sorted) {
     if (thr !== undefined && d > thr) continue;
-    if (isFileNode(G, id) || isConceptNode(G, id) || isJsonKeyNode(G, id)) continue;
+    if (isFileNode(G, id) || isConceptNode(G, id) || isJsonKeyNode(G, id))
+      continue;
     if (BUILTIN_NOISE.has(label(G, id))) continue;
     out.push({ id, label: label(G, id), degree: d });
     if (out.length >= topN) break;
@@ -84,7 +100,8 @@ const fileCategory = (p: string) => {
   const e = extname(p).toLowerCase();
   if (CODE_EXTENSIONS.has(e)) return "code";
   if (e === ".pdf") return "paper";
-  if ([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"].includes(e)) return "image";
+  if ([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"].includes(e))
+    return "image";
   return "doc";
 };
 const topDir = (p: string) => {
@@ -107,37 +124,63 @@ export interface Surprise {
   note?: string;
 }
 
-export function surprisingConnections(G: Graph, communities: Communities, topN = 5): Surprise[] {
-  const files = new Set([...G.nodes.values()].map((a) => String(a.source_file ?? "")).filter(Boolean));
+export function surprisingConnections(
+  G: Graph,
+  communities: Communities,
+  topN = 5,
+): Surprise[] {
+  const files = new Set(
+    [...G.nodes.values()]
+      .map((a) => String(a.source_file ?? ""))
+      .filter(Boolean),
+  );
   if (files.size > 1) {
     const nc = nodeCommunityMap(communities);
     const cands: (Surprise & { _score: number })[] = [];
     for (const [u, v, d] of G.edges()) {
       const rel = String(d.relation ?? "");
-      if (["imports", "imports_from", "contains", "method"].includes(rel)) continue;
-      if (isConceptNode(G, u) || isConceptNode(G, v) || isFileNode(G, u) || isFileNode(G, v)) continue;
+      if (["imports", "imports_from", "contains", "method"].includes(rel))
+        continue;
+      if (
+        isConceptNode(G, u) ||
+        isConceptNode(G, v) ||
+        isFileNode(G, u) ||
+        isFileNode(G, v)
+      )
+        continue;
       const us = sf(G, u);
       const vs = sf(G, v);
       if (!us || !vs || us === vs) continue;
       const conf = String(d.confidence ?? "EXTRACTED");
       let score = 0;
       const reasons: string[] = [];
-      let bonus = ({ AMBIGUOUS: 3, INFERRED: 2, EXTRACTED: 1 } as Record<string, number>)[conf] ?? 1;
+      let bonus =
+        ({ AMBIGUOUS: 3, INFERRED: 2, EXTRACTED: 1 } as Record<string, number>)[
+          conf
+        ] ?? 1;
       const cu = fileCategory(us);
       const cv = fileCategory(vs);
       const suppress =
         conf === "INFERRED" &&
         (rel === "calls" || rel === "uses") &&
-        (crossLanguage(us, vs) || (new Set([cu, cv]).has("code") && new Set([cu, cv]).has("doc") && cu !== cv));
+        (crossLanguage(us, vs) ||
+          (new Set([cu, cv]).has("code") &&
+            new Set([cu, cv]).has("doc") &&
+            cu !== cv));
       if (suppress) bonus = 0;
       score += bonus;
       if (conf === "AMBIGUOUS" || conf === "INFERRED")
-        reasons.push(`${conf.toLowerCase()} connection - not explicitly stated in source`);
+        reasons.push(
+          `${conf.toLowerCase()} connection - not explicitly stated in source`,
+        );
       if (cu !== cv && !suppress) {
         score += 2;
         reasons.push(`crosses file types (${cu} ↔ ${cv})`);
       }
-      if ((attr(G, u).repo ?? null) !== (attr(G, v).repo ?? null) || (topDir(us) !== topDir(vs) && !suppress)) {
+      if (
+        (attr(G, u).repo ?? null) !== (attr(G, v).repo ?? null) ||
+        (topDir(us) !== topDir(vs) && !suppress)
+      ) {
         if (!suppress) {
           score += 2;
           reasons.push("connects across different repos/directories");
@@ -170,11 +213,14 @@ export function surprisingConnections(G: Graph, communities: Communities, topN =
         source_files: [sf(G, s), sf(G, t)],
         confidence: conf,
         relation: rel,
-        why: reasons.length ? reasons.join("; ") : "cross-file semantic connection",
+        why: reasons.length
+          ? reasons.join("; ")
+          : "cross-file semantic connection",
       });
     }
     cands.sort((x, y) => y._score - x._score);
-    if (cands.length) return cands.slice(0, topN).map(({ _score, ...rest }) => rest);
+    if (cands.length)
+      return cands.slice(0, topN).map(({ _score, ...rest }) => rest);
   }
   const nc = nodeCommunityMap(communities);
   const out: (Surprise & { _pair: string })[] = [];
@@ -184,7 +230,8 @@ export function surprisingConnections(G: Graph, communities: Communities, topN =
     if (a === undefined || b === undefined || a === b) continue;
     if (isFileNode(G, u) || isFileNode(G, v)) continue;
     const rel = String(d.relation ?? "");
-    if (["imports", "imports_from", "contains", "method"].includes(rel)) continue;
+    if (["imports", "imports_from", "contains", "method"].includes(rel))
+      continue;
     const s = G.nodes.has(String(d._src)) ? String(d._src) : u;
     const t = G.nodes.has(String(d._tgt)) ? String(d._tgt) : v;
     out.push({
@@ -258,7 +305,8 @@ export function betweenness(G: Graph, k?: number): Map<string, number> {
     }
     while (stack.length) {
       const w = stack.pop()!;
-      for (const v of preds[w]!) delta[v]! += (sigma[v]! / sigma[w]!) * (1 + delta[w]!);
+      for (const v of preds[w]!)
+        delta[v]! += (sigma[v]! / sigma[w]!) * (1 + delta[w]!);
       if (w !== s) bc[w]! += delta[w]!;
     }
   }
@@ -277,10 +325,16 @@ export interface Question {
 
 function isContainsOnlyAst(G: Graph, id: string) {
   const a = attr(G, id);
-  const ast = a._origin !== undefined ? a._origin === "ast" : /^L\d/.test(String(a.source_location ?? ""));
+  const ast =
+    a._origin !== undefined
+      ? a._origin === "ast"
+      : /^L\d/.test(String(a.source_location ?? ""));
   if (!ast || G.degree(id) !== 1) return false;
   const [nb] = G.neighbors(id);
-  return G.edge(id, nb!)?.relation === "contains" || G.edge(nb!, id)?.relation === "contains";
+  return (
+    G.edge(id, nb!)?.relation === "contains" ||
+    G.edge(nb!, id)?.relation === "contains"
+  );
 }
 
 export function suggestQuestions(
@@ -308,9 +362,11 @@ export function suggestQuestions(
       .slice(0, 3);
     for (const [id, score] of bridges) {
       const cid = nc.get(id);
-      const cl = cid !== undefined ? (labels.get(cid) ?? `Community ${cid}`) : "unknown";
+      const cl =
+        cid !== undefined ? (labels.get(cid) ?? `Community ${cid}`) : "unknown";
       const others = new Set<number | undefined>();
-      for (const nb of G.neighbors(id)) if (nc.get(nb) !== cid) others.add(nc.get(nb));
+      for (const nb of G.neighbors(id))
+        if (nc.get(nb) !== cid) others.add(nc.get(nb));
       if (others.size)
         qs.push({
           type: "bridge_node",
@@ -325,7 +381,9 @@ export function suggestQuestions(
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5);
   for (const [id] of top) {
-    const inferred = G.neighbors(id).filter((nb) => (G.edge(id, nb) ?? G.edge(nb, id))?.confidence === "INFERRED");
+    const inferred = G.neighbors(id).filter(
+      (nb) => (G.edge(id, nb) ?? G.edge(nb, id))?.confidence === "INFERRED",
+    );
     if (inferred.length >= 2)
       qs.push({
         type: "verify_inferred",
@@ -342,7 +400,9 @@ export function suggestQuestions(
       attr(G, id).file_type !== "rationale",
   );
   if (isolated.length) {
-    const sem = [...G.nodes.values()].some((a) => ["document", "paper", "image"].includes(String(a.file_type)));
+    const sem = [...G.nodes.values()].some((a) =>
+      ["document", "paper", "image"].includes(String(a.file_type)),
+    );
     qs.push({
       type: "isolated_nodes",
       question: `What connects ${isolated
@@ -382,9 +442,14 @@ export function suggestQuestions(
   return out.slice(0, topN);
 }
 
-export const pyFloat = (x: number) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
+export const pyFloat = (x: number) =>
+  Number.isInteger(x) ? x.toFixed(1) : String(x);
 
-export function findImportCycles(G: Graph, maxLen = 5, topN = 20): { cycle: string[]; length: number; why: string }[] {
+export function findImportCycles(
+  G: Graph,
+  maxLen = 5,
+  topN = 20,
+): { cycle: string[]; length: number; why: string }[] {
   const adj = new Map<string, Set<string>>();
   const add = (a: string, b: string) => {
     let s = adj.get(a);
@@ -428,5 +493,7 @@ export function findImportCycles(G: Graph, maxLen = 5, topN = 20): { cycle: stri
     dfs(start);
   }
   cycles.sort((a, b) => a.length - b.length);
-  return cycles.slice(0, topN).map((c) => ({ cycle: c, length: c.length, why: "circular dependency" }));
+  return cycles
+    .slice(0, topN)
+    .map((c) => ({ cycle: c, length: c.length, why: "circular dependency" }));
 }

@@ -49,13 +49,18 @@ export type Lock = {
   file_hashes?: Record<string, string>;
 };
 
-export const emptyLock = (): Lock => ({ lockfile_version: LOCK_VERSION, generator: "agentkit-apm", dependencies: [] });
+export const emptyLock = (): Lock => ({
+  lockfile_version: LOCK_VERSION,
+  generator: "agentkit-apm",
+  dependencies: [],
+});
 
 export async function readLock(root: string): Promise<Lock | undefined> {
   const f = Bun.file(join(root, LOCKFILE));
   if (!(await f.exists())) return undefined;
   const data = Bun.YAML.parse(await f.text()) as Lock | null;
-  if (!data || typeof data !== "object") throw new Error(`${join(root, LOCKFILE)}: not a lockfile`);
+  if (!data || typeof data !== "object")
+    throw new Error(`${join(root, LOCKFILE)}: not a lockfile`);
   if (Number(data.lockfile_version) > Number(LOCK_VERSION))
     throw new Error(
       `${LOCKFILE} version ${data.lockfile_version} is newer than this apm (${LOCK_VERSION}); update agentkit`,
@@ -65,11 +70,15 @@ export async function readLock(root: string): Promise<Lock | undefined> {
 }
 
 export async function writeLock(root: string, lock: Lock): Promise<boolean> {
-  lock.dependencies.sort((a, b) => a.depth - b.depth || a.key.localeCompare(b.key));
+  lock.dependencies.sort(
+    (a, b) => a.depth - b.depth || a.key.localeCompare(b.key),
+  );
   for (const d of lock.dependencies) d.deployed_files.sort();
   lock.local_deployed_files?.sort();
   if (lock.file_hashes)
-    lock.file_hashes = Object.fromEntries(Object.entries(lock.file_hashes).sort(([a], [b]) => a.localeCompare(b)));
+    lock.file_hashes = Object.fromEntries(
+      Object.entries(lock.file_hashes).sort(([a], [b]) => a.localeCompare(b)),
+    );
   const {
     lockfile_version,
     generator,
@@ -101,7 +110,8 @@ export async function writeLock(root: string, lock: Lock): Promise<boolean> {
   return true;
 }
 
-export const find = (lock: Lock | undefined, key: string) => lock?.dependencies.find((d) => d.key === key);
+export const find = (lock: Lock | undefined, key: string) =>
+  lock?.dependencies.find((d) => d.key === key);
 
 /** Every file the lock says apm deployed (dependencies and local content). */
 export const deployed = (lock: Lock | undefined) => [
@@ -118,8 +128,13 @@ export async function hashTree(path: string): Promise<string> {
     return `sha256:${h.digest("hex")}`;
   }
   const rels: string[] = [];
-  for await (const r of new Glob("**/*").scan({ cwd: path, dot: true, onlyFiles: true }))
-    if (!r.startsWith(".git/") && !r.includes("/.git/")) rels.push(r.replaceAll("\\", "/"));
+  for await (const r of new Glob("**/*").scan({
+    cwd: path,
+    dot: true,
+    onlyFiles: true,
+  }))
+    if (!r.startsWith(".git/") && !r.includes("/.git/"))
+      rels.push(r.replaceAll("\\", "/"));
   for (const r of rels.sort()) {
     h.update(`${r}\0`);
     h.update(await Bun.file(join(path, r)).bytes());

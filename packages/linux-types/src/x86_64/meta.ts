@@ -24,19 +24,49 @@ export const meta = {
   },
   headersIncluded: 1009,
   headersExcluded: [
-    ["asm-generic/int-l64.h", "standalone: typedef redefinition with different types ('long' vs 'long long')"],
-    ["asm-generic/sembuf.h", "conflicts with an earlier header in the combined unit"],
-    ["asm-generic/signal.h", "conflicts with an earlier header in the combined unit"],
-    ["asm-generic/stat.h", "conflicts with an earlier header in the combined unit"],
+    [
+      "asm-generic/int-l64.h",
+      "standalone: typedef redefinition with different types ('long' vs 'long long')",
+    ],
+    [
+      "asm-generic/sembuf.h",
+      "conflicts with an earlier header in the combined unit",
+    ],
+    [
+      "asm-generic/signal.h",
+      "conflicts with an earlier header in the combined unit",
+    ],
+    [
+      "asm-generic/stat.h",
+      "conflicts with an earlier header in the combined unit",
+    ],
     ["asm-generic/ucontext.h", "standalone: unknown type name 'stack_t'"],
-    ["asm/posix_types_32.h", "standalone: typedef redefinition with different types ('unsigned short' vs 'unsigned int')"],
-    ["asm/posix_types_x32.h", "standalone: typedef redefinition with different types ('long long' vs 'long')"],
+    [
+      "asm/posix_types_32.h",
+      "standalone: typedef redefinition with different types ('unsigned short' vs 'unsigned int')",
+    ],
+    [
+      "asm/posix_types_x32.h",
+      "standalone: typedef redefinition with different types ('long long' vs 'long')",
+    ],
     ["asm/ucontext.h", "standalone: unknown type name 'stack_t'"],
-    ["linux/byteorder/big_endian.h", "conflicts with an earlier header in the combined unit"],
-    ["linux/coda.h", "standalone: unknown type name 'u_short'; did you mean 'short'?"],
-    ["linux/hdlc/ioctl.h", "standalone: use of undeclared identifier 'IFNAMSIZ'"],
-    ["linux/netfilter_ipv4/ipt_ecn.h", "conflicts with an earlier header in the combined unit"],
-    ["linux/patchkey.h", "standalone: \"patchkey.h included directly\""],
+    [
+      "linux/byteorder/big_endian.h",
+      "conflicts with an earlier header in the combined unit",
+    ],
+    [
+      "linux/coda.h",
+      "standalone: unknown type name 'u_short'; did you mean 'short'?",
+    ],
+    [
+      "linux/hdlc/ioctl.h",
+      "standalone: use of undeclared identifier 'IFNAMSIZ'",
+    ],
+    [
+      "linux/netfilter_ipv4/ipt_ecn.h",
+      "conflicts with an earlier header in the combined unit",
+    ],
+    ["linux/patchkey.h", 'standalone: "patchkey.h included directly"'],
     ["xen/evtchn.h", "standalone: unknown type name 'domid_t'"],
     ["xen/gntdev.h", "standalone: unknown type name 'grant_ref_t'"],
     ["xen/privcmd.h", "standalone: 'xen/interface/xen.h' file not found"],

@@ -9,7 +9,8 @@ import { relPosix } from "./resolve.ts";
 
 const INLINE_LINK =
   /(?<!!)\[[^\]]*\]\(\s*(?:<([^<>\n]+)>\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*|<?([^)\s>]+)>?(?:\s+[^)]*)?)\)/g;
-const REF_DEF = /^\s{0,3}\[([^\]]+)\]:\s*(?:<([^<>\n]+)>(?=\s*(?:["'(]|$))|<?([^\s>]+)>?)/;
+const REF_DEF =
+  /^\s{0,3}\[([^\]]+)\]:\s*(?:<([^<>\n]+)>(?=\s*(?:["'(]|$))|<?([^\s>]+)>?)/;
 const REF_LINK = /(?<!!)\[([^\]]*)\]\[([^\]]*)\]/g;
 const WIKILINK = /(?<!!)\[\[([^\]|#]+?)(?:\\?\|[^\]]*|#[^\]]*)?\]\]/g;
 const CODE_SPAN = /(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g;
@@ -26,9 +27,13 @@ const isFile = (p: string) => {
 };
 
 function escapeHtml(v: unknown): unknown {
-  if (typeof v === "string") return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  if (typeof v === "string")
+    return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   if (Array.isArray(v)) return v.map(escapeHtml);
-  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, escapeHtml(x)]));
+  if (v && typeof v === "object")
+    return Object.fromEntries(
+      Object.entries(v).map(([k, x]) => [k, escapeHtml(x)]),
+    );
   return v;
 }
 
@@ -46,13 +51,19 @@ function frontmatter(lines: string[]): [Record<string, unknown>, number] {
         data = {};
         for (const raw of lines.slice(1, i)) {
           if (!raw.slice(0, 1).trim()) continue;
-          const m = raw.trim().match(/^([A-Za-z0-9_][A-Za-z0-9_\-. ]*):\s*(.*)$/);
+          const m = raw
+            .trim()
+            .match(/^([A-Za-z0-9_][A-Za-z0-9_\-. ]*):\s*(.*)$/);
           if (m && m[2]!.trim())
-            (data as Record<string, unknown>)[m[1]!.trim()] = m[2]!.trim().replace(/^["']+|["']+$/g, "");
+            (data as Record<string, unknown>)[m[1]!.trim()] = m[2]!
+              .trim()
+              .replace(/^["']+|["']+$/g, "");
         }
       }
       return [
-        data && typeof data === "object" && !Array.isArray(data) ? (escapeHtml(data) as Record<string, unknown>) : {},
+        data && typeof data === "object" && !Array.isArray(data)
+          ? (escapeHtml(data) as Record<string, unknown>)
+          : {},
         i + 1,
       ];
     }
@@ -60,9 +71,19 @@ function frontmatter(lines: string[]): [Record<string, unknown>, number] {
   return [{}, 0];
 }
 
-function resolveLink(raw: string, dir: string, wikilink: boolean): string | null {
+function resolveLink(
+  raw: string,
+  dir: string,
+  wikilink: boolean,
+): string | null {
   let t = raw.trim();
-  if (!t || t.startsWith("#") || /^[a-z][a-z0-9+.-]*:/i.test(t) || t.startsWith("//")) return null;
+  if (
+    !t ||
+    t.startsWith("#") ||
+    /^[a-z][a-z0-9+.-]*:/i.test(t) ||
+    t.startsWith("//")
+  )
+    return null;
   t = t.split("#")[0]!.split("?")[0]!;
   try {
     t = decodeURIComponent(t);
@@ -78,14 +99,25 @@ function resolveLink(raw: string, dir: string, wikilink: boolean): string | null
   return p;
 }
 
-export function extractMarkdown(ctx: { rel: string; abs: string; root: string; source: string }): Extraction {
+export function extractMarkdown(ctx: {
+  rel: string;
+  abs: string;
+  root: string;
+  source: string;
+}): Extraction {
   const stem = fileStem(ctx.rel);
   const fileNid = makeId(stem);
   const nodes: GNode[] = [];
   const edges: GEdge[] = [];
   const raw_calls: RawCall[] = [];
   const seen = new Set<string>();
-  const addNode = (id: string, label: string, ln: number, kind = "heading", extra?: Partial<GNode>) => {
+  const addNode = (
+    id: string,
+    label: string,
+    ln: number,
+    kind = "heading",
+    extra?: Partial<GNode>,
+  ) => {
     if (seen.has(id)) return;
     seen.add(id);
     nodes.push({
@@ -98,7 +130,13 @@ export function extractMarkdown(ctx: { rel: string; abs: string; root: string; s
       ...extra,
     });
   };
-  const addEdge = (s: string, t: string, relation: string, ln: number, extra?: Partial<GEdge>) =>
+  const addEdge = (
+    s: string,
+    t: string,
+    relation: string,
+    ln: number,
+    extra?: Partial<GEdge>,
+  ) =>
     edges.push({
       source: s,
       target: t,
@@ -113,7 +151,13 @@ export function extractMarkdown(ctx: { rel: string; abs: string; root: string; s
   const lines = ctx.source.split(/\r\n|\r|\n/);
   if (lines.at(-1) === "") lines.pop();
   const [fm, bodyStart] = frontmatter(lines);
-  addNode(fileNid, basename(ctx.rel), 1, "page", Object.keys(fm).length ? { frontmatter: fm } : undefined);
+  addNode(
+    fileNid,
+    basename(ctx.rel),
+    1,
+    "page",
+    Object.keys(fm).length ? { frontmatter: fm } : undefined,
+  );
 
   const refDefs = new Map<string, string>();
   let inFence = false;
@@ -131,7 +175,12 @@ export function extractMarkdown(ctx: { rel: string; abs: string; root: string; s
   const linked = new Set<string>();
   const cited = new Set<string>();
   const mentions = new Set<string>();
-  const addLink = (raw: string, ln: number, owner: string, wikilink = false) => {
+  const addLink = (
+    raw: string,
+    ln: number,
+    owner: string,
+    wikilink = false,
+  ) => {
     const resolved = resolveLink(raw, dir, wikilink);
     if (!resolved) return;
     const ext = extname(resolved).toLowerCase();
@@ -160,7 +209,8 @@ export function extractMarkdown(ctx: { rel: string; abs: string; root: string; s
     addEdge(fileNid, tgt, "references", ln);
   };
   const scanLinks = (text: string, ln: number, owner: string) => {
-    for (const m of text.matchAll(INLINE_LINK)) addLink((m[1] ?? m[2])!, ln, owner);
+    for (const m of text.matchAll(INLINE_LINK))
+      addLink((m[1] ?? m[2])!, ln, owner);
     for (const m of text.matchAll(REF_LINK)) {
       const label = m[2] || m[1]!;
       const def = refDefs.get(label);
@@ -173,7 +223,9 @@ export function extractMarkdown(ctx: { rel: string; abs: string; root: string; s
     let m = s.match(/^([A-Za-z_][\w]*(?:(?:\.|::)[A-Za-z_][\w]*)*)(\(\))?$/);
     let path: string | undefined;
     if (!m) {
-      const pm = s.match(/^([A-Za-z0-9_./-]+\.[A-Za-z0-9]+)::([A-Za-z_][\w]*(?:::[A-Za-z_]\w*)*)(\(\))?$/);
+      const pm = s.match(
+        /^([A-Za-z0-9_./-]+\.[A-Za-z0-9]+)::([A-Za-z_][\w]*(?:::[A-Za-z_]\w*)*)(\(\))?$/,
+      );
       if (!pm) return;
       path = pm[1];
       m = [s, pm[2]!, pm[3] ?? ""] as unknown as RegExpMatchArray;

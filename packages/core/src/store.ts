@@ -36,13 +36,17 @@ export function open(path: string, o: OpenOptions = {}): Database {
 }
 
 export const version = (db: Database) =>
-  db.query<{ user_version: number }, []>("PRAGMA user_version").get()!.user_version;
+  db.query<{ user_version: number }, []>("PRAGMA user_version").get()!
+    .user_version;
 
 /**
  * Bring the schema up to `migrations.length` in one IMMEDIATE transaction, so two processes opening a fresh database
  * at once migrate it once. A database at a newer version than the code knows is left alone. Returns the version.
  */
-export function migrate(db: Database, migrations: readonly Migration[]): number {
+export function migrate(
+  db: Database,
+  migrations: readonly Migration[],
+): number {
   if (version(db) >= migrations.length) return version(db);
   db.transaction(() => {
     for (let v = version(db); v < migrations.length; v++) {
@@ -56,13 +60,20 @@ export function migrate(db: Database, migrations: readonly Migration[]): number 
 }
 
 /** Add the columns `table` lacks: for databases created before user_version tracking, whose shape varies. */
-export function addColumns(db: Database, table: string, columns: Record<string, string>) {
+export function addColumns(
+  db: Database,
+  table: string,
+  columns: Record<string, string>,
+) {
   const have = new Set(
     db
-      .query<{ name: string }, [string]>("SELECT name FROM pragma_table_info(?)")
+      .query<{ name: string }, [string]>(
+        "SELECT name FROM pragma_table_info(?)",
+      )
       .all(table)
       .map((c) => c.name),
   );
   for (const [name, type] of Object.entries(columns))
-    if (!have.has(name)) db.run(`ALTER TABLE "${table}" ADD COLUMN "${name}" ${type}`);
+    if (!have.has(name))
+      db.run(`ALTER TABLE "${table}" ADD COLUMN "${name}" ${type}`);
 }

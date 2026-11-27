@@ -27,23 +27,46 @@ export function isIoctlBody(body: string): boolean {
   return IOCTL_BODY.test(body);
 }
 
-export async function evaluateMacros(tu: Tu, macros: MacroTable): Promise<MacroEvaluation> {
-  const candidates = [...macros.objectLike.values()].filter((macro) => macro.body !== "" && !macro.file.startsWith("stub:") && !macro.name.startsWith("__NR_"));
-  const results = await evaluate(tu.cflags, tu.sourcePath, candidates.map((macro) => ({ key: macro.name, expr: macro.name })), tu.workDir, "macros");
+export async function evaluateMacros(
+  tu: Tu,
+  macros: MacroTable,
+): Promise<MacroEvaluation> {
+  const candidates = [...macros.objectLike.values()].filter(
+    (macro) =>
+      macro.body !== "" &&
+      !macro.file.startsWith("stub:") &&
+      !macro.name.startsWith("__NR_"),
+  );
+  const results = await evaluate(
+    tu.cflags,
+    tu.sourcePath,
+    candidates.map((macro) => ({ key: macro.name, expr: macro.name })),
+    tu.workDir,
+    "macros",
+  );
   const evaluated = new Map<string, bigint>();
   for (const macro of candidates) {
     const result = results.get(macro.name);
     if (result) evaluated.set(macro.name, signedValue(result));
   }
-  return { evaluated, candidates: candidates.length, notConstants: candidates.length - evaluated.size };
+  return {
+    evaluated,
+    candidates: candidates.length,
+    notConstants: candidates.length - evaluated.size,
+  };
 }
 
 const RESERVED = new Set(
-  "break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package private protected public await async eval arguments".split(" "),
+  "break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package private protected public await async eval arguments".split(
+    " ",
+  ),
 );
 
 export function checkIdentifier(name: string, what: string): void {
-  if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name) || RESERVED.has(name)) throw new Error(`${what} ${JSON.stringify(name)} is not usable as a TypeScript export name`);
+  if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name) || RESERVED.has(name))
+    throw new Error(
+      `${what} ${JSON.stringify(name)} is not usable as a TypeScript export name`,
+    );
 }
 
 export interface MergedConstants {
@@ -55,16 +78,29 @@ export interface MergedConstants {
 
 // Merges macro constants (minus the excluded names) with enumerators. Two enumerators of one name
 // with different values fail the run.
-export function mergeConstants(model: Model, macros: MacroTable, evaluated: Map<string, bigint>, excluded: Set<string>): MergedConstants {
+export function mergeConstants(
+  model: Model,
+  macros: MacroTable,
+  evaluated: Map<string, bigint>,
+  excluded: Set<string>,
+): MergedConstants {
   const shadowedMacros: string[] = [];
   const byName = new Map<string, Constant>();
   for (const enumerator of model.enumerators) {
     const previous = byName.get(enumerator.name);
     if (previous) {
-      if (previous.value !== enumerator.value) throw new Error(`enumerator ${enumerator.name} has two values: ${previous.value} and ${enumerator.value}`);
+      if (previous.value !== enumerator.value)
+        throw new Error(
+          `enumerator ${enumerator.name} has two values: ${previous.value} and ${enumerator.value}`,
+        );
       continue;
     }
-    byName.set(enumerator.name, { name: enumerator.name, value: enumerator.value, header: "", enumName: enumerator.enumCname });
+    byName.set(enumerator.name, {
+      name: enumerator.name,
+      value: enumerator.value,
+      header: "",
+      enumName: enumerator.enumCname,
+    });
   }
   for (const [name, value] of evaluated) {
     if (excluded.has(name)) continue;

@@ -30,7 +30,8 @@ export interface RemoteQuery {
   commit?: string;
 }
 
-const PAT = /^(?:gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59})$/;
+const PAT =
+  /^(?:gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59})$/;
 
 export const isGithubHost = (url: string) => {
   try {
@@ -41,13 +42,17 @@ export const isGithubHost = (url: string) => {
 };
 
 export function isRemoteSource(source: string): boolean {
-  return /^https?:\/\//i.test(source) || KNOWN_GIT_HOSTS.some((h) => source.includes(h));
+  return (
+    /^https?:\/\//i.test(source) ||
+    KNOWN_GIT_HOSTS.some((h) => source.includes(h))
+  );
 }
 
 const looksLikeGitHost = (h: string) => /^(git|gitlab|github)\./.test(h);
 function validateHost(host: string): void {
   const h = host.toLowerCase();
-  if (!KNOWN_GIT_HOSTS.includes(h) && !looksLikeGitHost(h)) throw new Error(`Unknown domain '${h}' in URL`);
+  if (!KNOWN_GIT_HOSTS.includes(h) && !looksLikeGitHost(h))
+    throw new Error(`Unknown domain '${h}' in URL`);
 }
 
 function userAndRepo(path: string): [string, string] {
@@ -65,7 +70,10 @@ async function repoExistsHttp(url: string, token?: string): Promise<boolean> {
   if (token && isGithubHost(url)) {
     const u = new URL(url);
     const [owner, repo] = u.pathname.replace(/^\/|\/$/g, "").split("/");
-    const api = u.hostname === "github.com" ? "https://api.github.com" : `https://${u.hostname}/api/v3`;
+    const api =
+      u.hostname === "github.com"
+        ? "https://api.github.com"
+        : `https://${u.hostname}/api/v3`;
     target = `${api}/repos/${owner}/${repo}`;
     headers.Authorization = `Bearer ${token}`;
   }
@@ -82,11 +90,17 @@ async function repoExistsHttp(url: string, token?: string): Promise<boolean> {
 }
 
 /** gitingest `_normalise_source` → { host, path } */
-async function normaliseSource(raw: string, token?: string): Promise<{ host: string; path: string }> {
+async function normaliseSource(
+  raw: string,
+  token?: string,
+): Promise<{ host: string; path: string }> {
   const s = decodeURIComponent(raw);
   const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(s);
   if (scheme) {
-    if (!/^https?$/i.test(scheme[1]!)) throw new Error(`Invalid URL scheme '${scheme[1]!.toLowerCase()}' in URL`);
+    if (!/^https?$/i.test(scheme[1]!))
+      throw new Error(
+        `Invalid URL scheme '${scheme[1]!.toLowerCase()}' in URL`,
+      );
     const u = new URL(s);
     validateHost(u.host);
     return { host: u.host, path: u.pathname };
@@ -99,10 +113,17 @@ async function normaliseSource(raw: string, token?: string): Promise<{ host: str
   }
   const [user, repo] = userAndRepo(s);
   for (const domain of KNOWN_GIT_HOSTS) {
-    if (await repoExistsHttp(`https://${domain}/${user}/${repo}`, domain.startsWith("github.") ? token : undefined))
+    if (
+      await repoExistsHttp(
+        `https://${domain}/${user}/${repo}`,
+        domain.startsWith("github.") ? token : undefined,
+      )
+    )
       return { host: domain, path: `/${s}` };
   }
-  throw new Error(`Could not find a valid repository host for '${user}/${repo}'.`);
+  throw new Error(
+    `Could not find a valid repository host for '${user}/${repo}'.`,
+  );
 }
 
 /** Token for a GitHub host: explicit/GITHUB_TOKEN first, else `gh auth token` on demand. */
@@ -113,14 +134,22 @@ export class Auth {
     private host: string,
   ) {
     if (token && host.startsWith("github.") && !PAT.test(token))
-      console.error("Warning: GitHub token does not look like a personal access token");
+      console.error(
+        "Warning: GitHub token does not look like a personal access token",
+      );
   }
   get applies(): boolean {
     return !!this.token && this.host.startsWith("github.");
   }
   /** Try `gh auth token` once; true if a new token was obtained. */
   async tryGh(): Promise<boolean> {
-    if (this.token || this.ghTried || !this.host.startsWith("github.") || !Bun.which("gh")) return false;
+    if (
+      this.token ||
+      this.ghTried ||
+      !this.host.startsWith("github.") ||
+      !Bun.which("gh")
+    )
+      return false;
     this.ghTried = true;
     const r = Bun.spawnSync(["gh", "auth", "token", "--hostname", this.host], {
       stderr: "ignore",
@@ -161,7 +190,10 @@ export async function git(
   const run = async () => {
     const proc = Bun.spawn(["git", ...args], {
       cwd: opts.cwd,
-      stdin: opts.stdin === undefined ? "ignore" : new TextEncoder().encode(opts.stdin),
+      stdin:
+        opts.stdin === undefined
+          ? "ignore"
+          : new TextEncoder().encode(opts.stdin),
       stdout: "pipe",
       stderr: "pipe",
       env: {
@@ -180,11 +212,21 @@ export async function git(
     return { out, err, code };
   };
   let r = await run();
-  if (r.code !== 0 && opts.auth && AUTHISH.test(r.err) && (await opts.auth.tryGh())) r = await run();
+  if (
+    r.code !== 0 &&
+    opts.auth &&
+    AUTHISH.test(r.err) &&
+    (await opts.auth.tryGh())
+  )
+    r = await run();
   if (r.code !== 0) {
     if (AUTHISH.test(r.err) && /fetch|ls-remote/.test(args.join(" ")))
-      throw new GitError("Repository not found. Make sure it is public or that you have provided a valid token.");
-    throw new GitError(`Command failed: git ${args.join(" ")}\nError: ${r.err.trim()}`);
+      throw new GitError(
+        "Repository not found. Make sure it is public or that you have provided a valid token.",
+      );
+    throw new GitError(
+      `Command failed: git ${args.join(" ")}\nError: ${r.err.trim()}`,
+    );
   }
   return r.out;
 }
@@ -192,7 +234,10 @@ export async function git(
 const isCommitHash = (s: string) => /^[0-9a-fA-F]{40}$/.test(s);
 
 /** gitingest `parse_remote_repo`, resolving branch/tag names with a single `ls-remote`. */
-export async function parseRemote(source: string, token?: string): Promise<{ query: RemoteQuery; auth: Auth }> {
+export async function parseRemote(
+  source: string,
+  token?: string,
+): Promise<{ query: RemoteQuery; auth: Auth }> {
   const { host, path } = await normaliseSource(source, token);
   const a = new Auth(token, host);
   const [user, repo] = userAndRepo(path);
@@ -213,13 +258,18 @@ export async function parseRemote(source: string, token?: string): Promise<{ que
   if (!parts.length) return { query, auth: a };
   const kind = parts.shift()!;
   if (kind === "issues" || kind === "pull") {
-    console.error(`Warning: Issues and pull requests are not yet supported: ${url}. Returning repository root.`);
+    console.error(
+      `Warning: Issues and pull requests are not yet supported: ${url}. Returning repository root.`,
+    );
     return { query, auth: a };
   }
-  if (kind !== "tree" && kind !== "blob") throw new Error(`'${kind}' is not a valid PathKind`);
+  if (kind !== "tree" && kind !== "blob")
+    throw new Error(`'${kind}' is not a valid PathKind`);
   query.type = kind;
   if (!parts.length) {
-    console.error(`Warning: No extra path parts: ${url}. Returning repository root.`);
+    console.error(
+      `Warning: No extra path parts: ${url}. Returning repository root.`,
+    );
     return { query, auth: a };
   }
   if (isCommitHash(parts[0]!)) query.commit = parts.shift()!;
@@ -236,7 +286,8 @@ export async function parseRemote(source: string, token?: string): Promise<{ que
         else if (ref?.startsWith("refs/tags/")) tags.push(ref.slice(10));
       }
     } catch (e) {
-      if (e instanceof GitError && e.message.startsWith("Repository not found")) throw e;
+      if (e instanceof GitError && e.message.startsWith("Repository not found"))
+        throw e;
       console.error(`Warning: Failed to fetch refs: ${(e as Error).message}`);
       tags = [parts[0]!];
     }
@@ -254,7 +305,8 @@ export async function parseRemote(source: string, token?: string): Promise<{ que
     query.tag = pick(tags);
     if (!query.tag) query.branch = pick(heads);
   }
-  if (parts.length && (query.commit || query.branch || query.tag)) query.subpath += parts.join("/");
+  if (parts.length && (query.commit || query.branch || query.tag))
+    query.subpath += parts.join("/");
   return { query, auth: a };
 }
 
@@ -281,7 +333,8 @@ function parseLsTree(out: string): TreeEntry[] {
   return entries;
 }
 
-const parentOf = (p: string) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
+const parentOf = (p: string) =>
+  p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
 
 export interface CloneOptions {
   ignore: PathSpec;
@@ -298,21 +351,45 @@ export interface Clone {
 }
 
 /** Shallow partial clone of `q` holding only the files the walk can select. */
-export async function cloneRemote(q: RemoteQuery, auth: Auth, opts: CloneOptions): Promise<Clone> {
+export async function cloneRemote(
+  q: RemoteQuery,
+  auth: Auth,
+  opts: CloneOptions,
+): Promise<Clone> {
   const dir = await mkdtemp(join(tmpdir(), "ingest-"));
   const localPath = join(dir, q.slug);
   const cleanup = () => rm(dir, { recursive: true, force: true });
   try {
     await git(["-c", "init.defaultBranch=main", "init", "-q", localPath]);
-    const g = (args: string[], o: Parameters<typeof git>[1] = {}) => git(args, { cwd: localPath, ...o });
+    const g = (args: string[], o: Parameters<typeof git>[1] = {}) =>
+      git(args, { cwd: localPath, ...o });
     await g(["remote", "add", "origin", q.url]);
-    const ref = q.commit ?? (q.tag ? `refs/tags/${q.tag}` : q.branch ? `refs/heads/${q.branch}` : "HEAD");
-    await g(["fetch", "-q", "--depth=1", "--filter=blob:none", "--no-tags", "origin", ref], { auth });
+    const ref =
+      q.commit ??
+      (q.tag
+        ? `refs/tags/${q.tag}`
+        : q.branch
+          ? `refs/heads/${q.branch}`
+          : "HEAD");
+    await g(
+      [
+        "fetch",
+        "-q",
+        "--depth=1",
+        "--filter=blob:none",
+        "--no-tags",
+        "origin",
+        ref,
+      ],
+      { auth },
+    );
     const commit = (await g(["rev-parse", "FETCH_HEAD^{commit}"])).trim();
 
     const sub = q.subpath.replace(/^\/+|\/+$/g, "");
     const walkRoot = sub; // file (blob) or directory, relative to the repo root
-    const all = parseLsTree(await g(["ls-tree", "-r", "-z", "--full-tree", commit]));
+    const all = parseLsTree(
+      await g(["ls-tree", "-r", "-z", "--full-tree", commit]),
+    );
     const wanted: TreeEntry[] = [];
     const ancestors = new Set<string>([""]);
     for (let p = walkRoot; p; p = parentOf(p)) ancestors.add(p);
@@ -320,7 +397,12 @@ export async function cloneRemote(q: RemoteQuery, auth: Auth, opts: CloneOptions
     if (q.type === "blob") {
       const e = all.find((x) => x.path === sub);
       if (e && e.type === "blob") wanted.push(e);
-      for (const x of all) if (pyBase(x.path) === ".gitattributes" && ancestors.has(parentOf(x.path))) wanted.push(x);
+      for (const x of all)
+        if (
+          pyBase(x.path) === ".gitattributes" &&
+          ancestors.has(parentOf(x.path))
+        )
+          wanted.push(x);
     } else {
       const inScope = (p: string) => !walkRoot || p.startsWith(`${walkRoot}/`);
       const dirOk = new Map<string, boolean>();
@@ -329,8 +411,12 @@ export async function cloneRemote(q: RemoteQuery, auth: Auth, opts: CloneOptions
         if (d === walkRoot) return true;
         let ok = dirOk.get(d);
         if (ok === undefined) {
-          const depth = d.split("/").length - (walkRoot ? walkRoot.split("/").length : 0);
-          ok = descend(parentOf(d)) && depth <= MAX_DIRECTORY_DEPTH && !opts.ignore.match(d);
+          const depth =
+            d.split("/").length - (walkRoot ? walkRoot.split("/").length : 0);
+          ok =
+            descend(parentOf(d)) &&
+            depth <= MAX_DIRECTORY_DEPTH &&
+            !opts.ignore.match(d);
           dirOk.set(d, ok);
         }
         return ok;
@@ -339,8 +425,13 @@ export async function cloneRemote(q: RemoteQuery, auth: Auth, opts: CloneOptions
         const base = pyBase(e.path);
         const parent = parentOf(e.path);
         const meta =
-          base === ".gitattributes" || (!opts.includeGitignored && (IGNORE_FILES as readonly string[]).includes(base));
-        if (meta && (ancestors.has(parent) || (inScope(e.path) && descend(parent)))) {
+          base === ".gitattributes" ||
+          (!opts.includeGitignored &&
+            (IGNORE_FILES as readonly string[]).includes(base));
+        if (
+          meta &&
+          (ancestors.has(parent) || (inScope(e.path) && descend(parent)))
+        ) {
           if (e.type === "blob") wanted.push(e);
           continue;
         }
@@ -350,18 +441,26 @@ export async function cloneRemote(q: RemoteQuery, auth: Auth, opts: CloneOptions
         }
         if (!inScope(e.path)) continue;
         if (e.type === "commit") {
-          if (opts.includeSubmodules && descend(parent) && !opts.ignore.match(e.path)) wanted.push(e);
+          if (
+            opts.includeSubmodules &&
+            descend(parent) &&
+            !opts.ignore.match(e.path)
+          )
+            wanted.push(e);
           continue;
         }
         if (e.type !== "blob") continue;
         // cheapest test first: the include spec is usually one pattern, the ignore spec ~170
-        if (opts.include && e.mode !== "120000" && !opts.include.match(e.path)) continue;
+        if (opts.include && e.mode !== "120000" && !opts.include.match(e.path))
+          continue;
         if (!descend(parent) || opts.ignore.match(e.path)) continue;
         wanted.push(e);
       }
     }
 
-    const blobs = [...new Set(wanted.filter((e) => e.type === "blob").map((e) => e.oid))];
+    const blobs = [
+      ...new Set(wanted.filter((e) => e.type === "blob").map((e) => e.oid)),
+    ];
     if (blobs.length) {
       await g(
         [
@@ -380,10 +479,19 @@ export async function cloneRemote(q: RemoteQuery, auth: Auth, opts: CloneOptions
       );
     }
     if (wanted.length) {
-      await g(["checkout", "-q", commit, "--pathspec-from-file=-", "--pathspec-file-nul"], {
-        stdin: wanted.map((e) => e.path).join("\0") + "\0",
-        env: { GIT_LITERAL_PATHSPECS: "1", GIT_NO_LAZY_FETCH: "1" },
-      });
+      await g(
+        [
+          "checkout",
+          "-q",
+          commit,
+          "--pathspec-from-file=-",
+          "--pathspec-file-nul",
+        ],
+        {
+          stdin: wanted.map((e) => e.path).join("\0") + "\0",
+          env: { GIT_LITERAL_PATHSPECS: "1", GIT_NO_LAZY_FETCH: "1" },
+        },
+      );
     }
     if (opts.includeSubmodules && wanted.some((e) => e.type === "commit")) {
       await g(["submodule", "update", "--init", "--recursive", "--depth=1"], {

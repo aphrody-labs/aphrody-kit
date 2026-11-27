@@ -20,10 +20,10 @@ pub extern "C" fn aphrody_abi_version() -> u32 {
 /// Deterministic 64-bit Wyhash over a C byte buffer.
 ///
 /// # Safety
-/// If `len > 0`, `ptr` must be valid for reads of `len` bytes.
+/// If `len > 0`, `ptr` must be valid for reads of `len` bytes and `len <= isize::MAX as usize`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn aphrody_wyhash64(ptr: *const u8, len: size_t, seed: u64) -> u64 {
-    if ptr.is_null() || len == 0 {
+    if ptr.is_null() || len == 0 || len > isize::MAX as usize {
         return wyhash64(&[], seed);
     }
     let bytes = unsafe { slice::from_raw_parts(ptr, len) };
@@ -34,10 +34,10 @@ pub unsafe extern "C" fn aphrody_wyhash64(ptr: *const u8, len: size_t, seed: u64
 /// Returns `0` when valid, or a negative status code on failure.
 ///
 /// # Safety
-/// If `len > 0`, `ptr` must be valid for reads of `len` bytes.
+/// If `len > 0`, `ptr` must be valid for reads of `len` bytes and `len <= isize::MAX as usize`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn aphrody_frame_verify(ptr: *const u8, len: size_t) -> i32 {
-    if ptr.is_null() || len == 0 {
+    if ptr.is_null() || len == 0 || len > isize::MAX as usize {
         return -1;
     }
     let bytes = unsafe { slice::from_raw_parts(ptr, len) };
@@ -63,11 +63,22 @@ mod tests {
     #[test]
     fn c_abi_functions_roundtrip() {
         assert_eq!(aphrody_abi_version(), ABI_VERSION);
-        let frame = encode_frame(b"hello-c-abi", 3);
+        let mut frame = encode_frame(b"hello-c-abi", 3);
         let rc = unsafe { aphrody_frame_verify(frame.as_ptr(), frame.len()) };
         assert_eq!(rc, 0);
-        let hash = unsafe { aphrody_wyhash64(b"hello-c-abi".as_ptr(), 11, 3) };
-        assert_eq!(hash, wyhash64(b"hello-c-abi", 3));
+        let last = frame.len() - 1;
+        frame[last] ^= 0x01;
+        assert_eq!(
+            unsafe { aphrody_frame_verify(frame.as_ptr(), frame.len()) },
+            -2
+        );
+        assert_eq!(unsafe { aphrody_frame_verify(std::ptr::null(), 0) }, -1);
+        let hash = unsafe { aphrody_wyhash64(b"aphrody-wire-v1".as_ptr(), 15, 7) };
+        assert_eq!(hash, 0x30d0_7f43_dfe5_6bd2);
+        assert_eq!(
+            unsafe { aphrody_wyhash64(std::ptr::null(), 0, 7) },
+            wyhash64(&[], 7)
+        );
         assert_eq!(aphrody_craft_theme_contrast_x100(0xFFFFFF, 0x000000), 2100);
     }
 }

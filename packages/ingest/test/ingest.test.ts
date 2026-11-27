@@ -3,12 +3,25 @@ import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Auth, type RemoteQuery, formatDigest, formatTokenCount, ingest, ingestRemote } from "../src/index.ts";
-import { compilePattern, PathSpec, parseIgnoreFile, processPatterns } from "../src/patterns.ts";
+import {
+  Auth,
+  type RemoteQuery,
+  formatDigest,
+  formatTokenCount,
+  ingest,
+  ingestRemote,
+} from "../src/index.ts";
+import {
+  compilePattern,
+  PathSpec,
+  parseIgnoreFile,
+  processPatterns,
+} from "../src/patterns.ts";
 import { makeFixture } from "./fixture.ts";
 
 const CLI = join(import.meta.dir, "../src/cli.ts");
-const golden = (name: string) => Bun.file(join(import.meta.dir, "fixtures", name)).text();
+const golden = (name: string) =>
+  Bun.file(join(import.meta.dir, "fixtures", name)).text();
 const stripTokens = (s: string) => s.replace(/\nEstimated tokens: .*$/, "");
 
 let tmp: string;
@@ -93,7 +106,8 @@ describe("gitwildmatch (pathspec parity)", () => {
   for (const [pattern, files] of cases)
     test(pattern, () => {
       const spec = new PathSpec([pattern]);
-      for (const [f, want] of files) expect([f, spec.match(f)]).toEqual([f, want]);
+      for (const [f, want] of files)
+        expect([f, spec.match(f)]).toEqual([f, want]);
     });
 
   test("last match wins, negation", () => {
@@ -109,7 +123,10 @@ describe("gitwildmatch (pathspec parity)", () => {
   });
 
   test("include patterns are removed from the ignore set", () => {
-    const { ignore, include } = processPatterns("*.js, foo", "*.log node_modules");
+    const { ignore, include } = processPatterns(
+      "*.js, foo",
+      "*.log node_modules",
+    );
     expect(include).toEqual(["*.log", "node_modules"]);
     expect(ignore).toContain("*.js");
     expect(ignore).not.toContain("*.log");
@@ -117,7 +134,11 @@ describe("gitwildmatch (pathspec parity)", () => {
   });
 
   test("ignore files: root-relative, leading slash stripped, trailing slash dropped", () => {
-    expect(parseIgnoreFile("# x\n/a\nb/\n!c\n\n", "sub")).toEqual(["sub/a", "sub/b", "!sub/c"]);
+    expect(parseIgnoreFile("# x\n/a\nb/\n!c\n\n", "sub")).toEqual([
+      "sub/a",
+      "sub/b",
+      "!sub/c",
+    ]);
     expect(parseIgnoreFile("/dist/\n", "")).toEqual(["dist"]);
   });
 });
@@ -126,7 +147,9 @@ describe("local directory (golden output from gitingest 0.3.1)", () => {
   test("default", async () => {
     const d = await ingest(repo);
     expect(formatDigest(d)).toBe(await golden("local.txt"));
-    expect(stripTokens(d.summary)).toBe("Directory: " + repo.replace(/^\//, "") + "\nFiles analyzed: 14\n");
+    expect(stripTokens(d.summary)).toBe(
+      "Directory: " + repo.replace(/^\//, "") + "\nFiles analyzed: 14\n",
+    );
   });
 
   test("include + exclude", async () => {
@@ -153,7 +176,9 @@ describe("local directory (golden output from gitingest 0.3.1)", () => {
   test("single file", async () => {
     const d = await ingest(join(repo, "src/index.ts"));
     expect(stripTokens(d.summary)).toEndWith("File: index.ts\nLines: 1\n");
-    expect(d.content).toBe(`${"=".repeat(48)}\nFILE: index.ts\n${"=".repeat(48)}\nexport const a = 1;\n\n\n`);
+    expect(d.content).toBe(
+      `${"=".repeat(48)}\nFILE: index.ts\n${"=".repeat(48)}\nexport const a = 1;\n\n\n`,
+    );
   });
 
   test("UTF-8 sequence split by the 1 KiB sniff window is still text", async () => {
@@ -181,9 +206,12 @@ describe("tokens", () => {
     Bun.env.TIKTOKEN_CACHE_DIR ?? join(tmpdir(), "data-gym-cache"),
     "fb374d419588a4632f3f557e76b4b70aebbca790",
   );
-  test.skipIf(!existsSync(cache))("matches tiktoken o200k_base on the fixture digest", async () => {
-    expect((await ingest(repo)).summary).toEndWith("Estimated tokens: 969");
-  });
+  test.skipIf(!existsSync(cache))(
+    "matches tiktoken o200k_base on the fixture digest",
+    async () => {
+      expect((await ingest(repo)).summary).toEndWith("Estimated tokens: 969");
+    },
+  );
 });
 
 describe("remote clone (file:// source, no network)", () => {
@@ -228,15 +256,21 @@ describe("remote clone (file:// source, no network)", () => {
 
   test("whole repo matches the local digest (modulo root name and committed ignored files)", async () => {
     const d = await ingestRemote(query(), new Auth(undefined, "example.com"));
-    expect(d.summary).toStartWith(`Repository: user/repo\nCommit: ${head}\nFiles analyzed: 14\n`);
+    expect(d.summary).toStartWith(
+      `Repository: user/repo\nCommit: ${head}\nFiles analyzed: 14\n`,
+    );
     expect(d.tree).toStartWith("Directory structure:\n└── user-repo/\n");
     expect(d.content).toBe((await ingest(repo)).content);
   });
 
   test("include pattern fetches and checks out only matching blobs", async () => {
-    const d = await ingestRemote(query({ branch: "main" }), new Auth(undefined, "example.com"), {
-      includePatterns: "*.ts",
-    });
+    const d = await ingestRemote(
+      query({ branch: "main" }),
+      new Auth(undefined, "example.com"),
+      {
+        includePatterns: "*.ts",
+      },
+    );
     expect(d.tree).toBe(
       "Directory structure:\n└── user-repo/\n    ├── link.ts -> index.ts\n    └── src/\n        └── index.ts\n",
     );
@@ -258,7 +292,9 @@ describe("remote clone (file:// source, no network)", () => {
       query({ type: "blob", commit: head, subpath: "/docs/guide.md" }),
       new Auth(undefined, "example.com"),
     );
-    expect(stripTokens(d.summary)).toBe(`Repository: user/repo\nCommit: ${head}\nFile: guide.md\nLines: 1\n`);
+    expect(stripTokens(d.summary)).toBe(
+      `Repository: user/repo\nCommit: ${head}\nFile: guide.md\nLines: 1\n`,
+    );
     expect(d.content).toContain("FILE: docs/guide.md\n");
   });
 });
@@ -278,8 +314,12 @@ describe("cli", () => {
     expect(out).toStartWith(
       "Directory structure:\n└── repo/\n    ├── README.md\n    └── docs/\n        └── guide.md\n\n",
     );
-    expect(err).toStartWith("Analyzing source, preparing output for stdout...\n\n--- Summary ---\nDirectory: ");
-    expect(err).toEndWith("--- End Summary ---\nAnalysis complete! Output sent to stdout.\n");
+    expect(err).toStartWith(
+      "Analyzing source, preparing output for stdout...\n\n--- Summary ---\nDirectory: ",
+    );
+    expect(err).toEndWith(
+      "--- End Summary ---\nAnalysis complete! Output sent to stdout.\n",
+    );
   });
 
   test("bad --max-size is a usage error", async () => {
@@ -288,7 +328,9 @@ describe("cli", () => {
       stderr: "pipe",
     });
     expect(await p.exited).toBe(2);
-    expect(await new Response(p.stderr).text()).toContain("'x' is not a valid integer");
+    expect(await new Response(p.stderr).text()).toContain(
+      "'x' is not a valid integer",
+    );
   });
 
   test("errors abort with exit 1", async () => {
@@ -297,6 +339,8 @@ describe("cli", () => {
       stderr: "pipe",
     });
     expect(await p.exited).toBe(1);
-    expect(await new Response(p.stderr).text()).toEndWith("cannot be found\nAborted!\n");
+    expect(await new Response(p.stderr).text()).toEndWith(
+      "cannot be found\nAborted!\n",
+    );
   });
 });

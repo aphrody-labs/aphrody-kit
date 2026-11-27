@@ -1,6 +1,12 @@
 // File discovery and classification (graphify/detect.py): walk the scan root, prune noise dirs,
 // honour .gitignore / .graphifyignore / .git/info/exclude, drop secrets, classify by extension.
-import { readdirSync, readFileSync, statSync, existsSync, lstatSync } from "node:fs";
+import {
+  readdirSync,
+  readFileSync,
+  statSync,
+  existsSync,
+  lstatSync,
+} from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { PathSpec } from "../patterns.ts";
 import { basename, extname } from "./ids.ts";
@@ -25,10 +31,30 @@ export const DOC_EXTENSIONS = new Set([
   ".jinja2",
 ]);
 const PAPER_EXTENSIONS = new Set([".pdf"]);
-const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"]);
+const IMAGE_EXTENSIONS = new Set([
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".svg",
+]);
 const OFFICE_EXTENSIONS = new Set([".docx", ".xlsx"]);
-const VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v", ".mp3", ".wav", ".m4a", ".ogg"]);
-const BINARY_MEDIA = new Set([...IMAGE_EXTENSIONS, ...VIDEO_EXTENSIONS].filter((e) => e !== ".svg"));
+const VIDEO_EXTENSIONS = new Set([
+  ".mp4",
+  ".mov",
+  ".webm",
+  ".mkv",
+  ".avi",
+  ".m4v",
+  ".mp3",
+  ".wav",
+  ".m4a",
+  ".ogg",
+]);
+const BINARY_MEDIA = new Set(
+  [...IMAGE_EXTENSIONS, ...VIDEO_EXTENSIONS].filter((e) => e !== ".svg"),
+);
 
 export const CORPUS_WARN_THRESHOLD = 50_000;
 const CORPUS_UPPER_THRESHOLD = 500_000;
@@ -85,24 +111,54 @@ const SKIP_FILES = new Set([
   "go.work.sum",
   ".graphifyinclude",
 ]);
-const MANIFEST_NAMES = new Set(["pyproject.toml", "cargo.toml", "go.mod", "pom.xml", "apm.yml", "apm.yaml"]);
+const MANIFEST_NAMES = new Set([
+  "pyproject.toml",
+  "cargo.toml",
+  "go.mod",
+  "pom.xml",
+  "apm.yml",
+  "apm.yaml",
+]);
 
 function isNoiseDir(name: string, parent: string): boolean {
-  if (SKIP_DIRS.has(name) || name.endsWith("_venv") || name.endsWith(".egg-info")) return true;
+  if (
+    SKIP_DIRS.has(name) ||
+    name.endsWith("_venv") ||
+    name.endsWith(".egg-info")
+  )
+    return true;
   const dir = join(parent, name);
   if (name === "env" || name === ".env" || name.endsWith("_env"))
-    return existsSync(join(dir, "pyvenv.cfg")) || existsSync(join(dir, "bin", "activate"));
+    return (
+      existsSync(join(dir, "pyvenv.cfg")) ||
+      existsSync(join(dir, "bin", "activate"))
+    );
   if (name === "coverage")
     return (
       existsSync(join(dir, "lcov.info")) ||
       existsSync(join(dir, "coverage-final.json")) ||
       existsSync(join(dir, "lcov-report"))
     );
-  if (name === "out") return safeList(dir).some((f) => /\.(js\.map|class|d\.ts)$/.test(f) || f === "index.html");
-  if (name === "obj") return safeList(dir).some((f) => f.endsWith(".nuget.g.props") || f === "project.assets.json");
-  if (name === "snapshots") return basename(parent) === "__tests__" || safeList(dir).some((f) => f.endsWith(".snap"));
+  if (name === "out")
+    return safeList(dir).some(
+      (f) => /\.(js\.map|class|d\.ts)$/.test(f) || f === "index.html",
+    );
+  if (name === "obj")
+    return safeList(dir).some(
+      (f) => f.endsWith(".nuget.g.props") || f === "project.assets.json",
+    );
+  if (name === "snapshots")
+    return (
+      basename(parent) === "__tests__" ||
+      safeList(dir).some((f) => f.endsWith(".snap"))
+    );
   if (name === "worktrees" && basename(parent).startsWith(".")) return true;
-  if (name === "graphify" && basename(parent) === "skills" && basename(join(parent, "..")).startsWith(".")) return true;
+  if (
+    name === "graphify" &&
+    basename(parent) === "skills" &&
+    basename(join(parent, "..")).startsWith(".")
+  )
+    return true;
   return false;
 }
 
@@ -116,7 +172,11 @@ function safeList(dir: string): string[] {
 
 // ── sensitive files ──────────────────────────────────────────────────────────
 const CREDENTIAL_DIRS = new Set([".ssh", ".gnupg", ".aws", ".gcloud"]);
-const AMBIGUOUS_SENSITIVE_DIRS = new Set(["secrets", ".secrets", "credentials"]);
+const AMBIGUOUS_SENSITIVE_DIRS = new Set([
+  "secrets",
+  ".secrets",
+  "credentials",
+]);
 const SENSITIVE_PATTERNS = [
   /(^|[\\/])\.(env|envrc)(\.|$)/i,
   /\.(pem|key|p12|pfx|cert|crt|der|p8)$/i,
@@ -129,7 +189,14 @@ const KEYWORD_PATTERNS = [
   /(?<![a-zA-Z0-9])tokens?(?![a-zA-Z])/gi,
   /(?<![a-zA-Z0-9])service[._-]?account(?![a-zA-Z])/gi,
 ];
-const PROSE_EXTS = new Set([".md", ".markdown", ".rst", ".org", ".adoc", ".tex"]);
+const PROSE_EXTS = new Set([
+  ".md",
+  ".markdown",
+  ".rst",
+  ".org",
+  ".adoc",
+  ".tex",
+]);
 const SECRET_PRONE_DATA = new Set([
   ".json",
   ".yaml",
@@ -152,7 +219,8 @@ const stemOf = (name: string) => {
   return s.replace(/^\.+/, "") || s;
 };
 const graphableSource = (rel: string) =>
-  classifyFile(rel) === "code" && !SECRET_PRONE_DATA.has(extname(rel).toLowerCase());
+  classifyFile(rel) === "code" &&
+  !SECRET_PRONE_DATA.has(extname(rel).toLowerCase());
 
 function keywordHit(name: string): boolean {
   const stem = stemOf(name);
@@ -171,16 +239,24 @@ function proseNote(name: string): boolean {
   if (!PROSE_EXTS.has(extname(name).toLowerCase())) return false;
   const stem = stemOf(name);
   if (/^tokens$/i.test(stem)) return true;
-  return !KEYWORD_PATTERNS.some((p) => new RegExp(`^(?:${p.source})$`, "i").test(stem));
+  return !KEYWORD_PATTERNS.some((p) =>
+    new RegExp(`^(?:${p.source})$`, "i").test(stem),
+  );
 }
 
 export function isSensitive(rel: string): boolean {
   const parts = rel.split("/");
   const parents = parts.slice(0, -1).map((p) => p.toLowerCase());
   if (parents.some((p) => CREDENTIAL_DIRS.has(p))) return true;
-  if (parents.some((p) => AMBIGUOUS_SENSITIVE_DIRS.has(p)) && !graphableSource(rel)) return true;
+  if (
+    parents.some((p) => AMBIGUOUS_SENSITIVE_DIRS.has(p)) &&
+    !graphableSource(rel)
+  )
+    return true;
   const name = parts.at(-1)!;
-  const envTemplate = /\.(example|sample|template|dist)$/i.test(name) && /^\.(env|envrc)\./i.test(name);
+  const envTemplate =
+    /\.(example|sample|template|dist)$/i.test(name) &&
+    /^\.(env|envrc)\./i.test(name);
   if (SENSITIVE_PATTERNS.some((p) => p.test(name)) && !envTemplate) return true;
   if (keywordHit(name)) return !(graphableSource(rel) || proseNote(name));
   return false;
@@ -211,7 +287,11 @@ export function classifyFile(rel: string, abs?: string): FileType | null {
   if (!ext) return abs ? shebangType(abs) : null;
   if (CODE_EXTENSIONS.has(ext) || CODE_EXTENSIONS.has(lower)) return "code";
   if (PAPER_EXTENSIONS.has(lower))
-    return rel.split("/").some((p) => /\.(imageset|xcassets|appiconset|colorset|launchimage)$/.test(p))
+    return rel
+      .split("/")
+      .some((p) =>
+        /\.(imageset|xcassets|appiconset|colorset|launchimage)$/.test(p),
+      )
       ? null
       : "paper";
   if (IMAGE_EXTENSIONS.has(lower)) return "image";
@@ -231,7 +311,10 @@ function shebangType(abs: string): FileType | null {
     let interp = basename(m[1]!);
     if (interp === "env" && m[2]) interp = basename(m[2]);
     interp = interp.replace(/[\d.]+$/, "");
-    return SHEBANG_INTERPRETERS.has(interp) || SHEBANG_INTERPRETERS.has(`${interp}3`) ? "code" : null;
+    return SHEBANG_INTERPRETERS.has(interp) ||
+      SHEBANG_INTERPRETERS.has(`${interp}3`)
+      ? "code"
+      : null;
   } catch {
     return null;
   }
@@ -241,10 +324,16 @@ function shebangType(abs: string): FileType | null {
 // gitwildmatch through ingest's PathSpec (pathspec port): one ignore file → one rule set relative to its directory.
 type Rule = { base: string; spec: PathSpec };
 
-export const parseIgnore = (text: string, base: string): Rule[] => [{ base, spec: new PathSpec(text.split(/\r?\n/)) }];
+export const parseIgnore = (text: string, base: string): Rule[] => [
+  { base, spec: new PathSpec(text.split(/\r?\n/)) },
+];
 
 /** True when `absPath` is ignored; the last matching pattern of the last rule set that matches wins. */
-export function ignoredBy(rules: Rule[], absPath: string, isDir: boolean): boolean {
+export function ignoredBy(
+  rules: Rule[],
+  absPath: string,
+  isDir: boolean,
+): boolean {
   let ignored = false;
   for (const r of rules) {
     const rel = relative(r.base, absPath);
@@ -256,7 +345,9 @@ export function ignoredBy(rules: Rule[], absPath: string, isDir: boolean): boole
 
 function readIgnore(dir: string, gitignore: boolean): Rule[] {
   const rules: Rule[] = [];
-  const names = gitignore ? [".gitignore", ".graphifyignore"] : [".graphifyignore"];
+  const names = gitignore
+    ? [".gitignore", ".graphifyignore"]
+    : [".graphifyignore"];
   for (const n of names) {
     const p = join(dir, n);
     if (existsSync(p)) rules.push(...parseIgnore(readFileSync(p, "utf8"), dir));
@@ -317,9 +408,14 @@ export function detect(rootIn: string, opts: DetectOptions = {}): Detection {
     const vcs = findVcsRoot(root);
     if (vcs) {
       const excl = join(vcs, ".git", "info", "exclude");
-      if (existsSync(excl)) base.push(...parseIgnore(readFileSync(excl, "utf8"), vcs));
+      if (existsSync(excl))
+        base.push(...parseIgnore(readFileSync(excl, "utf8"), vcs));
       // inherit ignore files of ancestors between the VCS root and the scan root
-      for (let d = resolve(root, ".."); vcs !== root && d.startsWith(vcs); d = resolve(d, "..")) {
+      for (
+        let d = resolve(root, "..");
+        vcs !== root && d.startsWith(vcs);
+        d = resolve(d, "..")
+      ) {
         base.unshift(...readIgnore(d, true));
         if (d === vcs) break;
       }
@@ -388,7 +484,11 @@ export function detect(rootIn: string, opts: DetectOptions = {}): Detection {
         continue;
       }
       files[t].push(rel);
-      if (opts.countWords !== false && !BINARY_MEDIA.has(extname(rel).toLowerCase())) words += countWords(abs);
+      if (
+        opts.countWords !== false &&
+        !BINARY_MEDIA.has(extname(rel).toLowerCase())
+      )
+        words += countWords(abs);
     }
   };
   walk(root, base);

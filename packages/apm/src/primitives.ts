@@ -5,7 +5,15 @@ import { Glob } from "bun";
 import { existsSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 
-export type Kind = "instruction" | "agent" | "prompt" | "skill" | "context" | "chatmode" | "command" | "hook";
+export type Kind =
+  | "instruction"
+  | "agent"
+  | "prompt"
+  | "skill"
+  | "context"
+  | "chatmode"
+  | "command"
+  | "hook";
 
 export type Primitive = {
   kind: Kind;
@@ -19,13 +27,19 @@ export type Primitive = {
 
 const FRONT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 /** Split `---` YAML frontmatter from a markdown body (malformed frontmatter reads as none). */
-export function frontmatter(text: string): { meta: Record<string, unknown>; body: string } {
+export function frontmatter(text: string): {
+  meta: Record<string, unknown>;
+  body: string;
+} {
   const m = FRONT.exec(text);
   if (!m) return { meta: {}, body: text };
   try {
     const meta = Bun.YAML.parse(m[1]!);
     return {
-      meta: meta && typeof meta === "object" && !Array.isArray(meta) ? (meta as Record<string, unknown>) : {},
+      meta:
+        meta && typeof meta === "object" && !Array.isArray(meta)
+          ? (meta as Record<string, unknown>)
+          : {},
       body: m[2]!,
     };
   } catch {
@@ -33,7 +47,10 @@ export function frontmatter(text: string): { meta: Record<string, unknown>; body
   }
 }
 
-export function withFrontmatter(meta: Record<string, unknown>, body: string): string {
+export function withFrontmatter(
+  meta: Record<string, unknown>,
+  body: string,
+): string {
   const keys = Object.entries(meta).filter(([, v]) => v !== undefined);
   if (!keys.length) return body;
   return `---\n${Bun.YAML.stringify(Object.fromEntries(keys), null, 2).trimEnd()}\n---\n\n${body.trimStart()}`;
@@ -41,7 +58,10 @@ export function withFrontmatter(meta: Record<string, unknown>, body: string): st
 
 /** `foo.agent.md` → `foo`, `bar.md` → `bar`. */
 export const stem = (file: string) =>
-  basename(file).replace(/(\.(agent|prompt|instructions|chatmode|context))?\.(md|mdc)$/, "");
+  basename(file).replace(
+    /(\.(agent|prompt|instructions|chatmode|context))?\.(md|mdc)$/,
+    "",
+  );
 
 const SUFFIX: [RegExp, Kind][] = [
   [/\.instructions\.md$/, "instruction"],
@@ -50,12 +70,18 @@ const SUFFIX: [RegExp, Kind][] = [
   [/\.chatmode\.md$/, "chatmode"],
   [/\.context\.md$/, "context"],
 ];
-export const kindOf = (file: string): Kind | undefined => SUFFIX.find(([re]) => re.test(file))?.[1];
+export const kindOf = (file: string): Kind | undefined =>
+  SUFFIX.find(([re]) => re.test(file))?.[1];
 
 async function scan(dir: string, pattern: string): Promise<string[]> {
   if (!existsSync(dir)) return [];
   const out: string[] = [];
-  for await (const rel of new Glob(pattern).scan({ cwd: dir, dot: true, onlyFiles: true })) out.push(rel);
+  for await (const rel of new Glob(pattern).scan({
+    cwd: dir,
+    dot: true,
+    onlyFiles: true,
+  }))
+    out.push(rel);
   return out.sort();
 }
 
@@ -66,7 +92,12 @@ async function read(path: string): Promise<Record<string, unknown>> {
 async function skillsIn(dir: string, out: Primitive[]) {
   for (const rel of await scan(dir, "*/SKILL.md")) {
     const path = join(dir, rel.split("/")[0]!);
-    out.push({ kind: "skill", name: basename(path), path, meta: await read(join(path, "SKILL.md")) });
+    out.push({
+      kind: "skill",
+      name: basename(path),
+      path,
+      meta: await read(join(path, "SKILL.md")),
+    });
   }
 }
 
@@ -90,16 +121,25 @@ async function filesIn(
 }
 
 /** Every primitive `dir` ships (`apmOnly`: only its .apm/ tree, for a project's own content). `dir` may be one file. */
-export async function discover(dir: string, o: { apmOnly?: boolean } = {}): Promise<Primitive[]> {
+export async function discover(
+  dir: string,
+  o: { apmOnly?: boolean } = {},
+): Promise<Primitive[]> {
   const out: Primitive[] = [];
   if (existsSync(dir) && statSync(dir).isFile()) {
     const k = kindOf(dir);
-    if (k) out.push({ kind: k, name: stem(dir), path: dir, meta: await read(dir) });
+    if (k)
+      out.push({ kind: k, name: stem(dir), path: dir, meta: await read(dir) });
     return out;
   }
   // APM layout
   const apm = join(dir, ".apm");
-  await filesIn(join(apm, "instructions"), "**/*.md", (r) => kindOf(r) ?? "instruction", out);
+  await filesIn(
+    join(apm, "instructions"),
+    "**/*.md",
+    (r) => kindOf(r) ?? "instruction",
+    out,
+  );
   await filesIn(join(apm, "agents"), "**/*.md", "agent", out);
   await filesIn(join(apm, "prompts"), "**/*.md", "prompt", out);
   await filesIn(join(apm, "chatmodes"), "**/*.md", "chatmode", out);
@@ -111,14 +151,24 @@ export async function discover(dir: string, o: { apmOnly?: boolean } = {}): Prom
   // skill package: the directory is the skill
   if (existsSync(join(dir, "SKILL.md"))) {
     const meta = await read(join(dir, "SKILL.md"));
-    out.push({ kind: "skill", name: String(meta.name ?? basename(dir)), path: dir, meta });
+    out.push({
+      kind: "skill",
+      name: String(meta.name ?? basename(dir)),
+      path: dir,
+      meta,
+    });
   }
   // skill collections and Claude plugins
   await skillsIn(join(dir, "skills"), out);
   await filesIn(join(dir, "agents"), "*.md", "agent", out);
   await filesIn(join(dir, "commands"), "*.md", "command", out);
   if (existsSync(join(dir, "hooks/hooks.json")))
-    out.push({ kind: "hook", name: basename(dir), path: join(dir, "hooks/hooks.json"), meta: {} });
+    out.push({
+      kind: "hook",
+      name: basename(dir),
+      path: join(dir, "hooks/hooks.json"),
+      meta: {},
+    });
   // the same primitive found twice (a skill package that also lists .apm/skills/<self>) is one
   const seen = new Set<string>();
   return out.filter((p) => {
@@ -132,7 +182,9 @@ export async function files(p: Primitive): Promise<string[]> {
   if (p.kind !== "skill") return [basename(p.path)];
   const all = await scan(p.path, "**/*");
   const nested = new Set(
-    (await scan(p.path, "**/SKILL.md")).filter((r) => r !== "SKILL.md").map((r) => r.slice(0, -"/SKILL.md".length)),
+    (await scan(p.path, "**/SKILL.md"))
+      .filter((r) => r !== "SKILL.md")
+      .map((r) => r.slice(0, -"/SKILL.md".length)),
   );
   // a package root that is also a skill: its plugin-layout dirs are primitives of their own
   const pkgRoot = existsSync(join(p.path, "apm.yml"));
@@ -155,5 +207,6 @@ export async function pluginMcp(dir: string): Promise<Record<string, unknown>> {
   return j.mcpServers ?? {};
 }
 
-export const rel = (root: string, p: string) => relative(root, p).replaceAll("\\", "/");
+export const rel = (root: string, p: string) =>
+  relative(root, p).replaceAll("\\", "/");
 export const isFile = (p: string) => existsSync(p) && statSync(p).isFile();

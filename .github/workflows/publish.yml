@@ -22,7 +22,7 @@ jobs:
     with:
       toolchain: "nightly-2026-11-14"
       crates_exclude: "xtask"
-      npm_packages: "packages/abi"
+      npm_packages: "packages/abi packages/apm packages/core packages/ffi packages/ghidra packages/gnu packages/ingest packages/linux-types packages/plugin"
       abi_crate: "aphrody-abi"
       dry_run: ${{ github.event.inputs.dry_run == 'true' }}
     secrets: inherit

@@ -37,15 +37,27 @@ const ARCHIVE_EXTRACT_SECURE_NODOTDOT = 0x0200;
 const lib = dlopen(process.env.AY_LIBARCHIVE ?? "libarchive.so.13", {
   // ── Read ──────────────────────────────────────────────────────────────────
   archive_read_new: { args: [], returns: FFIType.ptr },
-  archive_read_support_filter_all: { args: [FFIType.ptr], returns: FFIType.i32 },
-  archive_read_support_format_all: { args: [FFIType.ptr], returns: FFIType.i32 },
+  archive_read_support_filter_all: {
+    args: [FFIType.ptr],
+    returns: FFIType.i32,
+  },
+  archive_read_support_format_all: {
+    args: [FFIType.ptr],
+    returns: FFIType.i32,
+  },
   archive_read_open_filename: {
     args: [FFIType.ptr, FFIType.cstring, FFIType.u64],
     returns: FFIType.i32,
   },
-  archive_read_next_header: { args: [FFIType.ptr, FFIType.ptr], returns: FFIType.i32 },
+  archive_read_next_header: {
+    args: [FFIType.ptr, FFIType.ptr],
+    returns: FFIType.i32,
+  },
   archive_read_data_skip: { args: [FFIType.ptr], returns: FFIType.i32 },
-  archive_read_data: { args: [FFIType.ptr, FFIType.ptr, FFIType.u64], returns: FFIType.i64 },
+  archive_read_data: {
+    args: [FFIType.ptr, FFIType.ptr, FFIType.u64],
+    returns: FFIType.i64,
+  },
   archive_read_free: { args: [FFIType.ptr], returns: FFIType.i32 },
 
   // ── Entry accessors ───────────────────────────────────────────────────────
@@ -55,24 +67,51 @@ const lib = dlopen(process.env.AY_LIBARCHIVE ?? "libarchive.so.13", {
 
   // ── Write to disk (extract) ───────────────────────────────────────────────
   archive_write_disk_new: { args: [], returns: FFIType.ptr },
-  archive_write_disk_set_options: { args: [FFIType.ptr, FFIType.i32], returns: FFIType.i32 },
-  archive_write_header: { args: [FFIType.ptr, FFIType.ptr], returns: FFIType.i32 },
-  archive_write_data: { args: [FFIType.ptr, FFIType.ptr, FFIType.u64], returns: FFIType.i64 },
+  archive_write_disk_set_options: {
+    args: [FFIType.ptr, FFIType.i32],
+    returns: FFIType.i32,
+  },
+  archive_write_header: {
+    args: [FFIType.ptr, FFIType.ptr],
+    returns: FFIType.i32,
+  },
+  archive_write_data: {
+    args: [FFIType.ptr, FFIType.ptr, FFIType.u64],
+    returns: FFIType.i64,
+  },
   archive_write_free: { args: [FFIType.ptr], returns: FFIType.i32 },
 
   // ── Write archive (creation) ──────────────────────────────────────────────
   archive_write_new: { args: [], returns: FFIType.ptr },
   archive_write_add_filter_gzip: { args: [FFIType.ptr], returns: FFIType.i32 },
-  archive_write_set_format_pax_restricted: { args: [FFIType.ptr], returns: FFIType.i32 },
-  archive_write_open_filename: { args: [FFIType.ptr, FFIType.cstring], returns: FFIType.i32 },
+  archive_write_set_format_pax_restricted: {
+    args: [FFIType.ptr],
+    returns: FFIType.i32,
+  },
+  archive_write_open_filename: {
+    args: [FFIType.ptr, FFIType.cstring],
+    returns: FFIType.i32,
+  },
   archive_write_close: { args: [FFIType.ptr], returns: FFIType.i32 },
 
   // ── Entry new / set / free ────────────────────────────────────────────────
   archive_entry_new: { args: [], returns: FFIType.ptr },
-  archive_entry_set_pathname: { args: [FFIType.ptr, FFIType.cstring], returns: FFIType.void },
-  archive_entry_set_size: { args: [FFIType.ptr, FFIType.i64], returns: FFIType.void },
-  archive_entry_set_filetype: { args: [FFIType.ptr, FFIType.u32], returns: FFIType.void },
-  archive_entry_set_perm: { args: [FFIType.ptr, FFIType.i32], returns: FFIType.void },
+  archive_entry_set_pathname: {
+    args: [FFIType.ptr, FFIType.cstring],
+    returns: FFIType.void,
+  },
+  archive_entry_set_size: {
+    args: [FFIType.ptr, FFIType.i64],
+    returns: FFIType.void,
+  },
+  archive_entry_set_filetype: {
+    args: [FFIType.ptr, FFIType.u32],
+    returns: FFIType.void,
+  },
+  archive_entry_set_perm: {
+    args: [FFIType.ptr, FFIType.i32],
+    returns: FFIType.void,
+  },
   archive_entry_free: { args: [FFIType.ptr], returns: FFIType.void },
 });
 
@@ -203,7 +242,9 @@ export function extractAll(archivePath: string, destDir: string): void {
 
     // Copy the data as a stream
     for (;;) {
-      const nread = Number(s.archive_read_data(a, ptr(chunk), BigInt(chunkSize)));
+      const nread = Number(
+        s.archive_read_data(a, ptr(chunk), BigInt(chunkSize)),
+      );
       if (nread === 0) break;
       if (nread < 0) {
         s.archive_write_free(disk);

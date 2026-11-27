@@ -135,10 +135,7 @@ const stripXssi = (body: string) => body.replace(/^\)\]\}'\n/, "");
 
 /** Gitiles JSON starts with the anti-XSSI prefix `)]}'`. Returns branch -> sha. */
 export function parseGitiles(body: string): Record<string, string> {
-  const j = JSON.parse(stripXssi(body)) as Record<
-    string,
-    { value?: string }
-  >;
+  const j = JSON.parse(stripXssi(body)) as Record<string, { value?: string }>;
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(j))
     if (v?.value && k !== "HEAD")
@@ -325,13 +322,22 @@ async function gitilesFile(ref: string, path: string): Promise<string> {
 }
 
 /** Files that can carry the toolchain pins, in order of preference (the newer Bazel layout first). */
-export const CONSTANTS_PROBES = ["bazel/constants.scl", "build.config.constants"];
+export const CONSTANTS_PROBES = [
+  "bazel/constants.scl",
+  "build.config.constants",
+];
 
 /** Per-branch analysis from the gitiles reads of one GKI branch head; pure so tests feed it fixtures. */
 export function parseAndroid(
   branch: string,
   head: { commit?: string; message?: string; committer?: { time?: string } },
-  files: { makefile: string; constants: string; constantsPath?: string | null; bazel: string; defconfig: string },
+  files: {
+    makefile: string;
+    constants: string;
+    constantsPath?: string | null;
+    bazel: string;
+    defconfig: string;
+  },
   fetched = new Date().toISOString(),
 ): AndroidTrack | null {
   if (!head.commit) return null;
@@ -352,12 +358,20 @@ export function parseAndroid(
       date: Number.isNaN(t) ? "" : new Date(t).toISOString(),
       subject: head.message?.split("\n")[0] ?? "",
     },
-    kernel: known ? `${mk("VERSION")}.${mk("PATCHLEVEL")}.${mk("SUBLEVEL")}${mk("EXTRAVERSION")}` : null,
+    kernel: known
+      ? `${mk("VERSION")}.${mk("PATCHLEVEL")}.${mk("SUBLEVEL")}${mk("EXTRAVERSION")}`
+      : null,
     upstream_base: known ? `v${mk("VERSION")}.${mk("PATCHLEVEL")}` : null,
     kmi: {
-      phase: files.bazel ? (enforced ? "kmi-tracking-or-frozen" : "development") : null,
+      phase: files.bazel
+        ? enforced
+          ? "kmi-tracking-or-frozen"
+          : "development"
+        : null,
       enforced: files.bazel ? enforced : null,
-      abi_definition: files.bazel ? /^\s*abi_definition_stg = "/m.test(files.bazel) : null,
+      abi_definition: files.bazel
+        ? /^\s*abi_definition_stg = "/m.test(files.bazel)
+        : null,
     },
     constants_path: files.constantsPath ?? null,
     clang: pin("CLANG_VERSION"),
@@ -376,7 +390,9 @@ export async function pollAndroid(ks: KernelState) {
   await pool(todo, 4, async ([branch, sha]) => {
     try {
       const [head, makefile, bazel, defconfig, ...probed] = await Promise.all([
-        gitilesJson<Parameters<typeof parseAndroid>[1]>(`${GKI_REPO}/+/${sha}?format=JSON`),
+        gitilesJson<Parameters<typeof parseAndroid>[1]>(
+          `${GKI_REPO}/+/${sha}?format=JSON`,
+        ),
         gitilesFile(sha, "Makefile"),
         gitilesFile(sha, "BUILD.bazel"),
         gitilesFile(sha, "arch/arm64/configs/gki_defconfig"),

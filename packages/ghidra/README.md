@@ -29,13 +29,16 @@ Ghidra for Bun: the pyghidra API surface, a Bun plugin (`?ghidra`, `ghidra:`), a
 
 ```ts
 import * as ghidra from "@aphrody/ghidra";
-await ghidra.start();                                    // pyghidra.start()
-await using h = await ghidra.openProgram("./a.exe", { analyze: true });  // open_program (with)
+await ghidra.start(); // pyghidra.start()
+await using h = await ghidra.openProgram("./a.exe", { analyze: true }); // open_program (with)
 const fm = await h.program.getFunctionManager();
-for (const f of await (await fm.getFunctions(true)).$list()) console.log(await f.getName());
+for (const f of await (await fm.getFunctions(true)).$list())
+  console.log(await f.getName());
 const addr = await h.flat.toAddr(0x401000);
 const c = await ghidra.decompile(h.program, await h.flat.getFunctionAt(addr));
-await ghidra.transaction(h.program, "edit", async () => { await h.flat.setEOLComment(addr, "x"); });
+await ghidra.transaction(h.program, "edit", async () => {
+  await h.flat.setEOLComment(addr, "x");
+});
 ```
 
 Main exports of `@aphrody/ghidra` (the index also re-exports `createFlat`, `sprintf`, `getContext`, ... from `flat.ts` and `context.ts`): `start started stop openProgram withProgram openProject openFilesystem consumeProgram programContext analyze ghidraScript transaction analysisProperties programInfo programLoader taskMonitor walkProject walkPrograms runScript getCurrentInterpreter debugCallback ApplicationInfo ExtensionDetails ProgramTypeError HeadlessPyGhidraLauncher DeferredPyGhidraLauncher GuiPyGhidraLauncher jvm Session`, plus helpers `summarize listFunctions decompile decompiler`.
@@ -51,7 +54,16 @@ Java objects are `JObject` proxies: `await obj.method(args)` calls the Java meth
 GhidraScript / FlatProgramAPI globals. The full list is in `src/flat.ts` (`FLAT_PROGRAM_API`, `GHIDRA_SCRIPT_EXTRA`, `SCRIPT_FIELDS`) and `src/script.generated.ts` (193 async functions, regenerate with `bun scripts/gen-script-exports.ts`).
 
 ```ts
-import { currentProgram, currentAddress, monitor, toAddr, getFunctionAt, getFunctions, println, askString } from "@aphrody/ghidra/script";
+import {
+  currentProgram,
+  currentAddress,
+  monitor,
+  toAddr,
+  getFunctionAt,
+  getFunctions,
+  println,
+  askString,
+} from "@aphrody/ghidra/script";
 const f = await getFunctionAt(currentAddress);
 await println(`${await currentProgram.getName()} ${await f?.getName()}`);
 ```
@@ -68,9 +80,9 @@ preload = ["@aphrody/ghidra/preload"]
 ```
 
 ```ts
-import analysis, { functions } from "./a.exe?ghidra";        // JVM backend (full Ghidra)
-import fast from "./a.exe?ghidra=native";                    // ay-re (`ay-ghidra-bun`) addon (GHIDRA_BUN_NATIVE=path to .node)
-import x from "ghidra:./a.exe";                              // namespace form
+import analysis, { functions } from "./a.exe?ghidra"; // JVM backend (full Ghidra)
+import fast from "./a.exe?ghidra=native"; // ay-re (`ay-ghidra-bun`) addon (GHIDRA_BUN_NATIVE=path to .node)
+import x from "ghidra:./a.exe"; // namespace form
 ```
 
 `ghidraPlugin(opts)` is a `BunPlugin` (`onStart` clears the cache, `onResolve` maps `?ghidra`/`ghidra:` to namespace `ghidra`, `onLoad` returns a JS module; with `deferAnalysis` and `Bun.build` it awaits `defer()` first). Bun's documented hooks are `onStart/onResolve/onLoad/onBeforeParse` (bun.com/docs/runtime/plugins); there is no `onEnd`.
@@ -81,7 +93,10 @@ Crate `ay-ghidra-bun` (library `aphrody_ghidra_bun`, cdylib, `bun-native-plugin`
 
 ```ts
 import { nativeGhidraPlugin } from "@aphrody/ghidra/plugin";
-await Bun.build({ entrypoints: ["app.ts"], plugins: [nativeGhidraPlugin("./aphrody_ghidra_bun.node")] });
+await Bun.build({
+  entrypoints: ["app.ts"],
+  plugins: [nativeGhidraPlugin("./aphrody_ghidra_bun.node")],
+});
 // app.ts: import report, { functions } from "./target.ghidra.js"  (stub text = path of the binary, or empty to use target)
 ```
 

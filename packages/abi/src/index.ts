@@ -9,9 +9,14 @@ const FRAME_VERSION = 1;
 export function resolveAbiLibraryPath(explicitPath?: string): string {
   if (explicitPath) return explicitPath;
   if (Bun.env.APHRODY_ABI_LIB) return Bun.env.APHRODY_ABI_LIB;
-  const libName = process.platform === "win32" ? `aphrody_abi.${suffix}` : `libaphrody_abi.${suffix}`;
+  const libName =
+    process.platform === "win32"
+      ? `aphrody_abi.${suffix}`
+      : `libaphrody_abi.${suffix}`;
   // 1. Prebuilt artifact cache (fetched from GitHub Releases — avoids local Cargo rebuilds).
-  const cacheDir = Bun.env.APHRODY_PREBUILT_DIR ?? resolve(homedir(), ".cache", "aphrody", "prebuilt");
+  const cacheDir =
+    Bun.env.APHRODY_PREBUILT_DIR ??
+    resolve(homedir(), ".cache", "aphrody", "prebuilt");
   const prebuilt = resolve(cacheDir, libName);
   if (existsSync(prebuilt)) return prebuilt;
   // 2. Local Cargo workspace build output.
@@ -58,7 +63,9 @@ export function openAphrodyAbi(explicitPath?: string): AphrodyAbi {
 
   const wyhash64 = (data: Uint8Array, seed = 0n): bigint => {
     const p = data.byteLength > 0 ? ptr(data) : null;
-    return BigInt(lib.symbols.aphrody_wyhash64(p, BigInt(data.byteLength), seed));
+    return BigInt(
+      lib.symbols.aphrody_wyhash64(p, BigInt(data.byteLength), seed),
+    );
   };
 
   return {
@@ -67,7 +74,12 @@ export function openAphrodyAbi(explicitPath?: string): AphrodyAbi {
     wyhash64,
     verifyFrame: (frame: Uint8Array) => {
       if (frame.byteLength === 0) return false;
-      return lib.symbols.aphrody_frame_verify(ptr(frame), BigInt(frame.byteLength)) === 0;
+      return (
+        lib.symbols.aphrody_frame_verify(
+          ptr(frame),
+          BigInt(frame.byteLength),
+        ) === 0
+      );
     },
     craftContrastX100: (fgRgb: number, bgRgb: number) =>
       lib.symbols.aphrody_craft_theme_contrast_x100(fgRgb >>> 0, bgRgb >>> 0),

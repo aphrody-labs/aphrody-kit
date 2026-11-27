@@ -1,6 +1,6 @@
 {
   "name": "aphrody-kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "workspaces": {
@@ -31,19 +31,26 @@
     "test:abi": "bun test ./packages/abi/test",
     "test:abi:aot": "bun test --aot ./packages/abi/test",
     "test:apm": "bun test ./packages/apm/test",
+    "test:apm:aot": "bun test --aot ./packages/apm/test",
+    "test:core": "bun test ./packages/core/test",
+    "test:core:aot": "bun test --aot ./packages/core/test",
     "test:ffi": "bun test ./packages/ffi/test/native.test.ts",
     "test:ghidra": "bun test ./packages/ghidra/test",
     "test:ghidra:aot": "bun test --aot ./packages/ghidra/test",
     "test:gnu": "bun test ./packages/gnu/test",
     "test:gnu:aot": "bun test --aot ./packages/gnu/test",
     "test:ingest": "bun test ./packages/ingest/test",
+    "test:ingest:aot": "bun test --aot ./packages/ingest/test",
     "test:linux-types": "bun test ./packages/linux-types/test",
-    "test:ts": "bun run test:abi && bun run test:abi:aot && bun run test:apm && bun run test:ffi && bun run test:ghidra && bun run test:ghidra:aot && bun run test:gnu && bun run test:gnu:aot && bun run test:ingest && bun run test:linux-types",
+    "test:linux-types:aot": "bun test --aot ./packages/linux-types/test",
+    "test:plugin": "bun test ./packages/plugin/test",
+    "test:plugin:aot": "bun test --aot ./packages/plugin/test",
+    "test:ts": "bun run test:abi && bun run test:abi:aot && bun run test:apm && bun run test:apm:aot && bun run test:core && bun run test:core:aot && bun run test:ffi && bun run test:ghidra && bun run test:ghidra:aot && bun run test:gnu && bun run test:gnu:aot && bun run test:ingest && bun run test:ingest:aot && bun run test:linux-types && bun run test:linux-types:aot && bun run test:plugin && bun run test:plugin:aot",
     "check:ts": "bun check --no-script -p ./tsconfig.json",
-    "lint:ts": "bun lint --quiet packages/abi packages/ffi packages/ghidra packages/gnu packages/linux-types scripts",
-    "fmt:ts": "bun fmt packages/abi packages/ffi packages/ghidra packages/gnu packages/linux-types scripts",
-    "pack:abi": "bun pm pack --cwd packages/abi",
-    "publish:npm": "bun publish --cwd packages/abi --access public",
-    "publish:gh": "bun publish --cwd packages/abi --registry https://npm.pkg.github.com/"
+    "lint:ts": "bun lint --quiet packages/abi packages/apm/src packages/apm/test packages/core packages/ffi packages/ghidra packages/gnu packages/ingest/src packages/ingest/test packages/linux-types packages/plugin/src packages/plugin/test scripts",
+    "fmt:ts": "bun fmt packages/abi packages/apm/src packages/apm/test packages/core packages/ffi packages/ghidra packages/gnu packages/ingest/src packages/ingest/test packages/linux-types packages/plugin/src packages/plugin/test scripts",
+    "bump": "bun scripts/bump.ts",
+    "export:consumers": "bun scripts/export-consumers.ts",
+    "sync:agents": "bun scripts/sync-agents.ts"
   }
 }

@@ -47,21 +47,44 @@ test("query, node, neighbors, path, affected, stats", async () => {
   const q = await callTool("query_graph", { question: "makePath helper" }, ctx);
   expect(q).toContain("Traversal: BFS depth=3");
   expect(q).toContain("NODE makePath()");
-  expect(await callTool("get_node", { label: "Circle" }, ctx)).toContain("ID: util_circle");
-  expect(await callTool("get_neighbors", { label: "makePath" }, ctx)).toContain("--> helper() [calls]");
-  expect(await callTool("shortest_path", { source: "run", target: "helper" }, ctx)).toContain("Shortest path (2 hops)");
-  expect(await callTool("affected", { target: "helper" }, ctx)).toContain("- makePath() [calls]");
-  expect(await callTool("graph_stats", {}, ctx)).toMatch(/^Nodes: \d+\nEdges: \d+/);
-  expect(await callTool("get_section", { label: "Details" }, ctx)).toContain("## Details");
-  expect(await callTool("get_node", { label: "nope_zzz" }, ctx)).toBe("No node matching 'nope_zzz' found.");
+  expect(await callTool("get_node", { label: "Circle" }, ctx)).toContain(
+    "ID: util_circle",
+  );
+  expect(await callTool("get_neighbors", { label: "makePath" }, ctx)).toContain(
+    "--> helper() [calls]",
+  );
+  expect(
+    await callTool("shortest_path", { source: "run", target: "helper" }, ctx),
+  ).toContain("Shortest path (2 hops)");
+  expect(await callTool("affected", { target: "helper" }, ctx)).toContain(
+    "- makePath() [calls]",
+  );
+  expect(await callTool("graph_stats", {}, ctx)).toMatch(
+    /^Nodes: \d+\nEdges: \d+/,
+  );
+  expect(await callTool("get_section", { label: "Details" }, ctx)).toContain(
+    "## Details",
+  );
+  expect(await callTool("get_node", { label: "nope_zzz" }, ctx)).toBe(
+    "No node matching 'nope_zzz' found.",
+  );
   expect(await callTool("nope", {}, ctx)).toBe("Unknown tool: nope");
 });
 
 test("stdio JSON-RPC: initialize, tools/list, tools/call", async () => {
   const handle = server({ graphPath });
-  const init = (await handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} })) as any;
+  const init = (await handle({
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: {},
+  })) as any;
   expect(init.result.serverInfo.name).toBe("graphify");
-  const list = (await handle({ jsonrpc: "2.0", id: 2, method: "tools/list" })) as any;
+  const list = (await handle({
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/list",
+  })) as any;
   expect(list.result.tools.length).toBe(tools.length);
   const call = (await handle({
     jsonrpc: "2.0",
@@ -69,6 +92,10 @@ test("stdio JSON-RPC: initialize, tools/list, tools/call", async () => {
     method: "tools/call",
     params: { name: "god_nodes", arguments: { top_n: 3 } },
   })) as any;
-  expect(call.result.content[0].text).toStartWith("God nodes (most connected):");
-  expect(await handle({ jsonrpc: "2.0", method: "notifications/initialized" })).toBeUndefined();
+  expect(call.result.content[0].text).toStartWith(
+    "God nodes (most connected):",
+  );
+  expect(
+    await handle({ jsonrpc: "2.0", method: "notifications/initialized" }),
+  ).toBeUndefined();
 });

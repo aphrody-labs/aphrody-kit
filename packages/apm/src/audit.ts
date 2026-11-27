@@ -7,18 +7,43 @@ import { existsSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import type { Scope } from "./install.ts";
 import { deployed, readLock, type Lock } from "./lockfile.ts";
-import { deps, manifestTargets, MODULES, readManifest, type Manifest, type McpDecl } from "./manifest.ts";
+import {
+  deps,
+  manifestTargets,
+  MODULES,
+  readManifest,
+  type Manifest,
+  type McpDecl,
+} from "./manifest.ts";
 import { configFile, isSelfDefined, serverKey } from "./mcp.ts";
-import { dependencyViolations, loadPolicy, manifestViolations, mcpViolations, type Policy } from "./policy.ts";
+import {
+  dependencyViolations,
+  loadPolicy,
+  manifestViolations,
+  mcpViolations,
+  type Policy,
+} from "./policy.ts";
 import { key } from "./ref.ts";
 import { get } from "./store.ts";
-import { resolveTargets, TARGETS, type Target, type TargetName } from "./targets.ts";
+import {
+  resolveTargets,
+  TARGETS,
+  type Target,
+  type TargetName,
+} from "./targets.ts";
 import { decide } from "./trust.ts";
 
 // ---- hidden Unicode ----
 
 export type Severity = "critical" | "warning";
-export type Finding = { line: number; col: number; codepoint: string; name: string; severity: Severity; file?: string };
+export type Finding = {
+  line: number;
+  col: number;
+  codepoint: string;
+  name: string;
+  severity: Severity;
+  file?: string;
+};
 
 const RANGES: [number, number, string, Severity][] = [
   [0x202a, 0x202e, "bidi embedding/override", "critical"],
@@ -41,7 +66,8 @@ const RANGES: [number, number, string, Severity][] = [
   [0xffa0, 0xffa0, "hangul filler", "warning"],
 ];
 
-const PICTO = /\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u{1F3FB}-\u{1F3FF}]/u;
+const PICTO =
+  /\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u{1F3FB}-\u{1F3FF}]/u;
 const classify = (cp: number) => RANGES.find(([a, b]) => cp >= a && cp <= b);
 
 /** Characters `scanText` flags, with emoji sequences (ZWJ between pictographs, VS16 after one) and a leading BOM allowed. */
@@ -53,11 +79,21 @@ function hidden(chars: string[], i: number): [string, Severity] | undefined {
   const next = chars[i + 1] ?? "";
   if (cp === 0xfeff && i === 0) return;
   if ((cp === 0xfe0f || cp === 0xfe0e) && PICTO.test(prev)) return;
-  if (cp === 0x200d && (PICTO.test(prev) || prev === "\u{fe0f}") && PICTO.test(next)) return;
+  if (
+    cp === 0x200d &&
+    (PICTO.test(prev) || prev === "\u{fe0f}") &&
+    PICTO.test(next)
+  )
+    return;
   // tag characters inside a flag sequence (🏴 + tags + U+E007F)
   if (cp >= 0xe0020 && cp <= 0xe007f) {
     let j = i;
-    while (j > 0 && chars[j - 1]!.codePointAt(0)! >= 0xe0020 && chars[j - 1]!.codePointAt(0)! <= 0xe007f) j--;
+    while (
+      j > 0 &&
+      chars[j - 1]!.codePointAt(0)! >= 0xe0020 &&
+      chars[j - 1]!.codePointAt(0)! <= 0xe007f
+    )
+      j--;
     if (chars[j - 1] === "\u{1F3F4}") return;
   }
   return [hit[2], hit[3]];
@@ -75,7 +111,11 @@ export function scanText(text: string): Finding[] {
       out.push({
         line,
         col,
-        codepoint: c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0"),
+        codepoint: c
+          .codePointAt(0)!
+          .toString(16)
+          .toUpperCase()
+          .padStart(4, "0"),
         name: h[0],
         severity: h[1],
       });
@@ -91,7 +131,8 @@ export function stripText(text: string): { text: string; removed: number } {
   return { text: keep.join(""), removed: chars.length - keep.length };
 }
 
-const TEXT = /\.(md|mdc|markdown|txt|json|jsonc|ya?ml|toml|js|mjs|cjs|ts|py|sh|ps1|xml|html|css)$/i;
+const TEXT =
+  /\.(md|mdc|markdown|txt|json|jsonc|ya?ml|toml|js|mjs|cjs|ts|py|sh|ps1|xml|html|css)$/i;
 async function textOf(path: string): Promise<string | undefined> {
   if (!TEXT.test(path)) {
     const head = await Bun.file(path).slice(0, 4096).bytes();
@@ -107,7 +148,11 @@ function expand(root: string, paths: Iterable<string>): string[] {
     const abs = join(root, p);
     if (!existsSync(abs)) continue;
     if (p.endsWith("/") || statSync(abs).isDirectory())
-      for (const f of new Glob("**/*").scanSync({ cwd: abs, dot: true, onlyFiles: true }))
+      for (const f of new Glob("**/*").scanSync({
+        cwd: abs,
+        dot: true,
+        onlyFiles: true,
+      }))
         out.push(`${p.replace(/\/?$/, "/")}${f.replaceAll("\\", "/")}`);
     else out.push(p);
   }
@@ -116,7 +161,13 @@ function expand(root: string, paths: Iterable<string>): string[] {
 
 // ---- checks ----
 
-export type Check = { id: string; passed: boolean; level: "error" | "warning"; message: string; details: string[] };
+export type Check = {
+  id: string;
+  passed: boolean;
+  level: "error" | "warning";
+  message: string;
+  details: string[];
+};
 export type Drift = { file: string; kind: "modified" | "missing" };
 export type AuditReport = {
   findings: Finding[];
@@ -139,17 +190,26 @@ export type AuditOptions = {
   noCache?: boolean;
 };
 
-const sha = (b: Uint8Array | string) => `sha256:${new Bun.CryptoHasher("sha256").update(b).digest("hex")}`;
+const sha = (b: Uint8Array | string) =>
+  `sha256:${new Bun.CryptoHasher("sha256").update(b).digest("hex")}`;
 
 /** Recorded hash vs disk, line endings and a BOM normalized away. */
 async function drifted(abs: string, want: string): Promise<boolean> {
   const bytes = await Bun.file(abs).bytes();
   if (sha(bytes) === want) return false;
-  const norm = new TextDecoder().decode(bytes).replace(/^﻿/, "").replaceAll("\r\n", "\n");
+  const norm = new TextDecoder()
+    .decode(bytes)
+    .replace(/^﻿/, "")
+    .replaceAll("\r\n", "\n");
   return sha(norm) !== want && sha(norm.replaceAll("\n", "\r\n")) !== want;
 }
 
-const check = (id: string, problems: string[], message: string, level: Check["level"] = "error"): Check => ({
+const check = (
+  id: string,
+  problems: string[],
+  message: string,
+  level: Check["level"] = "error",
+): Check => ({
   id,
   passed: !problems.length,
   level,
@@ -160,24 +220,42 @@ const check = (id: string, problems: string[], message: string, level: Check["le
 /** Which target owns a deployed path (by its harness directories). */
 function ownerTarget(path: string): TargetName | undefined {
   for (const [t, def] of Object.entries(TARGETS) as [TargetName, Target][]) {
-    const dirs = [def.skills, def.agents?.dir, def.commands?.dir, def.instructions?.dir].filter(Boolean) as string[];
+    const dirs = [
+      def.skills,
+      def.agents?.dir,
+      def.commands?.dir,
+      def.instructions?.dir,
+    ].filter(Boolean) as string[];
     if (dirs.some((d) => path.startsWith(`${d}/`))) return t;
   }
 }
 
-async function packageManifests(root: string, lock: Lock): Promise<Map<string, Manifest>> {
+async function packageManifests(
+  root: string,
+  lock: Lock,
+): Promise<Map<string, Manifest>> {
   const out = new Map<string, Manifest>();
   for (const d of lock.dependencies) {
-    const m = await readManifest(join(root, MODULES, d.install_path)).catch(() => undefined);
+    const m = await readManifest(join(root, MODULES, d.install_path)).catch(
+      () => undefined,
+    );
     if (m) out.set(d.key, m);
   }
   return out;
 }
 
-async function baseline(o: AuditOptions, m: Manifest, lock: Lock | undefined, report: AuditReport): Promise<Check[]> {
+async function baseline(
+  o: AuditOptions,
+  m: Manifest,
+  lock: Lock | undefined,
+  report: AuditReport,
+): Promise<Check[]> {
   const { root, deployRoot } = o.scope;
   const declared = deps(m, root);
-  const mcp: McpDecl[] = [...(m.dependencies?.mcp ?? []), ...(m.devDependencies?.mcp ?? [])];
+  const mcp: McpDecl[] = [
+    ...(m.dependencies?.mcp ?? []),
+    ...(m.devDependencies?.mcp ?? []),
+  ];
   const checks: Check[] = [
     check(
       "lockfile-exists",
@@ -188,7 +266,9 @@ async function baseline(o: AuditOptions, m: Manifest, lock: Lock | undefined, re
   if (!lock) return checks;
   const entryOf = (d: (typeof declared)[number]) =>
     d.kind === "marketplace"
-      ? lock.dependencies.find((x) => x.marketplace === `${d.name}@${d.marketplace}`)
+      ? lock.dependencies.find(
+          (x) => x.marketplace === `${d.name}@${d.marketplace}`,
+        )
       : lock.dependencies.find((x) => x.key === key(d));
   const refs: string[] = [];
   const subsets: string[] = [];
@@ -202,23 +282,44 @@ async function baseline(o: AuditOptions, m: Manifest, lock: Lock | undefined, re
       const want = d.ref ?? "HEAD";
       const ok =
         (e.resolved_ref ?? "HEAD") === want ||
-        (!!e.resolved_commit && /^[0-9a-f]{7,40}$/i.test(want) && e.resolved_commit.startsWith(want.toLowerCase()));
-      if (!ok) refs.push(`${e.key}: apm.yml ref ${want}, locked ${e.resolved_ref ?? "HEAD"}`);
+        (!!e.resolved_commit &&
+          /^[0-9a-f]{7,40}$/i.test(want) &&
+          e.resolved_commit.startsWith(want.toLowerCase()));
+      if (!ok)
+        refs.push(
+          `${e.key}: apm.yml ref ${want}, locked ${e.resolved_ref ?? "HEAD"}`,
+        );
     }
     const a = JSON.stringify([...(d.skills ?? [])].sort());
     const b = JSON.stringify([...(e.skills ?? [])].sort());
     if (a !== b) subsets.push(`${e.key}: apm.yml skills ${a}, locked ${b}`);
   }
-  checks.push(check("ref-consistency", refs, "dependency refs differ from apm.lock.yaml (agentkit apm install)"));
-  // the recorded paths, and every file recorded inside a deployed skill directory
-  const missing = [...new Set([...deployed(lock), ...Object.keys(lock.file_hashes ?? {})])].filter(
-    (p) => !existsSync(join(deployRoot, p)),
+  checks.push(
+    check(
+      "ref-consistency",
+      refs,
+      "dependency refs differ from apm.lock.yaml (agentkit apm install)",
+    ),
   );
-  checks.push(check("deployed-files-present", missing, "deployed files are missing (agentkit apm install)"));
+  // the recorded paths, and every file recorded inside a deployed skill directory
+  const missing = [
+    ...new Set([...deployed(lock), ...Object.keys(lock.file_hashes ?? {})]),
+  ].filter((p) => !existsSync(join(deployRoot, p)));
+  checks.push(
+    check(
+      "deployed-files-present",
+      missing,
+      "deployed files are missing (agentkit apm install)",
+    ),
+  );
   const keys = new Set(declared.map((d) => entryOf(d)?.key).filter(Boolean));
   const inLock = new Set(lock.dependencies.map((d) => d.key));
   const orphans = lock.dependencies
-    .filter((d) => (d.depth === 1 ? !keys.has(d.key) : !!d.resolved_by && !inLock.has(d.resolved_by)))
+    .filter((d) =>
+      d.depth === 1
+        ? !keys.has(d.key)
+        : !!d.resolved_by && !inLock.has(d.resolved_by),
+    )
     .map((d) => d.key);
   checks.push(
     check(
@@ -237,9 +338,19 @@ async function baseline(o: AuditOptions, m: Manifest, lock: Lock | undefined, re
     return t && !targets.includes(t);
   });
   checks.push(
-    check("lockfile-targets-current", stale, `files of targets apm.yml no longer selects (${targets.join(", ")})`),
+    check(
+      "lockfile-targets-current",
+      stale,
+      `files of targets apm.yml no longer selects (${targets.join(", ")})`,
+    ),
   );
-  checks.push(check("skill-subset-consistency", subsets, "skill selections differ from apm.lock.yaml"));
+  checks.push(
+    check(
+      "skill-subset-consistency",
+      subsets,
+      "skill selections differ from apm.lock.yaml",
+    ),
+  );
 
   // MCP: every locked server is in a target config; every declared one is locked; dependency self-defined ones approved
   const cfg: string[] = [];
@@ -248,17 +359,27 @@ async function baseline(o: AuditOptions, m: Manifest, lock: Lock | undefined, re
     const cf = configFile(t, deployRoot, o.scope.user);
     if (!cf || configs.has(cf.file) || !existsSync(cf.file)) continue;
     const text = await Bun.file(cf.file).text();
-    const doc = (cf.format === "codex" ? Bun.TOML.parse(text) : Bun.JSONC.parse(text)) as Record<string, any>;
+    const doc = (
+      cf.format === "codex" ? Bun.TOML.parse(text) : Bun.JSONC.parse(text)
+    ) as Record<string, any>;
     configs.set(
       cf.file,
-      (doc?.[{ mcpServers: "mcpServers", servers: "servers", opencode: "mcp", codex: "mcp_servers" }[cf.format]] ??
-        {}) as Record<string, unknown>,
+      (doc?.[
+        {
+          mcpServers: "mcpServers",
+          servers: "servers",
+          opencode: "mcp",
+          codex: "mcp_servers",
+        }[cf.format]
+      ] ?? {}) as Record<string, unknown>,
     );
   }
   for (const n of lock.mcp_servers ?? [])
-    if (![...configs.values()].some((c) => n in c)) cfg.push(`${n}: locked but in no MCP config`);
+    if (![...configs.values()].some((c) => n in c))
+      cfg.push(`${n}: locked but in no MCP config`);
   for (const d of mcp)
-    if (!(lock.mcp_servers ?? []).includes(serverKey(d))) cfg.push(`${serverKey(d)}: declared but not installed`);
+    if (!(lock.mcp_servers ?? []).includes(serverKey(d)))
+      cfg.push(`${serverKey(d)}: declared but not installed`);
   const manifests = await packageManifests(root, lock);
   for (const [k, pm] of manifests)
     for (const d of pm.dependencies?.mcp ?? [])
@@ -271,12 +392,20 @@ async function baseline(o: AuditOptions, m: Manifest, lock: Lock | undefined, re
         cfg.push(
           `${serverKey(d)}: admitted in apm.lock.yaml but not approved in apm.yml; run 'agentkit apm approve ${k}' and 'agentkit apm install'`,
         );
-  checks.push(check("config-consistency", cfg, "MCP configuration differs from apm.yml / apm.lock.yaml"));
+  checks.push(
+    check(
+      "config-consistency",
+      cfg,
+      "MCP configuration differs from apm.yml / apm.lock.yaml",
+    ),
+  );
   const integrity = [
     ...report.findings
       .filter((f) => f.severity === "critical")
       .map((f) => `${f.file}:${f.line}:${f.col} ${f.name} U+${f.codepoint}`),
-    ...report.drift.filter((d) => d.kind === "modified").map((d) => `${d.file}: modified since install`),
+    ...report.drift
+      .filter((d) => d.kind === "modified")
+      .map((d) => `${d.file}: modified since install`),
   ];
   checks.push(
     check(
@@ -286,15 +415,30 @@ async function baseline(o: AuditOptions, m: Manifest, lock: Lock | undefined, re
     ),
   );
   const hooks = lock.dependencies
-    .filter((d) => d.hooks && !decide(d.key, d.name, m, undefined, { user: false }).allowed)
+    .filter(
+      (d) =>
+        d.hooks &&
+        !decide(d.key, d.name, m, undefined, { user: false }).allowed,
+    )
     .map((d) => `${d.key}: hooks deployed but not approved in apm.yml`);
-  checks.push(check("hook-approval", hooks, "deployed hooks lack an approval (agentkit apm approve)"));
+  checks.push(
+    check(
+      "hook-approval",
+      hooks,
+      "deployed hooks lack an approval (agentkit apm approve)",
+    ),
+  );
   return checks;
 }
 
 export async function audit(o: AuditOptions): Promise<AuditReport> {
   const { root, deployRoot } = o.scope;
-  const report: AuditReport = { findings: [], drift: [], checks: [], stripped: [] };
+  const report: AuditReport = {
+    findings: [],
+    drift: [],
+    checks: [],
+    stripped: [],
+  };
   const scan = async (abs: string, label: string, strip: boolean) => {
     const text = await textOf(abs);
     if (text === undefined) return;
@@ -316,19 +460,37 @@ export async function audit(o: AuditOptions): Promise<AuditReport> {
   const m = await readManifest(root).catch(() => undefined);
   const lock = await readLock(root);
   if (o.ci && !m) {
-    report.checks.push(check("manifest-missing", ["apm.yml"], "no apm.yml in the current directory"));
+    report.checks.push(
+      check(
+        "manifest-missing",
+        ["apm.yml"],
+        "no apm.yml in the current directory",
+      ),
+    );
     return report;
   }
-  const pick = (k: string, name?: string) => !o.pkg || o.pkg === k || o.pkg === name || k.endsWith(`/${o.pkg}`);
+  const pick = (k: string, name?: string) =>
+    !o.pkg || o.pkg === k || o.pkg === name || k.endsWith(`/${o.pkg}`);
   const deps_ = (lock?.dependencies ?? []).filter((d) => pick(d.key, d.name));
   if (o.pkg && !deps_.length) throw new Error(`${o.pkg}: not installed`);
-  const files = expand(deployRoot, o.pkg ? deps_.flatMap((d) => d.deployed_files) : deployed(lock));
+  const files = expand(
+    deployRoot,
+    o.pkg ? deps_.flatMap((d) => d.deployed_files) : deployed(lock),
+  );
   for (const f of files) await scan(join(deployRoot, f), f, !!o.strip);
   for (const d of deps_) {
     const dir = join(root, MODULES, d.install_path);
     if (!existsSync(dir)) continue;
-    for (const f of new Glob("**/*").scanSync({ cwd: dir, dot: true, onlyFiles: true }))
-      await scan(join(dir, f), `${MODULES}/${d.install_path}/${f.replaceAll("\\", "/")}`, false);
+    for (const f of new Glob("**/*").scanSync({
+      cwd: dir,
+      dot: true,
+      onlyFiles: true,
+    }))
+      await scan(
+        join(dir, f),
+        `${MODULES}/${d.install_path}/${f.replaceAll("\\", "/")}`,
+        false,
+      );
   }
   if (!o.noDrift && lock?.file_hashes)
     for (const [f, want] of Object.entries(lock.file_hashes)) {
@@ -336,7 +498,8 @@ export async function audit(o: AuditOptions): Promise<AuditReport> {
       const abs = join(deployRoot, f);
       if (!existsSync(abs)) report.drift.push({ file: f, kind: "missing" });
       else if (report.stripped.some((s) => s.file === f) && !o.dryRun) continue;
-      else if (await drifted(abs, want)) report.drift.push({ file: f, kind: "modified" });
+      else if (await drifted(abs, want))
+        report.drift.push({ file: f, kind: "modified" });
     }
   if (o.ci && m) report.checks.push(...(await baseline(o, m, lock, report)));
   if (o.policy && m) {
@@ -344,15 +507,32 @@ export async function audit(o: AuditOptions): Promise<AuditReport> {
     try {
       p = await loadPolicy({ root, source: o.policy, noCache: o.noCache });
     } catch (e) {
-      report.checks.push(check("policy-load", [(e as Error).message], `policy '${o.policy}' could not be loaded`));
+      report.checks.push(
+        check(
+          "policy-load",
+          [(e as Error).message],
+          `policy '${o.policy}' could not be loaded`,
+        ),
+      );
     }
     if (p) {
-      report.policy = { source: p.source, enforcement: p.enforcement ?? "warn" };
-      const { targets } = resolveTargets({ manifest: manifestTargets(m), root: deployRoot, fallback: get("target") });
+      report.policy = {
+        source: p.source,
+        enforcement: p.enforcement ?? "warn",
+      };
+      const { targets } = resolveTargets({
+        manifest: manifestTargets(m),
+        root: deployRoot,
+        fallback: get("target"),
+      });
       const decls: McpDecl[] = [...(m.dependencies?.mcp ?? [])];
       if (lock)
         for (const pm of (await packageManifests(root, lock)).values())
-          decls.push(...(pm.dependencies?.mcp ?? []).filter((d) => (lock.mcp_servers ?? []).includes(serverKey(d))));
+          decls.push(
+            ...(pm.dependencies?.mcp ?? []).filter((d) =>
+              (lock.mcp_servers ?? []).includes(serverKey(d)),
+            ),
+          );
       const vs = [
         ...dependencyViolations(
           p,
@@ -369,7 +549,11 @@ export async function audit(o: AuditOptions): Promise<AuditReport> {
         ...manifestViolations(p, m, targets),
       ];
       const by = new Map<string, string[]>();
-      for (const v of vs) by.set(`${v.rule}|${v.level}`, [...(by.get(`${v.rule}|${v.level}`) ?? []), v.message]);
+      for (const v of vs)
+        by.set(`${v.rule}|${v.level}`, [
+          ...(by.get(`${v.rule}|${v.level}`) ?? []),
+          v.message,
+        ]);
       for (const [k, msgs] of by) {
         const [rule, level] = k.split("|") as [string, "warn" | "block"];
         report.checks.push({
@@ -387,9 +571,16 @@ export async function audit(o: AuditOptions): Promise<AuditReport> {
 }
 
 /** Exit code: 1 for a failed error-level check, or (without --strip) critical findings; 0 otherwise. */
-export function exitCode(r: AuditReport, o: { ci?: boolean; strip?: boolean; dryRun?: boolean }): number {
+export function exitCode(
+  r: AuditReport,
+  o: { ci?: boolean; strip?: boolean; dryRun?: boolean },
+): number {
   if (r.checks.some((c) => !c.passed && c.level === "error")) return 1;
-  if (r.findings.some((f) => f.severity === "critical") && !(o.strip && !o.dryRun)) return 1;
+  if (
+    r.findings.some((f) => f.severity === "critical") &&
+    !(o.strip && !o.dryRun)
+  )
+    return 1;
   if (o.ci && r.drift.length) return 1;
   return 0;
 }
@@ -399,9 +590,13 @@ export function exitCode(r: AuditReport, o: { ci?: boolean; strip?: boolean; dry
 const slug = (s: string) => s.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
 
 export function sarif(r: AuditReport, version: string): object {
-  const rules = new Map<string, { id: string; shortDescription: { text: string } }>();
+  const rules = new Map<
+    string,
+    { id: string; shortDescription: { text: string } }
+  >();
   const results: object[] = [];
-  const rule = (id: string, text: string) => rules.set(id, { id, shortDescription: { text } });
+  const rule = (id: string, text: string) =>
+    rules.set(id, { id, shortDescription: { text } });
   for (const f of r.findings) {
     const id = `apm/unicode/${slug(f.name)}`;
     rule(id, `Hidden Unicode: ${f.name}`);
@@ -410,7 +605,12 @@ export function sarif(r: AuditReport, version: string): object {
       level: f.severity === "critical" ? "error" : "warning",
       message: { text: `${f.name} (U+${f.codepoint})` },
       locations: [
-        { physicalLocation: { artifactLocation: { uri: f.file }, region: { startLine: f.line, startColumn: f.col } } },
+        {
+          physicalLocation: {
+            artifactLocation: { uri: f.file },
+            region: { startLine: f.line, startColumn: f.col },
+          },
+        },
       ],
     });
   }
@@ -432,7 +632,9 @@ export function sarif(r: AuditReport, version: string): object {
         ruleId: id,
         level: c.level,
         message: { text: d },
-        locations: [{ physicalLocation: { artifactLocation: { uri: "apm.lock.yaml" } } }],
+        locations: [
+          { physicalLocation: { artifactLocation: { uri: "apm.lock.yaml" } } },
+        ],
       });
   }
   return {
@@ -470,11 +672,14 @@ export function text(r: AuditReport, verbose = false): string {
       lines.push(
         `${f.severity === "critical" ? "[x]" : "[!]"} ${f.file}:${f.line}:${f.col} ${f.name} (U+${f.codepoint})`,
       );
-  for (const s of r.stripped) lines.push(`[*] ${s.file}: stripped ${s.removed} character(s)`);
+  for (const s of r.stripped)
+    lines.push(`[*] ${s.file}: stripped ${s.removed} character(s)`);
   for (const d of r.drift) lines.push(`[!] ${d.file}: ${d.kind} since install`);
   for (const c of r.checks) {
     if (c.passed && !verbose) continue;
-    lines.push(`${c.passed ? "[+]" : c.level === "error" ? "[x]" : "[!]"} ${c.id}${c.passed ? "" : `: ${c.message}`}`);
+    lines.push(
+      `${c.passed ? "[+]" : c.level === "error" ? "[x]" : "[!]"} ${c.id}${c.passed ? "" : `: ${c.message}`}`,
+    );
     for (const d of c.details) lines.push(`    ${d}`);
   }
   const crit = r.findings.filter((f) => f.severity === "critical").length;
@@ -501,11 +706,19 @@ export function markdown(r: AuditReport): string {
     out.push(
       "| File | Line | Severity | Character |",
       "|---|---|---|---|",
-      ...r.findings.map((f) => `| ${f.file} | ${f.line}:${f.col} | ${f.severity} | ${f.name} (U+${f.codepoint}) |`),
+      ...r.findings.map(
+        (f) =>
+          `| ${f.file} | ${f.line}:${f.col} | ${f.severity} | ${f.name} (U+${f.codepoint}) |`,
+      ),
       "",
     );
   if (r.drift.length)
-    out.push("| Drifted file | Kind |", "|---|---|", ...r.drift.map((d) => `| ${d.file} | ${d.kind} |`), "");
+    out.push(
+      "| Drifted file | Kind |",
+      "|---|---|",
+      ...r.drift.map((d) => `| ${d.file} | ${d.kind} |`),
+      "",
+    );
   if (out.length === 2) out.push("No findings.");
   return out.join("\n");
 }

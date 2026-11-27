@@ -25,7 +25,8 @@ const genOutDir = join(packageDir, "generated");
 const tsOutDir = join(packageDir, "src/unix");
 const rustOutPath = join(repoRoot, "crates/os/linux/src/unix_abi.rs");
 
-export type PrimType = "i8" | "u8" | "i16" | "u16" | "i32" | "u32" | "i64" | "u64";
+export type PrimType =
+  "i8" | "u8" | "i16" | "u16" | "i32" | "u32" | "i64" | "u64";
 
 export interface FieldSpec {
   readonly name: string;
@@ -63,7 +64,8 @@ interface StructProbeDecl {
   readonly fields: readonly {
     readonly name: string;
     readonly cName?: string;
-    readonly type: PrimType | { readonly array: PrimType; readonly len: number };
+    readonly type:
+      PrimType | { readonly array: PrimType; readonly len: number };
   }[];
 }
 
@@ -241,52 +243,332 @@ const STRUCT_DECLS: readonly StructProbeDecl[] = [
 
 const CONST_DECLS: readonly ConstProbeDecl[] = [
   // Unix Domain Sockets & Address Families (POSIX.1-2024 + Linux)
-  { name: "AF_UNIX", domain: "unix", header: "<sys/socket.h>", fallback: 1, doc: "POSIX Unix domain socket address family" },
-  { name: "AF_INET", domain: "posix", header: "<sys/socket.h>", fallback: 2, doc: "IPv4 Internet protocols" },
-  { name: "AF_INET6", domain: "posix", header: "<sys/socket.h>", fallback: 10, doc: "IPv6 Internet protocols" },
-  { name: "AF_NETLINK", domain: "linux-uapi", header: "<sys/socket.h>", fallback: 16, doc: "Linux kernel-userland Netlink socket family" },
-  { name: "AF_VSOCK", domain: "linux-uapi", header: "<sys/socket.h>", fallback: 40, doc: "Linux hypervisor-guest AF_VSOCK family (OpenVMM/Kiri)" },
-  { name: "SOCK_STREAM", domain: "posix", header: "<sys/socket.h>", fallback: 1, doc: "Sequenced reliable byte stream socket" },
-  { name: "SOCK_DGRAM", domain: "posix", header: "<sys/socket.h>", fallback: 2, doc: "Connectionless datagram socket (sd_notify)" },
-  { name: "SOCK_SEQPACKET", domain: "posix", header: "<sys/socket.h>", fallback: 5, doc: "Sequenced reliable record-boundary socket" },
-  { name: "SOCK_NONBLOCK", domain: "gnu", header: "<sys/socket.h>", fallback: 2048, doc: "O_NONBLOCK atomic socket creation flag" },
-  { name: "SOCK_CLOEXEC", domain: "posix", header: "<sys/socket.h>", fallback: 524288, doc: "FD_CLOEXEC atomic socket creation flag (POSIX.1-2024)" },
-  { name: "SOL_SOCKET", domain: "posix", header: "<sys/socket.h>", fallback: 1, doc: "Socket-level setsockopt/getsockopt layer" },
-  { name: "SO_REUSEADDR", domain: "posix", header: "<sys/socket.h>", fallback: 2, doc: "Allow local address reuse" },
-  { name: "SO_KEEPALIVE", domain: "posix", header: "<sys/socket.h>", fallback: 9, doc: "Enable TCP keepalive probes" },
-  { name: "SO_REUSEPORT", domain: "linux-uapi", header: "<sys/socket.h>", fallback: 15, doc: "Multi-listener socket load distribution" },
-  { name: "SO_PASSCRED", domain: "gnu", header: "<sys/socket.h>", fallback: 16, doc: "Receive SCM_CREDENTIALS ancillary messages" },
-  { name: "SO_PEERCRED", domain: "gnu", header: "<sys/socket.h>", fallback: 17, doc: "Query Unix socket peer pid/uid/gid (struct ucred)" },
-  { name: "SCM_RIGHTS", domain: "unix", header: "<sys/socket.h>", fallback: 1, doc: "Pass open file descriptors over AF_UNIX" },
-  { name: "SCM_CREDENTIALS", domain: "gnu", header: "<sys/socket.h>", fallback: 2, doc: "Pass process credentials over AF_UNIX" },
-  { name: "SUN_PATH_MAX", cExpr: "sizeof(((struct sockaddr_un *)0)->sun_path)", domain: "unix", header: "<sys/un.h>", fallback: 108, doc: "Maximum byte length of sockaddr_un.sun_path on Linux" },
+  {
+    name: "AF_UNIX",
+    domain: "unix",
+    header: "<sys/socket.h>",
+    fallback: 1,
+    doc: "POSIX Unix domain socket address family",
+  },
+  {
+    name: "AF_INET",
+    domain: "posix",
+    header: "<sys/socket.h>",
+    fallback: 2,
+    doc: "IPv4 Internet protocols",
+  },
+  {
+    name: "AF_INET6",
+    domain: "posix",
+    header: "<sys/socket.h>",
+    fallback: 10,
+    doc: "IPv6 Internet protocols",
+  },
+  {
+    name: "AF_NETLINK",
+    domain: "linux-uapi",
+    header: "<sys/socket.h>",
+    fallback: 16,
+    doc: "Linux kernel-userland Netlink socket family",
+  },
+  {
+    name: "AF_VSOCK",
+    domain: "linux-uapi",
+    header: "<sys/socket.h>",
+    fallback: 40,
+    doc: "Linux hypervisor-guest AF_VSOCK family (OpenVMM/Kiri)",
+  },
+  {
+    name: "SOCK_STREAM",
+    domain: "posix",
+    header: "<sys/socket.h>",
+    fallback: 1,
+    doc: "Sequenced reliable byte stream socket",
+  },
+  {
+    name: "SOCK_DGRAM",
+    domain: "posix",
+    header: "<sys/socket.h>",
+    fallback: 2,
+    doc: "Connectionless datagram socket (sd_notify)",
+  },
+  {
+    name: "SOCK_SEQPACKET",
+    domain: "posix",
+    header: "<sys/socket.h>",
+    fallback: 5,
+    doc: "Sequenced reliable record-boundary socket",
+  },
+  {
+    name: "SOCK_NONBLOCK",
+    domain: "gnu",
+    header: "<sys/socket.h>",
+    fallback: 2048,
+    doc: "O_NONBLOCK atomic socket creation flag",
+  },
+  {
+    name: "SOCK_CLOEXEC",
+    domain: "posix",
+    header: "<sys/socket.h>",
+    fallback: 524288,
+    doc: "FD_CLOEXEC atomic socket creation flag (POSIX.1-2024)",
+  },
+  {
+    name: "SOL_SOCKET",
+    domain: "posix",
+    header: "<sys/socket.h>",
+    fallback: 1,
+    doc: "Socket-level setsockopt/getsockopt layer",
+  },
+  {
+    name: "SO_REUSEADDR",
+    domain: "posix",
+    header: "<sys/socket.h>",
+    fallback: 2,
+    doc: "Allow local address reuse",
+  },
+  {
+    name: "SO_KEEPALIVE",
+    domain: "posix",
+    header: "<sys/socket.h>",
+    fallback: 9,
+    doc: "Enable TCP keepalive probes",
+  },
+  {
+    name: "SO_REUSEPORT",
+    domain: "linux-uapi",
+    header: "<sys/socket.h>",
+    fallback: 15,
+    doc: "Multi-listener socket load distribution",
+  },
+  {
+    name: "SO_PASSCRED",
+    domain: "gnu",
+    header: "<sys/socket.h>",
+    fallback: 16,
+    doc: "Receive SCM_CREDENTIALS ancillary messages",
+  },
+  {
+    name: "SO_PEERCRED",
+    domain: "gnu",
+    header: "<sys/socket.h>",
+    fallback: 17,
+    doc: "Query Unix socket peer pid/uid/gid (struct ucred)",
+  },
+  {
+    name: "SCM_RIGHTS",
+    domain: "unix",
+    header: "<sys/socket.h>",
+    fallback: 1,
+    doc: "Pass open file descriptors over AF_UNIX",
+  },
+  {
+    name: "SCM_CREDENTIALS",
+    domain: "gnu",
+    header: "<sys/socket.h>",
+    fallback: 2,
+    doc: "Pass process credentials over AF_UNIX",
+  },
+  {
+    name: "SUN_PATH_MAX",
+    cExpr: "sizeof(((struct sockaddr_un *)0)->sun_path)",
+    domain: "unix",
+    header: "<sys/un.h>",
+    fallback: 108,
+    doc: "Maximum byte length of sockaddr_un.sun_path on Linux",
+  },
   // Linux Namespaces, clone3, openat2, prctl
-  { name: "CLONE_NEWNS", domain: "linux-uapi", header: "<linux/sched.h>", fallback: 0x00020000, doc: "New mount namespace" },
-  { name: "CLONE_NEWCGROUP", domain: "linux-uapi", header: "<linux/sched.h>", fallback: 0x02000000, doc: "New cgroup namespace" },
-  { name: "CLONE_NEWUTS", domain: "linux-uapi", header: "<linux/sched.h>", fallback: 0x04000000, doc: "New UTS hostname namespace" },
-  { name: "CLONE_NEWIPC", domain: "linux-uapi", header: "<linux/sched.h>", fallback: 0x08000000, doc: "New IPC namespace" },
-  { name: "CLONE_NEWUSER", domain: "linux-uapi", header: "<linux/sched.h>", fallback: 0x10000000, doc: "New unprivileged user namespace" },
-  { name: "CLONE_NEWPID", domain: "linux-uapi", header: "<linux/sched.h>", fallback: 0x20000000, doc: "New PID namespace" },
-  { name: "CLONE_NEWNET", domain: "linux-uapi", header: "<linux/sched.h>", fallback: 0x40000000, doc: "New network namespace" },
-  { name: "RESOLVE_BENEATH", domain: "linux-uapi", header: "<linux/openat2.h>", fallback: 0x08, doc: "openat2: forbid escaping dirfd" },
-  { name: "RESOLVE_IN_ROOT", domain: "linux-uapi", header: "<linux/openat2.h>", fallback: 0x10, doc: "openat2: treat dirfd as chroot root" },
-  { name: "PR_SET_TIMERSLACK", domain: "linux-uapi", header: "<linux/prctl.h>", fallback: 29, doc: "Set per-thread timer slack in nanoseconds (CachyOS 50us tuning)" },
+  {
+    name: "CLONE_NEWNS",
+    domain: "linux-uapi",
+    header: "<linux/sched.h>",
+    fallback: 0x00020000,
+    doc: "New mount namespace",
+  },
+  {
+    name: "CLONE_NEWCGROUP",
+    domain: "linux-uapi",
+    header: "<linux/sched.h>",
+    fallback: 0x02000000,
+    doc: "New cgroup namespace",
+  },
+  {
+    name: "CLONE_NEWUTS",
+    domain: "linux-uapi",
+    header: "<linux/sched.h>",
+    fallback: 0x04000000,
+    doc: "New UTS hostname namespace",
+  },
+  {
+    name: "CLONE_NEWIPC",
+    domain: "linux-uapi",
+    header: "<linux/sched.h>",
+    fallback: 0x08000000,
+    doc: "New IPC namespace",
+  },
+  {
+    name: "CLONE_NEWUSER",
+    domain: "linux-uapi",
+    header: "<linux/sched.h>",
+    fallback: 0x10000000,
+    doc: "New unprivileged user namespace",
+  },
+  {
+    name: "CLONE_NEWPID",
+    domain: "linux-uapi",
+    header: "<linux/sched.h>",
+    fallback: 0x20000000,
+    doc: "New PID namespace",
+  },
+  {
+    name: "CLONE_NEWNET",
+    domain: "linux-uapi",
+    header: "<linux/sched.h>",
+    fallback: 0x40000000,
+    doc: "New network namespace",
+  },
+  {
+    name: "RESOLVE_BENEATH",
+    domain: "linux-uapi",
+    header: "<linux/openat2.h>",
+    fallback: 0x08,
+    doc: "openat2: forbid escaping dirfd",
+  },
+  {
+    name: "RESOLVE_IN_ROOT",
+    domain: "linux-uapi",
+    header: "<linux/openat2.h>",
+    fallback: 0x10,
+    doc: "openat2: treat dirfd as chroot root",
+  },
+  {
+    name: "PR_SET_TIMERSLACK",
+    domain: "linux-uapi",
+    header: "<linux/prctl.h>",
+    fallback: 29,
+    doc: "Set per-thread timer slack in nanoseconds (CachyOS 50us tuning)",
+  },
   // POSIX sysexits(3) & GNU shell exit conventions
-  { name: "EX_OK", cExpr: "0", domain: "sysexits", header: "<sysexits.h>", fallback: 0, doc: "Successful termination" },
-  { name: "EX_USAGE", cExpr: "64", domain: "sysexits", header: "<sysexits.h>", fallback: 64, doc: "Command line usage error" },
-  { name: "EX_DATAERR", cExpr: "65", domain: "sysexits", header: "<sysexits.h>", fallback: 65, doc: "Data format error" },
-  { name: "EX_NOINPUT", cExpr: "66", domain: "sysexits", header: "<sysexits.h>", fallback: 66, doc: "Cannot open input" },
-  { name: "EX_UNAVAILABLE", cExpr: "69", domain: "sysexits", header: "<sysexits.h>", fallback: 69, doc: "Service unavailable" },
-  { name: "EX_SOFTWARE", cExpr: "70", domain: "sysexits", header: "<sysexits.h>", fallback: 70, doc: "Internal software error" },
-  { name: "EX_OSERR", cExpr: "71", domain: "sysexits", header: "<sysexits.h>", fallback: 71, doc: "Operating system error" },
-  { name: "EX_IOERR", cExpr: "74", domain: "sysexits", header: "<sysexits.h>", fallback: 74, doc: "Input/output error" },
-  { name: "EX_TEMPFAIL", cExpr: "75", domain: "sysexits", header: "<sysexits.h>", fallback: 75, doc: "Temporary failure; retry later" },
-  { name: "EX_PROTOCOL", cExpr: "76", domain: "sysexits", header: "<sysexits.h>", fallback: 76, doc: "Remote protocol error" },
-  { name: "EX_NOPERM", cExpr: "77", domain: "sysexits", header: "<sysexits.h>", fallback: 77, doc: "Permission denied" },
-  { name: "EX_CONFIG", cExpr: "78", domain: "sysexits", header: "<sysexits.h>", fallback: 78, doc: "Configuration error" },
-  { name: "POSIX_EXIT_NOT_EXECUTABLE", cExpr: "126", domain: "posix", header: "POSIX.1-2024", fallback: 126, doc: "Command found but not executable" },
-  { name: "POSIX_EXIT_NOT_FOUND", cExpr: "127", domain: "posix", header: "POSIX.1-2024", fallback: 127, doc: "Command not found" },
-  { name: "POSIX_EXIT_SIGNAL_BASE", cExpr: "128", domain: "posix", header: "POSIX.1-2024", fallback: 128, doc: "Process terminated by signal N -> exit 128 + N" },
+  {
+    name: "EX_OK",
+    cExpr: "0",
+    domain: "sysexits",
+    header: "<sysexits.h>",
+    fallback: 0,
+    doc: "Successful termination",
+  },
+  {
+    name: "EX_USAGE",
+    cExpr: "64",
+    domain: "sysexits",
+    header: "<sysexits.h>",
+    fallback: 64,
+    doc: "Command line usage error",
+  },
+  {
+    name: "EX_DATAERR",
+    cExpr: "65",
+    domain: "sysexits",
+    header: "<sysexits.h>",
+    fallback: 65,
+    doc: "Data format error",
+  },
+  {
+    name: "EX_NOINPUT",
+    cExpr: "66",
+    domain: "sysexits",
+    header: "<sysexits.h>",
+    fallback: 66,
+    doc: "Cannot open input",
+  },
+  {
+    name: "EX_UNAVAILABLE",
+    cExpr: "69",
+    domain: "sysexits",
+    header: "<sysexits.h>",
+    fallback: 69,
+    doc: "Service unavailable",
+  },
+  {
+    name: "EX_SOFTWARE",
+    cExpr: "70",
+    domain: "sysexits",
+    header: "<sysexits.h>",
+    fallback: 70,
+    doc: "Internal software error",
+  },
+  {
+    name: "EX_OSERR",
+    cExpr: "71",
+    domain: "sysexits",
+    header: "<sysexits.h>",
+    fallback: 71,
+    doc: "Operating system error",
+  },
+  {
+    name: "EX_IOERR",
+    cExpr: "74",
+    domain: "sysexits",
+    header: "<sysexits.h>",
+    fallback: 74,
+    doc: "Input/output error",
+  },
+  {
+    name: "EX_TEMPFAIL",
+    cExpr: "75",
+    domain: "sysexits",
+    header: "<sysexits.h>",
+    fallback: 75,
+    doc: "Temporary failure; retry later",
+  },
+  {
+    name: "EX_PROTOCOL",
+    cExpr: "76",
+    domain: "sysexits",
+    header: "<sysexits.h>",
+    fallback: 76,
+    doc: "Remote protocol error",
+  },
+  {
+    name: "EX_NOPERM",
+    cExpr: "77",
+    domain: "sysexits",
+    header: "<sysexits.h>",
+    fallback: 77,
+    doc: "Permission denied",
+  },
+  {
+    name: "EX_CONFIG",
+    cExpr: "78",
+    domain: "sysexits",
+    header: "<sysexits.h>",
+    fallback: 78,
+    doc: "Configuration error",
+  },
+  {
+    name: "POSIX_EXIT_NOT_EXECUTABLE",
+    cExpr: "126",
+    domain: "posix",
+    header: "POSIX.1-2024",
+    fallback: 126,
+    doc: "Command found but not executable",
+  },
+  {
+    name: "POSIX_EXIT_NOT_FOUND",
+    cExpr: "127",
+    domain: "posix",
+    header: "POSIX.1-2024",
+    fallback: 127,
+    doc: "Command not found",
+  },
+  {
+    name: "POSIX_EXIT_SIGNAL_BASE",
+    cExpr: "128",
+    domain: "posix",
+    header: "POSIX.1-2024",
+    fallback: 128,
+    doc: "Process terminated by signal N -> exit 128 + N",
+  },
 ];
 
 const REAL_SPECS = {
@@ -312,23 +594,79 @@ const REAL_SPECS = {
     dataHome: { env: "XDG_DATA_HOME", defaultRel: ".local/share/fw" },
     stateHome: { env: "XDG_STATE_HOME", defaultRel: ".local/state/fw" },
     cacheHome: { env: "XDG_CACHE_HOME", defaultRel: ".cache/fw" },
-    runtimeDir: { env: "XDG_RUNTIME_DIR", fallbackPattern: "/run/user/$UID", modeOctal: "0700" },
+    runtimeDir: {
+      env: "XDG_RUNTIME_DIR",
+      fallbackPattern: "/run/user/$UID",
+      modeOctal: "0700",
+    },
     kiriRootlessSocket: "$XDG_RUNTIME_DIR/kiri/kiri.sock",
     fwUserSocket: "$XDG_RUNTIME_DIR/fw/fw.sock",
   },
   freedesktop: {
-    dbusSession: { env: "DBUS_SESSION_BUS_ADDRESS", defaultAddress: "unix:path=$XDG_RUNTIME_DIR/bus", wellKnown: "org.freedesktop.DBus" },
-    dbusSystem: { address: "unix:path=/run/dbus/system_bus_socket", portal: "org.freedesktop.portal.Desktop", systemd: "org.freedesktop.systemd1" },
-    wayland: { env: "WAYLAND_DISPLAY", defaultSocket: "$XDG_RUNTIME_DIR/wayland-0", globals: ["wl_display", "wl_registry", "wl_compositor", "xdg_wm_base"] },
-    systemd: { notifyEnv: "NOTIFY_SOCKET", socketType: "SOCK_DGRAM", activationEnvs: ["LISTEN_FDS", "LISTEN_PID", "LISTEN_FDNAMES"] },
-    osRelease: { spec: "os-release(5)", paths: ["/etc/os-release", "/usr/lib/os-release"] },
+    dbusSession: {
+      env: "DBUS_SESSION_BUS_ADDRESS",
+      defaultAddress: "unix:path=$XDG_RUNTIME_DIR/bus",
+      wellKnown: "org.freedesktop.DBus",
+    },
+    dbusSystem: {
+      address: "unix:path=/run/dbus/system_bus_socket",
+      portal: "org.freedesktop.portal.Desktop",
+      systemd: "org.freedesktop.systemd1",
+    },
+    wayland: {
+      env: "WAYLAND_DISPLAY",
+      defaultSocket: "$XDG_RUNTIME_DIR/wayland-0",
+      globals: ["wl_display", "wl_registry", "wl_compositor", "xdg_wm_base"],
+    },
+    systemd: {
+      notifyEnv: "NOTIFY_SOCKET",
+      socketType: "SOCK_DGRAM",
+      activationEnvs: ["LISTEN_FDS", "LISTEN_PID", "LISTEN_FDNAMES"],
+    },
+    osRelease: {
+      spec: "os-release(5)",
+      paths: ["/etc/os-release", "/usr/lib/os-release"],
+    },
   },
-  posix: { standard: "IEEE Std 1003.1-2024 (POSIX.1-2024 / Issue 8)", shell: "aphrody sh", appletsCrate: "src/uutils", forbidUnsafe: true },
-  gnu: { standards: "GNU Coding Standards + glibc Linux extensions", extensions: ["SO_PEERCRED", "SCM_CREDENTIALS", "SOCK_NONBLOCK", "awk", "sed", "grep", "jq", "column"] },
-  oci: { runtimeSpec: "1.2.0", imageSpec: "1.1.0", distributionSpec: "1.1.0", engineApi: "1.47", primaryEngine: "aphrody-labs/kiri@aphrody", wsl2Purged: true },
+  posix: {
+    standard: "IEEE Std 1003.1-2024 (POSIX.1-2024 / Issue 8)",
+    shell: "aphrody sh",
+    appletsCrate: "src/uutils",
+    forbidUnsafe: true,
+  },
+  gnu: {
+    standards: "GNU Coding Standards + glibc Linux extensions",
+    extensions: [
+      "SO_PEERCRED",
+      "SCM_CREDENTIALS",
+      "SOCK_NONBLOCK",
+      "awk",
+      "sed",
+      "grep",
+      "jq",
+      "column",
+    ],
+  },
+  oci: {
+    runtimeSpec: "1.2.0",
+    imageSpec: "1.1.0",
+    distributionSpec: "1.1.0",
+    engineApi: "1.47",
+    primaryEngine: "aphrody-labs/kiri@aphrody",
+    wsl2Purged: true,
+  },
 } as const;
 
-const PRIM_BYTES: Record<PrimType, number> = { i8: 1, u8: 1, i16: 2, u16: 2, i32: 4, u32: 4, i64: 8, u64: 8 };
+const PRIM_BYTES: Record<PrimType, number> = {
+  i8: 1,
+  u8: 1,
+  i16: 2,
+  u16: 2,
+  i32: 4,
+  u32: 4,
+  i64: 8,
+  u64: 8,
+};
 
 function fieldSize(t: FieldSpec["type"]): number {
   return typeof t === "string" ? PRIM_BYTES[t] : PRIM_BYTES[t.array] * t.len;
@@ -347,7 +685,13 @@ function computeStaticStruct(decl: StructProbeDecl): StructSpec {
     const size = fieldSize(f.type);
     maxAlign = Math.max(maxAlign, align);
     offset = Math.ceil(offset / align) * align;
-    fields.push({ name: f.name, cName: f.cName ?? f.name, type: f.type, offset, size });
+    fields.push({
+      name: f.name,
+      cName: f.cName ?? f.name,
+      type: f.type,
+      offset,
+      size,
+    });
     offset += size;
   }
   const size = Math.ceil(offset / maxAlign) * maxAlign;
@@ -372,7 +716,9 @@ interface ProbeResult {
   constants: ConstSpec[];
 }
 
-async function runCmd(cmd: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
+async function runCmd(
+  cmd: string[],
+): Promise<{ code: number; stdout: string; stderr: string }> {
   const proc = Bun.spawn(cmd, { stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([
     new Response(proc.stdout).text(),
@@ -468,7 +814,14 @@ int main(void) {
       throw new Error(`clang probe execution failed:\n${exec.stderr}`);
     }
     const parsed = JSON.parse(exec.stdout) as {
-      structs: Record<string, { size: number; align: number; fields: Record<string, { offset: number; size: number }> }>;
+      structs: Record<
+        string,
+        {
+          size: number;
+          align: number;
+          fields: Record<string, { offset: number; size: number }>;
+        }
+      >;
       constants: Record<string, number>;
     };
 
@@ -505,7 +858,9 @@ int main(void) {
       doc: c.doc,
     }));
 
-    const kernelRelease = (await readFile("/proc/sys/kernel/osrelease", "utf8").catch(() => "linux")).trim();
+    const kernelRelease = (
+      await readFile("/proc/sys/kernel/osrelease", "utf8").catch(() => "linux")
+    ).trim();
     const tripleRes = await runCmd(["clang", "-dumpmachine"]);
     return {
       liveVerified: true,
@@ -521,7 +876,16 @@ int main(void) {
 }
 
 function cPrim(t: PrimType): string {
-  return { i8: "int8_t", u8: "uint8_t", i16: "int16_t", u16: "uint16_t", i32: "int32_t", u32: "uint32_t", i64: "int64_t", u64: "uint64_t" }[t];
+  return {
+    i8: "int8_t",
+    u8: "uint8_t",
+    i16: "int16_t",
+    u16: "uint16_t",
+    i32: "int32_t",
+    u32: "uint32_t",
+    i64: "int64_t",
+    u64: "uint64_t",
+  }[t];
 }
 
 function rsPrim(t: PrimType): string {
@@ -529,11 +893,21 @@ function rsPrim(t: PrimType): string {
 }
 
 function llvmPrim(t: PrimType): string {
-  return { i8: "i8", u8: "i8", i16: "i16", u16: "i16", i32: "i32", u32: "i32", i64: "i64", u64: "i64" }[t];
+  return {
+    i8: "i8",
+    u8: "i8",
+    i16: "i16",
+    u16: "i16",
+    i32: "i32",
+    u32: "i32",
+    i64: "i64",
+    u64: "i64",
+  }[t];
 }
 
 function tsType(t: FieldSpec["type"]): string {
-  if (typeof t === "string") return t === "i64" || t === "u64" ? "bigint" : "number";
+  if (typeof t === "string")
+    return t === "i64" || t === "u64" ? "bigint" : "number";
   if (t.array === "u8") return "Uint8Array";
   if (t.array === "i8") return "Int8Array";
   return t.array === "i64" || t.array === "u64" ? "bigint[]" : "number[]";
@@ -802,14 +1176,20 @@ function emitWasmWat(probe: ProbeResult): string {
   return out;
 }
 
-function emitOpenApi(probe: ProbeResult, uapiCounts: Record<string, number>): object {
+function emitOpenApi(
+  probe: ProbeResult,
+  uapiCounts: Record<string, number>,
+): object {
   const schemas: Record<string, unknown> = {};
   for (const s of probe.structs) {
     const props: Record<string, unknown> = {};
     for (const f of s.fields) {
       props[f.name] =
         typeof f.type === "string"
-          ? { type: "integer", description: `${f.type} at byte offset ${f.offset} (${f.size}B)` }
+          ? {
+              type: "integer",
+              description: `${f.type} at byte offset ${f.offset} (${f.size}B)`,
+            }
           : {
               type: "array",
               items: { type: "integer" },
@@ -832,14 +1212,22 @@ function emitOpenApi(probe: ProbeResult, uapiCounts: Record<string, number>): ob
   return {
     openapi: "3.1.0",
     info: {
-      title: "Aphrody Pure-Rust OS — Unix / POSIX / Linux UAPI / GNU / freedesktop Control Plane",
+      title:
+        "Aphrody Pure-Rust OS — Unix / POSIX / Linux UAPI / GNU / freedesktop Control Plane",
       version: "2026.11.0",
-      summary: "Type-safe AF_UNIX & HTTP/1.1 control plane backed by compiler-verified ABI IR",
+      summary:
+        "Type-safe AF_UNIX & HTTP/1.1 control plane backed by compiler-verified ABI IR",
       license: { name: "MIT OR Apache-2.0" },
     },
     servers: [
-      { url: "http://localhost", description: `AF_UNIX ${REAL_SPECS.fhs.fwControlSocket} / ${REAL_SPECS.xdg.fwUserSocket}` },
-      { url: "http://10.200.77.5:2375", description: "WireGuard mesh Linux node n2 (zero WSL2)" },
+      {
+        url: "http://localhost",
+        description: `AF_UNIX ${REAL_SPECS.fhs.fwControlSocket} / ${REAL_SPECS.xdg.fwUserSocket}`,
+      },
+      {
+        url: "http://10.200.77.5:2375",
+        description: "WireGuard mesh Linux node n2 (zero WSL2)",
+      },
     ],
     "x-aphrody-abi": {
       liveVerified: probe.liveVerified,
@@ -850,13 +1238,57 @@ function emitOpenApi(probe: ProbeResult, uapiCounts: Record<string, number>): ob
       specs: REAL_SPECS,
     },
     paths: {
-      "/v1/ostd/version": { get: { operationId: "getOstdVersion", summary: "Read /proc/ostd/version & /etc/os-release", responses: { "200": { description: "OK" } } } },
-      "/v1/linux/sysctl": { get: { operationId: "getLinuxSysctl", summary: "Read CachyOS Linux /proc/sys parameters", responses: { "200": { description: "OK" } } } },
-      "/v1/linux/abi": { get: { operationId: "getUnixAbiIr", summary: "Fetch compiler-verified Unix/POSIX/Linux/GNU + Wasm32 ABI IR", responses: { "200": { description: "OK" } } } },
-      "/v1/vmm/openvmm": { get: { operationId: "getOpenVmmStatus", summary: "Inspect OpenVMM/OpenHCL KVM/WHP & virtiofs policy", responses: { "200": { description: "OK" } } } },
-      "/v1/oci/kiri": { get: { operationId: "getKiriStatus", summary: "Inspect Kiri-Core OCI 1.2 + Swarm engine (zero WSL2)", responses: { "200": { description: "OK" } } } },
-      "/v1/posix/exec": { post: { operationId: "execPosixShell", summary: "Execute pure-Rust aphrody sh script / 67 uutils applets", responses: { "200": { description: "OK" } } } },
-      "/v1/freedesktop/xdg": { get: { operationId: "getFreedesktopPaths", summary: "Read FHS 3.0, XDG 0.8, D-Bus, Wayland & systemd socket paths", responses: { "200": { description: "OK" } } } },
+      "/v1/ostd/version": {
+        get: {
+          operationId: "getOstdVersion",
+          summary: "Read /proc/ostd/version & /etc/os-release",
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/v1/linux/sysctl": {
+        get: {
+          operationId: "getLinuxSysctl",
+          summary: "Read CachyOS Linux /proc/sys parameters",
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/v1/linux/abi": {
+        get: {
+          operationId: "getUnixAbiIr",
+          summary:
+            "Fetch compiler-verified Unix/POSIX/Linux/GNU + Wasm32 ABI IR",
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/v1/vmm/openvmm": {
+        get: {
+          operationId: "getOpenVmmStatus",
+          summary: "Inspect OpenVMM/OpenHCL KVM/WHP & virtiofs policy",
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/v1/oci/kiri": {
+        get: {
+          operationId: "getKiriStatus",
+          summary: "Inspect Kiri-Core OCI 1.2 + Swarm engine (zero WSL2)",
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/v1/posix/exec": {
+        post: {
+          operationId: "execPosixShell",
+          summary: "Execute pure-Rust aphrody sh script / 67 uutils applets",
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/v1/freedesktop/xdg": {
+        get: {
+          operationId: "getFreedesktopPaths",
+          summary:
+            "Read FHS 3.0, XDG 0.8, D-Bus, Wayland & systemd socket paths",
+          responses: { "200": { description: "OK" } },
+        },
+      },
     },
     components: { schemas },
   };
@@ -933,7 +1365,17 @@ async function main(): Promise<void> {
   const verifications: Record<string, string> = {};
   if (values.verify && process.platform === "linux") {
     // 1. Verify C23 header with clang -std=c23 -Wall -Wextra -Werror
-    const cCheck = await runCmd(["clang", "-std=c23", "-Wall", "-Wextra", "-Werror", "-x", "c-header", "-fsyntax-only", cHeaderPath]);
+    const cCheck = await runCmd([
+      "clang",
+      "-std=c23",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-x",
+      "c-header",
+      "-fsyntax-only",
+      cHeaderPath,
+    ]);
     if (cCheck.code !== 0) {
       throw new Error(`C23 header verification failed:\n${cCheck.stderr}`);
     }
@@ -962,13 +1404,25 @@ async function main(): Promise<void> {
         wasmProbeObj,
       ]);
       if (wasmRes.code !== 0) {
-        throw new Error(`wasm32 C23 ABI verification failed:\n${wasmRes.stderr}`);
+        throw new Error(
+          `wasm32 C23 ABI verification failed:\n${wasmRes.stderr}`,
+        );
       }
-      const magic = new Uint8Array(await Bun.file(wasmProbeObj).arrayBuffer()).slice(0, 4);
-      if (magic[0] !== 0x00 || magic[1] !== 0x61 || magic[2] !== 0x73 || magic[3] !== 0x6d) {
-        throw new Error("wasm32 output missing 00 61 73 6d WebAssembly magic bytes");
+      const magic = new Uint8Array(
+        await Bun.file(wasmProbeObj).arrayBuffer(),
+      ).slice(0, 4);
+      if (
+        magic[0] !== 0x00 ||
+        magic[1] !== 0x61 ||
+        magic[2] !== 0x73 ||
+        magic[3] !== 0x6d
+      ) {
+        throw new Error(
+          "wasm32 output missing 00 61 73 6d WebAssembly magic bytes",
+        );
       }
-      verifications.wasm32Abi = "clang --target=wasm32-unknown-unknown -std=c23 PASS (0061736d)";
+      verifications.wasm32Abi =
+        "clang --target=wasm32-unknown-unknown -std=c23 PASS (0061736d)";
     } finally {
       await rm(wasmProbeC, { force: true });
       await rm(wasmProbeObj, { force: true });
@@ -981,7 +1435,12 @@ async function main(): Promise<void> {
       if (asRes.code !== 0) {
         throw new Error(`llvm-as verification failed:\n${asRes.stderr}`);
       }
-      const optRes = await runCmd(["opt", "-passes=verify", "-disable-output", bcPath]);
+      const optRes = await runCmd([
+        "opt",
+        "-passes=verify",
+        "-disable-output",
+        bcPath,
+      ]);
       if (optRes.code !== 0) {
         throw new Error(`opt -passes=verify failed:\n${optRes.stderr}`);
       }

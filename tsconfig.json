@@ -3,14 +3,26 @@
   "include": [
     "packages/abi/src/**/*.ts",
     "packages/abi/test/**/*.ts",
+    "packages/apm/src/**/*.ts",
+    "packages/apm/src/**/*.d.ts",
+    "packages/apm/test/**/*.ts",
+    "packages/core/src/**/*.ts",
+    "packages/core/test/**/*.ts",
     "packages/ffi/src/**/*.ts",
     "packages/ffi/test/**/*.ts",
     "packages/ghidra/src/**/*.ts",
     "packages/ghidra/test/**/*.ts",
     "packages/gnu/src/**/*.ts",
     "packages/gnu/test/**/*.ts",
+    "packages/ingest/src/**/*.ts",
+    "packages/ingest/test/**/*.ts",
     "packages/linux-types/src/**/*.ts",
     "packages/linux-types/test/**/*.ts",
+    "packages/plugin/src/**/*.ts",
+    "packages/plugin/test/**/*.ts",
     "scripts/**/*.ts"
+  ],
+  "exclude": [
+    "packages/ingest/test/graph/fixtures"
   ]
 }

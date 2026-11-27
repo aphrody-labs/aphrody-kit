@@ -3,12 +3,19 @@ import type { Communities } from "./cluster.ts";
 import { nodeCommunityMap } from "./cluster.ts";
 import type { Graph } from "./graph.ts";
 
-const esc = (s: string) => s.replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+const esc = (s: string) =>
+  s.replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
 
-export function toHtml(G: Graph, communities: Communities, labels: Map<number, string>, limit = 5000): string {
+export function toHtml(
+  G: Graph,
+  communities: Communities,
+  labels: Map<number, string>,
+  limit = 5000,
+): string {
   const nc = nodeCommunityMap(communities);
   let ids = [...G.nodes.keys()];
-  if (ids.length > limit) ids = ids.sort((a, b) => G.degree(b) - G.degree(a)).slice(0, limit);
+  if (ids.length > limit)
+    ids = ids.sort((a, b) => G.degree(b) - G.degree(a)).slice(0, limit);
   const keep = new Set(ids);
   const index = new Map(ids.map((id, i) => [id, i]));
   const nodes = ids.map((id) => {
@@ -25,8 +32,14 @@ export function toHtml(G: Graph, communities: Communities, labels: Map<number, s
   const links: [number, number, string][] = [];
   for (const [u, v, d] of G.edges())
     if (keep.has(u) && keep.has(v))
-      links.push([index.get(String(d._src ?? u))!, index.get(String(d._tgt ?? v))!, String(d.relation ?? "")]);
-  const data = esc(JSON.stringify({ nodes, links, labels: Object.fromEntries(labels) }));
+      links.push([
+        index.get(String(d._src ?? u))!,
+        index.get(String(d._tgt ?? v))!,
+        String(d.relation ?? ""),
+      ]);
+  const data = esc(
+    JSON.stringify({ nodes, links, labels: Object.fromEntries(labels) }),
+  );
   return `<!doctype html>
 <html><head><meta charset="utf-8"><title>graphify</title>
 <style>

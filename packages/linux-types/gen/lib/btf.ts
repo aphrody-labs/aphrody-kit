@@ -7,7 +7,17 @@ import { type Tu } from "./tu.ts";
 
 export async function readModel(tu: Tu): Promise<Model> {
   const object = join(tu.workDir, "all.o");
-  await runOk(["clang", ...tu.cflags, "-g", "-gdwarf-5", "-fno-eliminate-unused-debug-types", "-c", tu.sourcePath, "-o", object]);
+  await runOk([
+    "clang",
+    ...tu.cflags,
+    "-g",
+    "-gdwarf-5",
+    "-fno-eliminate-unused-debug-types",
+    "-c",
+    tu.sourcePath,
+    "-o",
+    object,
+  ]);
   await runOk(["pahole", "-J", object]);
   const dump = await runOk(["bpftool", "-j", "btf", "dump", "file", object]);
   return buildModel(parseBtfJson(dump.stdout));

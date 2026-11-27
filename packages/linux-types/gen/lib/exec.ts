@@ -6,7 +6,10 @@ export interface RunResult {
   stderr: string;
 }
 
-export async function run(cmd: string[], options: { cwd?: string; stdin?: string } = {}): Promise<RunResult> {
+export async function run(
+  cmd: string[],
+  options: { cwd?: string; stdin?: string } = {},
+): Promise<RunResult> {
   const proc = Bun.spawn(cmd, {
     cwd: options.cwd,
     stdin: options.stdin === undefined ? "ignore" : new Blob([options.stdin]),
@@ -21,16 +24,25 @@ export async function run(cmd: string[], options: { cwd?: string; stdin?: string
   return { code, stdout, stderr };
 }
 
-export async function runOk(cmd: string[], options: { cwd?: string; stdin?: string } = {}): Promise<RunResult> {
+export async function runOk(
+  cmd: string[],
+  options: { cwd?: string; stdin?: string } = {},
+): Promise<RunResult> {
   const result = await run(cmd, options);
   if (result.code !== 0) {
-    throw new Error(`${cmd.join(" ")} exited ${result.code}\n${result.stderr.slice(0, 4000)}`);
+    throw new Error(
+      `${cmd.join(" ")} exited ${result.code}\n${result.stderr.slice(0, 4000)}`,
+    );
   }
   return result;
 }
 
 // Runs `worker` over `items` with at most `limit` in flight; results keep the input order.
-export async function parallelMap<T, R>(items: T[], worker: (item: T) => Promise<R>, limit = availableParallelism()): Promise<R[]> {
+export async function parallelMap<T, R>(
+  items: T[],
+  worker: (item: T) => Promise<R>,
+  limit = availableParallelism(),
+): Promise<R[]> {
   const results = new Array<R>(items.length);
   let next = 0;
   async function lane(): Promise<void> {
@@ -40,7 +52,9 @@ export async function parallelMap<T, R>(items: T[], worker: (item: T) => Promise
       results[index] = await worker(items[index] as T);
     }
   }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane));
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, lane),
+  );
   return results;
 }
 

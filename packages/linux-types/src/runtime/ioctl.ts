@@ -20,7 +20,15 @@ export interface Ioctl<A = unknown> {
   readonly arg: Layout<A> | null;
 }
 
-export function ioctlDef<A = never>(request: number, dir: number, type: number, nr: number, size: number, argType = "", arg: (() => Layout<A>) | null = null): Ioctl<A> {
+export function ioctlDef<A = never>(
+  request: number,
+  dir: number,
+  type: number,
+  nr: number,
+  size: number,
+  argType = "",
+  arg: (() => Layout<A>) | null = null,
+): Ioctl<A> {
   return {
     request,
     dir,

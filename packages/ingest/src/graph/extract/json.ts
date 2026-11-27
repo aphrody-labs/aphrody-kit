@@ -24,7 +24,8 @@ class Parser {
         this.line++;
         this.i++;
       } else if (c === " " || c === "\t" || c === "\r" || c === "﻿") this.i++;
-      else if (c === "/" && s[this.i + 1] === "/") while (this.i < s.length && s[this.i] !== "\n") this.i++;
+      else if (c === "/" && s[this.i + 1] === "/")
+        while (this.i < s.length && s[this.i] !== "\n") this.i++;
       else if (c === "/" && s[this.i + 1] === "*") {
         const end = s.indexOf("*/", this.i + 2);
         const stop = end < 0 ? s.length : end + 2;
@@ -46,7 +47,9 @@ class Parser {
             : e === "t"
               ? "\t"
               : e === "u"
-                ? String.fromCharCode(parseInt(this.s.slice(this.i, (this.i += 4)), 16))
+                ? String.fromCharCode(
+                    parseInt(this.s.slice(this.i, (this.i += 4)), 16),
+                  )
                 : e;
       } else {
         if (c === "\n") this.line++;
@@ -74,9 +77,13 @@ class Parser {
           continue;
         }
         const ln = this.line;
-        const key = this.s[this.i] === '"' || this.s[this.i] === "'" ? this.str() : this.bare();
+        const key =
+          this.s[this.i] === '"' || this.s[this.i] === "'"
+            ? this.str()
+            : this.bare();
         this.ws();
-        if (this.s[this.i] !== ":") throw new Error(`expected : at ${this.line}`);
+        if (this.s[this.i] !== ":")
+          throw new Error(`expected : at ${this.line}`);
         this.i++;
         pairs.push({ key, line: ln, value: this.value(depth + 1) });
         if (this.i >= this.s.length) throw new Error("eof");
@@ -107,8 +114,10 @@ class Parser {
   }
   bare(): string {
     const start = this.i;
-    while (this.i < this.s.length && !/[\s,:}\]]/.test(this.s[this.i]!)) this.i++;
-    if (this.i === start) throw new Error(`unexpected ${this.s[this.i]} at line ${this.line}`);
+    while (this.i < this.s.length && !/[\s,:}\]]/.test(this.s[this.i]!))
+      this.i++;
+    if (this.i === start)
+      throw new Error(`unexpected ${this.s[this.i]} at line ${this.line}`);
     return this.s.slice(start, this.i);
   }
 }
@@ -161,13 +170,21 @@ function isConfig(rel: string, root: JVal & { t: "object" }): boolean {
   const name = basename(rel).toLowerCase();
   if (CONFIG_NAMES.has(name)) return true;
   if (
-    [".eslintrc.json", ".prettierrc.json", ".babelrc.json", "tsconfig.json", "jsconfig.json"].some((s) =>
-      name.endsWith(s),
-    )
+    [
+      ".eslintrc.json",
+      ".prettierrc.json",
+      ".babelrc.json",
+      "tsconfig.json",
+      "jsconfig.json",
+    ].some((s) => name.endsWith(s))
   )
     return true;
   const keys = new Set(root.pairs.map((p) => p.key));
-  if (keys.has("$schema") && (keys.has("$defs") || keys.has("definitions") || keys.has("$id"))) return false;
+  if (
+    keys.has("$schema") &&
+    (keys.has("$defs") || keys.has("definitions") || keys.has("$id"))
+  )
+    return false;
   return [...keys].some((k) => CONFIG_KEYS.has(k));
 }
 
@@ -180,14 +197,20 @@ const isFile = (p: string) => {
 };
 
 function localExtends(abs: string, ref: string): string | null {
-  if (!(ref.startsWith("./") || ref.startsWith("../") || ref.startsWith("/"))) return null;
+  if (!(ref.startsWith("./") || ref.startsWith("../") || ref.startsWith("/")))
+    return null;
   const cand = normalize(join(dirname(abs), ref));
   if (isFile(cand)) return cand;
   if (!ref.endsWith(".json") && isFile(`${cand}.json`)) return `${cand}.json`;
   return null;
 }
 
-export function extractJson(ctx: { rel: string; abs: string; root: string; source: string }): Extraction {
+export function extractJson(ctx: {
+  rel: string;
+  abs: string;
+  root: string;
+  source: string;
+}): Extraction {
   if (ctx.source.length > 1_048_576)
     return {
       nodes: [],
@@ -200,7 +223,8 @@ export function extractJson(ctx: { rel: string; abs: string; root: string; sourc
   } catch (e) {
     return { nodes: [], edges: [], error: String(e) };
   }
-  if (doc.t !== "object") return { nodes: [], edges: [], skipped: "data json (non-object root)" };
+  if (doc.t !== "object")
+    return { nodes: [], edges: [], skipped: "data json (non-object root)" };
   if (!isConfig(ctx.rel, doc))
     return {
       nodes: [],
@@ -212,7 +236,12 @@ export function extractJson(ctx: { rel: string; abs: string; root: string; sourc
   const nodes: GNode[] = [];
   const edges: GEdge[] = [];
   const seen = new Set<string>();
-  const addNode = (id: string, label: string, ln: number, fileType = "code") => {
+  const addNode = (
+    id: string,
+    label: string,
+    ln: number,
+    fileType = "code",
+  ) => {
     if (!id || seen.has(id)) return;
     seen.add(id);
     nodes.push({
@@ -223,7 +252,13 @@ export function extractJson(ctx: { rel: string; abs: string; root: string; sourc
       source_location: `L${ln}`,
     });
   };
-  const addEdge = (s: string, t: string, relation: string, ln: number, context?: string) => {
+  const addEdge = (
+    s: string,
+    t: string,
+    relation: string,
+    ln: number,
+    context?: string,
+  ) => {
     if (!s || !t || s === t) return;
     edges.push({
       source: s,
@@ -239,7 +274,12 @@ export function extractJson(ctx: { rel: string; abs: string; root: string; sourc
   const localId = (abs: string) => makeId(fileStem(relPosix(ctx.root, abs)));
   addNode(fileNid, basename(ctx.rel), 1);
   let count = 0;
-  const walk = (obj: JVal & { t: "object" }, parentNid: string, parentKey: string | null, depth: number) => {
+  const walk = (
+    obj: JVal & { t: "object" },
+    parentNid: string,
+    parentKey: string | null,
+    depth: number,
+  ) => {
     if (depth > 6) return;
     for (const { key, line, value } of obj.pairs) {
       if (count >= 500) return;
@@ -282,7 +322,9 @@ export function extractJson(ctx: { rel: string; abs: string; root: string; sourc
           addEdge(keyNid, dep, "declares", line);
           let version = v.split(/\s+/).filter(Boolean).join(" ");
           if (version.length > 40) version = `${version.slice(0, 37)}...`;
-          const n = nodes.find((x) => x.id === keyNid && x.source_location === `L${line}`);
+          const n = nodes.find(
+            (x) => x.id === keyNid && x.source_location === `L${line}`,
+          );
           if (n) n.label = `${key}@${version}`;
         }
       }

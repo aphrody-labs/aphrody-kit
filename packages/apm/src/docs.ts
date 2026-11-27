@@ -9,13 +9,22 @@ const cell = (s: string) => s.replaceAll("|", "\\|").replaceAll("\n", " ");
 
 /** Every runnable command path under `c`, depth first, in table order. */
 export function walk(c: Cmd, path = "agentkit apm"): [string, Cmd][] {
-  const own: [string, Cmd][] = c.run && path !== "agentkit apm" ? [[path, c]] : [];
-  return [...own, ...Object.entries(c.sub ?? {}).flatMap(([n, s]) => walk(s, `${path} ${n}`))];
+  const own: [string, Cmd][] =
+    c.run && path !== "agentkit apm" ? [[path, c]] : [];
+  return [
+    ...own,
+    ...Object.entries(c.sub ?? {}).flatMap(([n, s]) => walk(s, `${path} ${n}`)),
+  ];
 }
 
 function section([path, c]: [string, Cmd]): string {
-  const lines = [`### \`${path}${c.args ? ` ${c.args}` : ""}\``, "", `${c.summary}.`.replace(/\.\.$/, ".")];
-  if (c.aliases?.length) lines.push("", `Aliases: ${c.aliases.map((a) => `\`${a}\``).join(", ")}.`);
+  const lines = [
+    `### \`${path}${c.args ? ` ${c.args}` : ""}\``,
+    "",
+    `${c.summary}.`.replace(/\.\.$/, "."),
+  ];
+  if (c.aliases?.length)
+    lines.push("", `Aliases: ${c.aliases.map((a) => `\`${a}\``).join(", ")}.`);
   if (c.notes) lines.push("", c.notes);
   const opts = Object.entries(c.options ?? {}).filter(([n]) => !(n in COMMON));
   if (opts.length)
@@ -23,14 +32,19 @@ function section([path, c]: [string, Cmd]): string {
       "",
       "| Option | Description |",
       "| --- | --- |",
-      ...opts.map(([n, o]) => `| ${flag(n, o)} | ${cell(o.help)}${o.multiple ? " (repeatable)" : ""} |`),
+      ...opts.map(
+        ([n, o]) =>
+          `| ${flag(n, o)} | ${cell(o.help)}${o.multiple ? " (repeatable)" : ""} |`,
+      ),
     );
   return lines.join("\n");
 }
 
 export function reference(root: Cmd = APM): string {
   const all = walk(root);
-  const groups = Object.entries(root.sub ?? {}).map(([n, c]) => [n, walk(c, `agentkit apm ${n}`)] as const);
+  const groups = Object.entries(root.sub ?? {}).map(
+    ([n, c]) => [n, walk(c, `agentkit apm ${n}`)] as const,
+  );
   return [
     "# `agentkit apm` command reference",
     "",
@@ -41,9 +55,16 @@ export function reference(root: Cmd = APM): string {
     "",
     "| Command | Purpose |",
     "| --- | --- |",
-    ...all.map(([p, c]) => `| \`${p}${c.args ? ` ${cell(c.args)}` : ""}\` | ${cell(c.summary)} |`),
+    ...all.map(
+      ([p, c]) =>
+        `| \`${p}${c.args ? ` ${cell(c.args)}` : ""}\` | ${cell(c.summary)} |`,
+    ),
     "",
-    ...groups.flatMap(([n, list]) => [`## ${n}`, "", ...list.map(section).flatMap((s) => [s, ""])]),
+    ...groups.flatMap(([n, list]) => [
+      `## ${n}`,
+      "",
+      ...list.map(section).flatMap((s) => [s, ""]),
+    ]),
   ].join("\n");
 }
 

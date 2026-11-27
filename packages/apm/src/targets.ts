@@ -83,16 +83,21 @@ export const TARGETS = {
 
 export type TargetName = keyof typeof TARGETS;
 export const target = (name: TargetName): Target => TARGETS[name];
-export const isTarget = (s: string): s is TargetName => Object.hasOwn(TARGETS, s);
+export const isTarget = (s: string): s is TargetName =>
+  Object.hasOwn(TARGETS, s);
 
 /** Targets whose signals exist in `root`, in table order. */
 export function detect(root: string): TargetName[] {
   // (a bare .github/ holding workflows is not a Copilot signal: only the listed subpaths are)
-  return (Object.keys(TARGETS) as TargetName[]).filter((t) => TARGETS[t].detect.some((p) => existsSync(join(root, p))));
+  return (Object.keys(TARGETS) as TargetName[]).filter((t) =>
+    TARGETS[t].detect.some((p) => existsSync(join(root, p))),
+  );
 }
 
 /** `--target a,b` (or a list) → target names; `all` expands. */
-export function parseTargets(spec: string | string[] | undefined): TargetName[] | undefined {
+export function parseTargets(
+  spec: string | string[] | undefined,
+): TargetName[] | undefined {
   if (spec === undefined) return undefined;
   const list = [spec]
     .flat()
@@ -102,7 +107,10 @@ export function parseTargets(spec: string | string[] | undefined): TargetName[] 
   if (!list.length) return undefined;
   if (list.includes("all")) return Object.keys(TARGETS) as TargetName[];
   for (const t of list)
-    if (!isTarget(t)) throw new Error(`unknown target ${t} (expected ${Object.keys(TARGETS).join(", ")}, all)`);
+    if (!isTarget(t))
+      throw new Error(
+        `unknown target ${t} (expected ${Object.keys(TARGETS).join(", ")}, all)`,
+      );
   return [...new Set(list)] as TargetName[];
 }
 
@@ -110,7 +118,12 @@ export function parseTargets(spec: string | string[] | undefined): TargetName[] 
  * The effective targets: `--target` > apm.yml `targets:` > project signals > the configured default (`[apm] target`,
  * claude unless set).
  */
-export function resolveTargets(o: { cli?: TargetName[]; manifest?: TargetName[]; root: string; fallback: string }): {
+export function resolveTargets(o: {
+  cli?: TargetName[];
+  manifest?: TargetName[];
+  root: string;
+  fallback: string;
+}): {
   targets: TargetName[];
   source: "cli" | "manifest" | "detected" | "default";
 } {

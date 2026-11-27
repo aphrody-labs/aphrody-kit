@@ -3,7 +3,12 @@
 import { existsSync, readdirSync, rmdirSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { files, frontmatter, withFrontmatter, type Primitive } from "./primitives.ts";
+import {
+  files,
+  frontmatter,
+  withFrontmatter,
+  type Primitive,
+} from "./primitives.ts";
 import { TARGETS, type Target, type TargetName } from "./targets.ts";
 
 export type DeployOptions = {
@@ -32,11 +37,16 @@ const applyTo = (meta: Record<string, unknown>) =>
         .filter(Boolean);
 
 /** The files one primitive becomes for one target: relative path → bytes, or a directory copy. */
-async function render(p: Primitive, t: TargetName): Promise<{ path: string; data?: string; dir?: string } | undefined> {
+async function render(
+  p: Primitive,
+  t: TargetName,
+): Promise<{ path: string; data?: string; dir?: string } | undefined> {
   const tgt: Target = TARGETS[t];
   switch (p.kind) {
     case "skill":
-      return tgt.skills ? { path: `${tgt.skills}/${p.name}/`, dir: p.path } : undefined;
+      return tgt.skills
+        ? { path: `${tgt.skills}/${p.name}/`, dir: p.path }
+        : undefined;
     case "agent": {
       if (!tgt.agents) return;
       const { meta, body } = frontmatter(await Bun.file(p.path).text());
@@ -44,12 +54,18 @@ async function render(p: Primitive, t: TargetName): Promise<{ path: string; data
         t === "claude" || t === "opencode" || t === "cursor"
           ? { name: p.name, ...meta, description: meta.description ?? p.name }
           : meta;
-      return { path: `${tgt.agents.dir}/${p.name}${tgt.agents.ext}`, data: withFrontmatter(out, body) };
+      return {
+        path: `${tgt.agents.dir}/${p.name}${tgt.agents.ext}`,
+        data: withFrontmatter(out, body),
+      };
     }
     case "prompt":
     case "command": {
       if (!tgt.commands) return;
-      return { path: `${tgt.commands.dir}/${p.name}${tgt.commands.ext}`, data: await Bun.file(p.path).text() };
+      return {
+        path: `${tgt.commands.dir}/${p.name}${tgt.commands.ext}`,
+        data: await Bun.file(p.path).text(),
+      };
     }
     case "instruction": {
       if (!tgt.instructions) return; // compiled into the target's context file instead (`compile`)
@@ -59,20 +75,30 @@ async function render(p: Primitive, t: TargetName): Promise<{ path: string; data
         t === "claude"
           ? {
               description: meta.description,
-              paths: globs && !globs.includes("**") && !globs.includes("**/*") ? globs : undefined,
+              paths:
+                globs && !globs.includes("**") && !globs.includes("**/*")
+                  ? globs
+                  : undefined,
             }
           : t === "cursor"
             ? {
                 description: meta.description,
                 globs: globs?.join(","),
-                alwaysApply: !globs || globs.includes("**") || globs.includes("**/*"),
+                alwaysApply:
+                  !globs || globs.includes("**") || globs.includes("**/*"),
               }
             : meta;
-      return { path: `${tgt.instructions.dir}/${p.name}${tgt.instructions.ext}`, data: withFrontmatter(out, body) };
+      return {
+        path: `${tgt.instructions.dir}/${p.name}${tgt.instructions.ext}`,
+        data: withFrontmatter(out, body),
+      };
     }
     case "chatmode":
       return t === "copilot"
-        ? { path: `.github/chatmodes/${p.name}.chatmode.md`, data: await Bun.file(p.path).text() }
+        ? {
+            path: `.github/chatmodes/${p.name}.chatmode.md`,
+            data: await Bun.file(p.path).text(),
+          }
         : undefined;
     default:
       return; // context → compile; hooks → hooks.ts
@@ -80,14 +106,24 @@ async function render(p: Primitive, t: TargetName): Promise<{ path: string; data
 }
 
 function wanted(p: Primitive, o: DeployOptions): boolean {
-  if (p.kind === "skill" && o.skills && !o.skills.includes("*") && !o.skills.includes(p.name)) return false;
-  if (o.type === "instructions") return p.kind === "instruction" || p.kind === "context";
+  if (
+    p.kind === "skill" &&
+    o.skills &&
+    !o.skills.includes("*") &&
+    !o.skills.includes(p.name)
+  )
+    return false;
+  if (o.type === "instructions")
+    return p.kind === "instruction" || p.kind === "context";
   if (o.type === "skill") return p.kind === "skill" || p.kind === "agent";
   if (o.type === "prompts") return p.kind === "prompt" || p.kind === "command";
   return true;
 }
 
-export async function deploy(prims: Primitive[], o: DeployOptions): Promise<string[]> {
+export async function deploy(
+  prims: Primitive[],
+  o: DeployOptions,
+): Promise<string[]> {
   const written: string[] = [];
   for (const p of prims) {
     if (!wanted(p, o)) continue;
@@ -101,7 +137,9 @@ export async function deploy(prims: Primitive[], o: DeployOptions): Promise<stri
       }
       const abs = join(o.root, r.path);
       if (existsSync(abs) && !o.owned.has(r.path) && !prev && !o.force) {
-        o.warn(`${r.path}: exists and apm did not write it; skipped (--force overwrites)`);
+        o.warn(
+          `${r.path}: exists and apm did not write it; skipped (--force overwrites)`,
+        );
         continue;
       }
       o.claimed.set(r.path, o.owner);
@@ -123,7 +161,11 @@ export async function deploy(prims: Primitive[], o: DeployOptions): Promise<stri
 }
 
 /** Remove deployed paths (files, or skill directories ending in `/`) and the empty directories they leave. */
-export async function undeploy(root: string, paths: Iterable<string>, dryRun = false): Promise<string[]> {
+export async function undeploy(
+  root: string,
+  paths: Iterable<string>,
+  dryRun = false,
+): Promise<string[]> {
   const removed: string[] = [];
   for (const rel of paths) {
     const abs = join(root, rel);
@@ -132,7 +174,11 @@ export async function undeploy(root: string, paths: Iterable<string>, dryRun = f
     if (dryRun) continue;
     await rm(abs, { recursive: true, force: true });
     // prune empty parents up to the root
-    for (let d = dirname(abs.replace(/\/$/, "")); d.startsWith(root) && d !== root; d = dirname(d)) {
+    for (
+      let d = dirname(abs.replace(/\/$/, ""));
+      d.startsWith(root) && d !== root;
+      d = dirname(d)
+    ) {
       try {
         if (readdirSync(d).length) break;
         rmdirSync(d);

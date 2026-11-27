@@ -21,17 +21,17 @@ Per-arch modules: `@aphrody/linux-types/x86_64` and `@aphrody/linux-types/aarch6
 
 ## Names (C to TypeScript)
 
-| C | export |
-| --- | --- |
-| `struct foo` | `struct_foo` (interface and layout, same name) |
-| `union foo` | `union_foo` |
-| `enum foo` | `enum_foo` (object `as const` and union type) |
-| anonymous record or enum behind `typedef ... name;` | `typedef_name` |
-| `typedef struct foo name;` | `typedef_name`, an alias of `struct_foo` |
-| macro or enumerator `NAME` | `NAME` (constant) |
-| `_IO*` macro, legacy `TC*`/`TIOC*`/`FIO*` request | `ioctls.NAME` |
-| `__NR_name` | `syscalls.name`, `syscallNames[number]` |
-| anonymous member | key `_anon0`, `_anon1`, ... in declaration order |
+| C                                                   | export                                           |
+| --------------------------------------------------- | ------------------------------------------------ |
+| `struct foo`                                        | `struct_foo` (interface and layout, same name)   |
+| `union foo`                                         | `union_foo`                                      |
+| `enum foo`                                          | `enum_foo` (object `as const` and union type)    |
+| anonymous record or enum behind `typedef ... name;` | `typedef_name`                                   |
+| `typedef struct foo name;`                          | `typedef_name`, an alias of `struct_foo`         |
+| macro or enumerator `NAME`                          | `NAME` (constant)                                |
+| `_IO*` macro, legacy `TC*`/`TIOC*`/`FIO*` request   | `ioctls.NAME`                                    |
+| `__NR_name`                                         | `syscalls.name`, `syscallNames[number]`          |
+| anonymous member                                    | key `_anon0`, `_anon1`, ... in declaration order |
 
 The generator fails on any duplicate export, on two different definitions of one C name, and on a constant that is not a valid TypeScript identifier; nothing is renamed silently.
 

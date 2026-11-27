@@ -52,7 +52,9 @@ const BUFFER_STRUCT_SIZE = 16;
  * @returns `{ body, status }`: body is UTF-8, status is the HTTP status code.
  * @throws  When cURL cannot reach the URL.
  */
-export async function get(url: string): Promise<{ body: string; status: number }> {
+export async function get(
+  url: string,
+): Promise<{ body: string; status: number }> {
   const urlBuf = cstr(url);
   // Allocate the C Buffer on the JS heap (16 bytes, zero-initialised)
   const bufStruct = new Uint8Array(BUFFER_STRUCT_SIZE);

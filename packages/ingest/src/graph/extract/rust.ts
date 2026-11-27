@@ -22,20 +22,36 @@ const TRAIT_METHOD_BLOCKLIST = new Set(
     " ",
   ),
 );
-const PRIMITIVES = new Set("bool char str f32 f64 i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize".split(" "));
+const PRIMITIVES = new Set(
+  "bool char str f32 f64 i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize".split(
+    " ",
+  ),
+);
 const EXPRESSION_MACROS = new Set(
   "assert assert_eq assert_ne debug_assert debug_assert_eq debug_assert_ne dbg eprint eprintln format format_args panic print println todo unimplemented unreachable vec write writeln debug error info trace warn".split(
     " ",
   ),
 );
-const TYPE_ITEMS = new Set(["struct_item", "enum_item", "trait_item", "union_item", "type_item"]);
+const TYPE_ITEMS = new Set([
+  "struct_item",
+  "enum_item",
+  "trait_item",
+  "union_item",
+  "type_item",
+]);
 
 const k = (n: SgNode) => n.kind() as string;
 const line = (n: SgNode) => n.range().start.line + 1;
 const named = (n: SgNode) => n.children().filter((c) => c.isNamed());
-const sha6 = (s: string) => new Bun.CryptoHasher("sha1").update(s).digest("hex").slice(0, 6);
+const sha6 = (s: string) =>
+  new Bun.CryptoHasher("sha1").update(s).digest("hex").slice(0, 6);
 
-function typeRefs(node: SgNode | null, generic: boolean, out: [string, string][], local: Set<string>) {
+function typeRefs(
+  node: SgNode | null,
+  generic: boolean,
+  out: [string, string][],
+  local: Set<string>,
+) {
   if (!node) return;
   const t = k(node);
   const keep = (x: string) => !!x && (!BUILTIN_TYPES.has(x) || local.has(x));
@@ -53,14 +69,20 @@ function typeRefs(node: SgNode | null, generic: boolean, out: [string, string][]
   if (t === "generic_type") {
     const nn =
       node.field("type") ??
-      node.children().find((c) => k(c) === "type_identifier" || k(c) === "scoped_type_identifier") ??
+      node
+        .children()
+        .find(
+          (c) =>
+            k(c) === "type_identifier" || k(c) === "scoped_type_identifier",
+        ) ??
       null;
     if (nn) {
       const x = nn.text().split("::").pop()!;
       if (keep(x)) out.push([x, role]);
     }
     for (const c of node.children())
-      if (k(c) === "type_arguments") for (const a of named(c)) typeRefs(a, true, out, local);
+      if (k(c) === "type_arguments")
+        for (const a of named(c)) typeRefs(a, true, out, local);
     return;
   }
   for (const c of named(node)) typeRefs(c, generic, out, local);
@@ -83,20 +105,31 @@ export function lastSegment(text: string): string {
 }
 
 function useModule(arg: string): string {
-  const clean = arg.split("{")[0]!.replace(/:+$/, "").replace(/\*$/, "").replace(/:+$/, "");
+  const clean = arg
+    .split("{")[0]!
+    .replace(/:+$/, "")
+    .replace(/\*$/, "")
+    .replace(/:+$/, "");
   return clean.split("::").at(-1)!.trim();
 }
 
-function useBindings(node: SgNode, prefix = "", selfPath = ""): [string, number][] {
+function useBindings(
+  node: SgNode,
+  prefix = "",
+  selfPath = "",
+): [string, number][] {
   const t = k(node);
   const ln = line(node);
-  if (t === "use_list") return named(node).flatMap((c) => useBindings(c, prefix, selfPath));
+  if (t === "use_list")
+    return named(node).flatMap((c) => useBindings(c, prefix, selfPath));
   if (t === "scoped_use_list") {
     const path = node.field("path");
     const group = node.field("list");
     if (!group) return [];
     const full = node.text();
-    const lead = prefix + full.slice(0, group.range().start.index - node.range().start.index);
+    const lead =
+      prefix +
+      full.slice(0, group.range().start.index - node.range().start.index);
     const owner = path ? prefix + path.text() : "";
     return useBindings(group, lead, owner);
   }
@@ -104,10 +137,22 @@ function useBindings(node: SgNode, prefix = "", selfPath = ""): [string, number]
   let n: SgNode | null = node;
   if (t === "use_as_clause") {
     n = node.field("path");
-    alias = n ? node.text().slice(n.range().end.index - node.range().start.index) : "";
+    alias = n
+      ? node.text().slice(n.range().end.index - node.range().start.index)
+      : "";
   }
   if (n && k(n) === "self" && selfPath) return [[selfPath + alias, ln]];
-  if (n && ["use_wildcard", "identifier", "scoped_identifier", "crate", "self", "super"].includes(k(n)))
+  if (
+    n &&
+    [
+      "use_wildcard",
+      "identifier",
+      "scoped_identifier",
+      "crate",
+      "self",
+      "super",
+    ].includes(k(n))
+  )
     return [[prefix + n.text() + alias, ln]];
   return [];
 }
@@ -132,7 +177,10 @@ function macroArgCalls(tree: SgNode): [string, number][] {
 }
 
 const isTraitRef = (node: SgNode, idx: number, role: string) => {
-  const n = k(node) === "higher_ranked_trait_bound" ? (node.field("type") ?? node) : node;
+  const n =
+    k(node) === "higher_ranked_trait_bound"
+      ? (node.field("type") ?? node)
+      : node;
   return idx === 0 && role === "type" && k(n) !== "function_type";
 };
 
@@ -155,7 +203,12 @@ export function extractRust(ctx: FileCtx): Extraction {
   const inlineMods = new Set<string>();
   const implMethods = new Map<string, Set<string>>();
   const fileNid = makeId(stem);
-  const addNode = (id: string, label: string, ln: number, extra?: Partial<GNode>) => {
+  const addNode = (
+    id: string,
+    label: string,
+    ln: number,
+    extra?: Partial<GNode>,
+  ) => {
     if (seen.has(id)) return;
     seen.add(id);
     const n: GNode = {
@@ -169,7 +222,13 @@ export function extractRust(ctx: FileCtx): Extraction {
     byId.set(id, n);
     nodes.push(n);
   };
-  const addEdge = (s: string, t: string, relation: string, ln: number, extra?: Partial<GEdge>) =>
+  const addEdge = (
+    s: string,
+    t: string,
+    relation: string,
+    ln: number,
+    extra?: Partial<GEdge>,
+  ) =>
     edges.push({
       source: s,
       target: t,
@@ -190,9 +249,21 @@ export function extractRust(ctx: FileCtx): Extraction {
   const implBare = new Map<number, string>();
   const scan = (n: SgNode) => {
     const t = k(n);
-    if (TYPE_ITEMS.has(t) || ["function_item", "function_signature_item", "static_item", "const_item"].includes(t)) {
+    if (
+      TYPE_ITEMS.has(t) ||
+      [
+        "function_item",
+        "function_signature_item",
+        "static_item",
+        "const_item",
+      ].includes(t)
+    ) {
       const name = n.field("name")?.text();
-      if (!name || ((t === "static_item" || t === "const_item") && name === "_")) return;
+      if (
+        !name ||
+        ((t === "static_item" || t === "const_item") && name === "_")
+      )
+        return;
       const nid = makeId(stem, name);
       const isType = TYPE_ITEMS.has(t);
       if (!items.has(nid)) items.set(nid, new Set());
@@ -215,7 +286,15 @@ export function extractRust(ctx: FileCtx): Extraction {
         items.get(pre)!.add(`T:${bare}`);
         implBare.set(n.range().start.index, bare);
         for (const c of n.field("body")?.children() ?? []) {
-          if (!["function_item", "function_signature_item", "static_item", "const_item"].includes(k(c))) continue;
+          if (
+            ![
+              "function_item",
+              "function_signature_item",
+              "static_item",
+              "const_item",
+            ].includes(k(c))
+          )
+            continue;
           const mn = c.field("name")?.text();
           if (!mn || mn === "_") continue;
           const key = makeId(pre, mn);
@@ -241,20 +320,31 @@ export function extractRust(ctx: FileCtx): Extraction {
   const localTypes = new Set<string>();
   for (const [nid, names] of declaredTypes)
     for (const name of names)
-      if ([...items.get(nid)!].every((x) => !x.endsWith(`:${name}`) || x.startsWith("T:"))) localTypes.add(name);
+      if (
+        [...items.get(nid)!].every(
+          (x) => !x.endsWith(`:${name}`) || x.startsWith("T:"),
+        )
+      )
+        localTypes.add(name);
 
   const fileItemNid = (plain: string, name: string) => {
     let nid = plain;
     const names = new Set([...(items.get(plain) ?? [])].map((x) => x.slice(2)));
     const dt = declaredTypes.get(plain);
-    if (names.size >= 2 && names.has(name) && !(dt && dt.size === 1 && dt.has(name))) nid = makeId(plain, sha6(name));
+    if (
+      names.size >= 2 &&
+      names.has(name) &&
+      !(dt && dt.size === 1 && dt.has(name))
+    )
+      nid = makeId(plain, sha6(name));
     return decl.resolve(nid, name, "type", seen);
   };
   const implMemberNid = (parent: string, pre: string | null, name: string) => {
     let nid = makeId(parent, name);
     if (!pre) return nid;
     const names = implMemberNames.get(makeId(pre, name));
-    if (names && names.size >= 2 && names.has(name)) nid = makeId(nid, sha6(name));
+    if (names && names.size >= 2 && names.has(name))
+      nid = makeId(nid, sha6(name));
     return nid;
   };
   const ensureNamed = (name: string): string => {
@@ -276,7 +366,12 @@ export function extractRust(ctx: FileCtx): Extraction {
     }
     return nid;
   };
-  const refEdges = (src: string, typeNode: SgNode | null, ln: number, base: string) => {
+  const refEdges = (
+    src: string,
+    typeNode: SgNode | null,
+    ln: number,
+    base: string,
+  ) => {
     const refs: [string, string][] = [];
     typeRefs(typeNode, false, refs, localTypes);
     for (const [name, role] of refs) {
@@ -289,7 +384,8 @@ export function extractRust(ctx: FileCtx): Extraction {
   };
   const paramReturnRefs = (fn: SgNode, nid: string, ln: number) => {
     for (const p of fn.field("parameters")?.children() ?? [])
-      if (k(p) === "parameter") refEdges(nid, p.field("type"), ln, "parameter_type");
+      if (k(p) === "parameter")
+        refEdges(nid, p.field("type"), ln, "parameter_type");
     const rt = fn.field("return_type");
     if (rt) refEdges(nid, rt, ln, "return_type");
   };
@@ -335,7 +431,8 @@ export function extractRust(ctx: FileCtx): Extraction {
       }
       return;
     }
-    if (t === "type_item" && node.parent()?.parent()?.kind() === "impl_item") return;
+    if (t === "type_item" && node.parent()?.parent()?.kind() === "impl_item")
+      return;
     if (TYPE_ITEMS.has(t)) {
       const name = node.field("name")?.text();
       if (!name) return;
@@ -353,7 +450,8 @@ export function extractRust(ctx: FileCtx): Extraction {
               const tgt = ensureNamed(rn);
               if (tgt === nid) return;
               if (isTraitRef(sub, idx, role)) addEdge(nid, tgt, "inherits", ln);
-              else addEdge(nid, tgt, "references", ln, { context: "generic_arg" });
+              else
+                addEdge(nid, tgt, "references", ln, { context: "generic_arg" });
             });
           }
         }
@@ -361,9 +459,11 @@ export function extractRust(ctx: FileCtx): Extraction {
         for (const c of node.children()) {
           if (k(c) === "field_declaration_list")
             for (const f of c.children())
-              if (k(f) === "field_declaration") refEdges(nid, f.field("type"), line(f), "field");
+              if (k(f) === "field_declaration")
+                refEdges(nid, f.field("type"), line(f), "field");
           if (k(c) === "ordered_field_declaration_list")
-            for (const tc of named(c)) if (/type/.test(k(tc))) refEdges(nid, tc, line(c), "field");
+            for (const tc of named(c))
+              if (/type/.test(k(tc))) refEdges(nid, tc, line(c), "field");
         }
       }
       if (t === "enum_item")
@@ -383,14 +483,17 @@ export function extractRust(ctx: FileCtx): Extraction {
             }
             for (const vc of v.children()) {
               if (k(vc) === "ordered_field_declaration_list")
-                for (const tc of named(vc)) if (/type/.test(k(tc))) refEdges(nid, tc, vl, "field");
+                for (const tc of named(vc))
+                  if (/type/.test(k(tc))) refEdges(nid, tc, vl, "field");
               if (k(vc) === "field_declaration_list")
                 for (const f of vc.children())
-                  if (k(f) === "field_declaration") refEdges(nid, f.field("type"), line(f), "field");
+                  if (k(f) === "field_declaration")
+                    refEdges(nid, f.field("type"), line(f), "field");
             }
           }
         }
-      if (t === "trait_item") for (const ch of node.field("body")?.children() ?? []) walk(ch, nid);
+      if (t === "trait_item")
+        for (const ch of node.field("body")?.children() ?? []) walk(ch, nid);
       return;
     }
     if (t === "static_item" || t === "const_item") {
@@ -420,7 +523,10 @@ export function extractRust(ctx: FileCtx): Extraction {
       if (ty) {
         const tn = ty.text().trim();
         pre = makeId(stem, tn);
-        implNid2 = fileItemNid(pre, implBare.get(node.range().start.index) ?? tn);
+        implNid2 = fileItemNid(
+          pre,
+          implBare.get(node.range().start.index) ?? tn,
+        );
         addNode(implNid2, tn, ln, { _callable: true, _callable_class: true });
         bare = tn.split("<")[0]!.trim();
       }
@@ -430,21 +536,25 @@ export function extractRust(ctx: FileCtx): Extraction {
         refs.forEach(([rn, role], idx) => {
           const tgt = ensureNamed(rn);
           if (tgt === implNid2) return;
-          if (isTraitRef(trait, idx, role)) addEdge(implNid2!, tgt, "implements", ln);
+          if (isTraitRef(trait, idx, role))
+            addEdge(implNid2!, tgt, "implements", ln);
           else
             addEdge(implNid2!, tgt, "references", ln, {
               context: "generic_arg",
             });
         });
       }
-      for (const ch of node.field("body")?.children() ?? []) walk(ch, implNid2, bare, pre);
+      for (const ch of node.field("body")?.children() ?? [])
+        walk(ch, implNid2, bare, pre);
       return;
     }
     if (t === "use_declaration") {
       const arg = node.field("argument");
       if (!arg) return;
       const scopeMods = new Set(
-        (node.parent()?.children() ?? []).filter((s) => k(s) === "mod_item").map((s) => s.field("name")?.text() ?? ""),
+        (node.parent()?.children() ?? [])
+          .filter((s) => k(s) === "mod_item")
+          .map((s) => s.field("name")?.text() ?? ""),
       );
       const nameUse = (written: string, path: string) => {
         const first = path
@@ -459,7 +569,9 @@ export function extractRust(ctx: FileCtx): Extraction {
         };
         if (
           ["crate", "self", "super"].includes(first) ||
-          (ident && scopeMods.has(ident[0]) && !path.trimStart().startsWith("::"))
+          (ident &&
+            scopeMods.has(ident[0]) &&
+            !path.trimStart().startsWith("::"))
         )
           add("crate");
         else add(first);
@@ -500,7 +612,9 @@ export function extractRust(ctx: FileCtx): Extraction {
       if (n.label.endsWith(")")) methodLabelTo.set(norm, n.id);
     } else labelTo.set(n.label.replace(/\(\)$/, ""), n.id);
   }
-  const typeNids = new Set(nodes.filter((n) => !n.label.endsWith(")")).map((n) => n.id));
+  const typeNids = new Set(
+    nodes.filter((n) => !n.label.endsWith(")")).map((n) => n.id),
+  );
   const pairs = new Set<string>();
   const macroArgEdges: GEdge[] = [];
   const emitCall = (caller: string, tgt: string, ln: number) => {
@@ -512,7 +626,11 @@ export function extractRust(ctx: FileCtx): Extraction {
       context: ctor ? "constructor" : "call",
     });
   };
-  const walkCalls = (node: SgNode, caller: string, selfType: string | null): void => {
+  const walkCalls = (
+    node: SgNode,
+    caller: string,
+    selfType: string | null,
+  ): void => {
     const t = k(node);
     if (t === "function_item") return;
     if (t === "macro_invocation") {
@@ -582,14 +700,22 @@ export function extractRust(ctx: FileCtx): Extraction {
           const path = f.field("path");
           if (path) {
             const last = lastSegment(path.text());
-            qualType = /^[A-Z]/.test(last) || PRIMITIVES.has(last) ? last : null;
+            qualType =
+              /^[A-Z]/.test(last) || PRIMITIVES.has(last) ? last : null;
           } else qualType = null;
           if (qualType === "Self") qualType = selfType ?? "";
         }
       }
-      if (callee && !LANGUAGE_GLOBALS.has(callee) && (!BUILTIN_TYPES.has(callee) || localTypes.has(callee))) {
+      if (
+        callee &&
+        !LANGUAGE_GLOBALS.has(callee) &&
+        (!BUILTIN_TYPES.has(callee) || localTypes.has(callee))
+      ) {
         let tgt: string | undefined;
-        if ((qualType !== undefined && qualType !== null) || (selfCall && selfType)) {
+        if (
+          (qualType !== undefined && qualType !== null) ||
+          (selfCall && selfType)
+        ) {
           const owner = lastSegment(qualType || selfType || "");
           const owned = implMethods.get(`${owner}\0${callee}`);
           tgt = owned && owned.size === 1 ? [...owned][0] : undefined;
@@ -601,7 +727,10 @@ export function extractRust(ctx: FileCtx): Extraction {
         else if (scoped) {
           const qual = f!.field("path")?.text() ?? "";
           const head = qual.split("::").at(-1)!.trim();
-          tgt = qual === "self" || inlineMods.has(head) ? labelTo.get(callee) : undefined;
+          tgt =
+            qual === "self" || inlineMods.has(head)
+              ? labelTo.get(callee)
+              : undefined;
         } else tgt = labelTo.get(callee);
         const ln = line(node);
         if (tgt && tgt !== caller) emitCall(caller, tgt, ln);
@@ -609,7 +738,12 @@ export function extractRust(ctx: FileCtx): Extraction {
           let qualifier = f!.field("path")?.text() ?? "";
           const firstSeg = qualifier.split("::")[0]!.split("<")[0]!.trim();
           const roots = useRoots.get(firstSeg) ?? new Set(["crate"]);
-          if (![...roots].every((r) => r === "crate" || r === "super" || r === "self")) qualifier = "";
+          if (
+            ![...roots].every(
+              (r) => r === "crate" || r === "super" || r === "self",
+            )
+          )
+            qualifier = "";
           if (qualifier && !(qualType !== undefined && qualType !== null))
             rawCalls.push({
               caller,
@@ -649,7 +783,11 @@ export function extractRust(ctx: FileCtx): Extraction {
     }
   }
   const clean = edges.filter(
-    (e) => seen.has(e.source) && (seen.has(e.target) || e.relation === "imports" || e.relation === "imports_from"),
+    (e) =>
+      seen.has(e.source) &&
+      (seen.has(e.target) ||
+        e.relation === "imports" ||
+        e.relation === "imports_from"),
   );
   return { nodes, edges: clean, raw_calls: rawCalls };
 }

@@ -7,19 +7,25 @@ import { commands as deps } from "./commands/deps.ts";
 import { commands as market } from "./commands/market.ts";
 import { commands as settings } from "./commands/settings.ts";
 
-export const VERSION = (await Bun.file(new URL("../package.json", import.meta.url)).json()).version ?? "0.0.0";
+export const VERSION =
+  (await Bun.file(new URL("../package.json", import.meta.url)).json())
+    .version ?? "0.0.0";
 
 export const APM: Cmd = {
   summary:
     "Agent package manager: install, compile, govern and pack skills, agents, prompts, instructions, hooks and MCP servers declared in apm.yml.",
   sub: Object.fromEntries(
-    Object.entries({ ...deps, ...build, ...market, ...settings }).sort(([a], [b]) => a.localeCompare(b)),
+    Object.entries({ ...deps, ...build, ...market, ...settings }).sort(
+      ([a], [b]) => a.localeCompare(b),
+    ),
   ),
 };
 
 export async function main(argv: string[]): Promise<number> {
   if (argv[0] === "--version" || argv[0] === "-V") {
-    out(`agentkit apm ${VERSION} (bun ${Bun.version}, ${Bun.revision.slice(0, 9)})`);
+    out(
+      `agentkit apm ${VERSION} (bun ${Bun.version}, ${Bun.revision.slice(0, 9)})`,
+    );
     return 0;
   }
   return exec("agentkit apm", APM, argv);

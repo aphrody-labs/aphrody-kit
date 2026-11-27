@@ -9,7 +9,12 @@ import { get } from "./store.ts";
 import { TARGETS, type McpFormat, type TargetName } from "./targets.ts";
 
 export type Server =
-  | { type: "stdio"; command: string; args: string[]; env: Record<string, string> }
+  | {
+      type: "stdio";
+      command: string;
+      args: string[];
+      env: Record<string, string>;
+    }
   | { type: "http" | "sse"; url: string; headers: Record<string, string> };
 
 /** A registry server.json (the fields apm reads). */
@@ -26,10 +31,24 @@ export type RegistryServer = {
     version?: string;
     transport?: { type?: string };
     runtimeArguments?: { value?: string; default?: string }[];
-    packageArguments?: { value?: string; default?: string; name?: string; type?: string }[];
-    environmentVariables?: { name: string; isRequired?: boolean; default?: string }[];
+    packageArguments?: {
+      value?: string;
+      default?: string;
+      name?: string;
+      type?: string;
+    }[];
+    environmentVariables?: {
+      name: string;
+      isRequired?: boolean;
+      default?: string;
+    }[];
   }[];
-  remotes?: { type?: string; transport_type?: string; url: string; headers?: { name: string; value?: string }[] }[];
+  remotes?: {
+    type?: string;
+    transport_type?: string;
+    url: string;
+    headers?: { name: string; value?: string }[];
+  }[];
 };
 
 const registry = () => get("mcp-registry-url").replace(/\/$/, "");
@@ -41,7 +60,10 @@ async function getJson(url: string): Promise<any> {
 }
 const unwrap = (e: any): RegistryServer => (e?.server ?? e) as RegistryServer;
 
-export async function search(query: string, limit = 20): Promise<RegistryServer[]> {
+export async function search(
+  query: string,
+  limit = 20,
+): Promise<RegistryServer[]> {
   const u = new URL(`${registry()}/v0/servers`);
   if (query) u.searchParams.set("search", query);
   u.searchParams.set("limit", String(limit));
@@ -54,30 +76,50 @@ export async function search(query: string, limit = 20): Promise<RegistryServer[
   return [...seen.values()].slice(0, limit);
 }
 
-export async function show(name: string, version = "latest"): Promise<RegistryServer> {
+export async function show(
+  name: string,
+  version = "latest",
+): Promise<RegistryServer> {
   return unwrap(
-    await getJson(`${registry()}/v0/servers/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}`),
+    await getJson(
+      `${registry()}/v0/servers/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}`,
+    ),
   );
 }
 
 /** `${VAR}` / `${env:VAR}` stay placeholders; legacy `<VAR>` becomes `${VAR}`. */
 const placeholder = (v: string) =>
-  v.replace(/^<([A-Z0-9_]+)>$/, "${$1}").replace(/\$\{env:([A-Za-z0-9_]+)\}/g, "${$1}");
+  v
+    .replace(/^<([A-Z0-9_]+)>$/, "${$1}")
+    .replace(/\$\{env:([A-Za-z0-9_]+)\}/g, "${$1}");
 const mapValues = (o: Record<string, string> | undefined) =>
-  Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, placeholder(String(v))]));
+  Object.fromEntries(
+    Object.entries(o ?? {}).map(([k, v]) => [k, placeholder(String(v))]),
+  );
 
 /** A registry server as a runnable config. Remotes win when the decl asks for http/sse or there is no package. */
-export function fromRegistry(s: RegistryServer, decl: Exclude<McpDecl, string> | undefined): Server {
+export function fromRegistry(
+  s: RegistryServer,
+  decl: Exclude<McpDecl, string> | undefined,
+): Server {
   const want = decl?.transport;
   const remote = s.remotes?.find((r) =>
     !want || want === "stdio"
       ? true
-      : (r.type ?? r.transport_type)?.includes(want === "streamable-http" ? "http" : want),
+      : (r.type ?? r.transport_type)?.includes(
+          want === "streamable-http" ? "http" : want,
+        ),
   );
-  const pkg = s.packages?.find((p) => !decl?.package || (p.registryType ?? p.registry_name) === decl.package);
+  const pkg = s.packages?.find(
+    (p) =>
+      !decl?.package || (p.registryType ?? p.registry_name) === decl.package,
+  );
   if ((want && want !== "stdio" && remote) || (!pkg && remote)) {
     const headers = Object.fromEntries(
-      (remote!.headers ?? []).map((h) => [h.name, h.value ?? `\${${h.name.toUpperCase().replaceAll("-", "_")}}`]),
+      (remote!.headers ?? []).map((h) => [
+        h.name,
+        h.value ?? `\${${h.name.toUpperCase().replaceAll("-", "_")}}`,
+      ]),
     );
     return {
       type: (remote!.type ?? remote!.transport_type) === "sse" ? "sse" : "http",
@@ -85,13 +127,18 @@ export function fromRegistry(s: RegistryServer, decl: Exclude<McpDecl, string> |
       headers: { ...headers, ...mapValues(decl?.headers) },
     };
   }
-  if (!pkg) throw new Error(`${s.name}: the registry entry has no package or remote`);
+  if (!pkg)
+    throw new Error(`${s.name}: the registry entry has no package or remote`);
   const id = pkg.identifier ?? pkg.name!;
   const version = decl?.version ?? pkg.version;
-  const vals = (a?: { value?: string; default?: string; name?: string; type?: string }[]) =>
+  const vals = (
+    a?: { value?: string; default?: string; name?: string; type?: string }[],
+  ) =>
     (a ?? [])
       .flatMap((x) =>
-        x.type === "named" && x.name ? [x.name, x.value ?? x.default ?? ""] : [x.value ?? x.default ?? ""],
+        x.type === "named" && x.name
+          ? [x.name, x.value ?? x.default ?? ""]
+          : [x.value ?? x.default ?? ""],
       )
       .filter(Boolean);
   const env = Object.fromEntries(
@@ -102,7 +149,10 @@ export function fromRegistry(s: RegistryServer, decl: Exclude<McpDecl, string> |
   const type = pkg.registryType ?? pkg.registry_name;
   const [command, args] =
     type === "pypi"
-      ? ["uvx", [...vals(pkg.runtimeArguments), version ? `${id}==${version}` : id]]
+      ? [
+          "uvx",
+          [...vals(pkg.runtimeArguments), version ? `${id}==${version}` : id],
+        ]
       : type === "oci" || type === "docker"
         ? [
             "docker",
@@ -114,7 +164,10 @@ export function fromRegistry(s: RegistryServer, decl: Exclude<McpDecl, string> |
               version && !id.includes(":") ? `${id}:${version}` : id,
             ],
           ]
-        : ["bunx", [...vals(pkg.runtimeArguments), version ? `${id}@${version}` : id]];
+        : [
+            "bunx",
+            [...vals(pkg.runtimeArguments), version ? `${id}@${version}` : id],
+          ];
   return {
     type: "stdio",
     command,
@@ -125,15 +178,31 @@ export function fromRegistry(s: RegistryServer, decl: Exclude<McpDecl, string> |
 
 /** A self-defined server (`registry: false`), or one with an explicit command/url. */
 export function fromDecl(d: Exclude<McpDecl, string>): Server {
-  if (d.url || d.transport === "http" || d.transport === "sse" || d.transport === "streamable-http") {
+  if (
+    d.url ||
+    d.transport === "http" ||
+    d.transport === "sse" ||
+    d.transport === "streamable-http"
+  ) {
     if (!d.url) throw new Error(`mcp ${d.name}: ${d.transport} needs url`);
-    return { type: d.transport === "sse" ? "sse" : "http", url: d.url, headers: mapValues(d.headers) };
+    return {
+      type: d.transport === "sse" ? "sse" : "http",
+      url: d.url,
+      headers: mapValues(d.headers),
+    };
   }
-  if (!d.command) throw new Error(`mcp ${d.name}: needs command (stdio) or url (http)`);
-  return { type: "stdio", command: d.command, args: (d.args ?? []).map(String), env: mapValues(d.env) };
+  if (!d.command)
+    throw new Error(`mcp ${d.name}: needs command (stdio) or url (http)`);
+  return {
+    type: "stdio",
+    command: d.command,
+    args: (d.args ?? []).map(String),
+    env: mapValues(d.env),
+  };
 }
 
-export const isSelfDefined = (d: McpDecl) => typeof d !== "string" && (d.registry === false || !!d.command || !!d.url);
+export const isSelfDefined = (d: McpDecl) =>
+  typeof d !== "string" && (d.registry === false || !!d.command || !!d.url);
 /** Name the server gets in config files: the last segment of a registry name (`io.github.github/github-mcp-server` → `github-mcp-server`). */
 export const serverKey = (d: McpDecl) => {
   const n = typeof d === "string" ? d : d.name;
@@ -144,7 +213,10 @@ export async function resolveServer(d: McpDecl): Promise<Server> {
   if (isSelfDefined(d)) return fromDecl(d as Exclude<McpDecl, string>);
   const name = typeof d === "string" ? d : d.name;
   return fromRegistry(
-    await show(name, typeof d === "string" ? "latest" : (d.version ?? "latest")),
+    await show(
+      name,
+      typeof d === "string" ? "latest" : (d.version ?? "latest"),
+    ),
     typeof d === "string" ? undefined : d,
   );
 }
@@ -154,8 +226,16 @@ export async function resolveServer(d: McpDecl): Promise<Server> {
 function toFormat(s: Server, f: McpFormat): unknown {
   if (f === "opencode")
     return s.type === "stdio"
-      ? { type: "local", command: [s.command, ...s.args], ...(Object.keys(s.env).length && { environment: s.env }) }
-      : { type: "remote", url: s.url, ...(Object.keys(s.headers).length && { headers: s.headers }) };
+      ? {
+          type: "local",
+          command: [s.command, ...s.args],
+          ...(Object.keys(s.env).length && { environment: s.env }),
+        }
+      : {
+          type: "remote",
+          url: s.url,
+          ...(Object.keys(s.headers).length && { headers: s.headers }),
+        };
   if (s.type === "stdio")
     return {
       ...(f === "servers" && { type: "stdio" }),
@@ -163,7 +243,11 @@ function toFormat(s: Server, f: McpFormat): unknown {
       args: s.args,
       ...(Object.keys(s.env).length && { env: s.env }),
     };
-  return { type: s.type, url: s.url, ...(Object.keys(s.headers).length && { headers: s.headers }) };
+  return {
+    type: s.type,
+    url: s.url,
+    ...(Object.keys(s.headers).length && { headers: s.headers }),
+  };
 }
 
 const jsonKey: Record<Exclude<McpFormat, "codex">, string> = {
@@ -175,7 +259,8 @@ const jsonKey: Record<Exclude<McpFormat, "codex">, string> = {
 const tomlStr = (s: string) => JSON.stringify(s);
 const tomlTable = (name: string, s: Server) => {
   const key = /^[A-Za-z0-9_-]+$/.test(name) ? name : tomlStr(name);
-  if (s.type !== "stdio") return `[mcp_servers.${key}]\nurl = ${tomlStr(s.url)}\n`;
+  if (s.type !== "stdio")
+    return `[mcp_servers.${key}]\nurl = ${tomlStr(s.url)}\n`;
   const lines = [
     `[mcp_servers.${key}]`,
     `command = ${tomlStr(s.command)}`,
@@ -184,7 +269,10 @@ const tomlTable = (name: string, s: Server) => {
   if (Object.keys(s.env).length)
     lines.push(
       `env = { ${Object.entries(s.env)
-        .map(([k, v]) => `${/^[A-Za-z0-9_-]+$/.test(k) ? k : tomlStr(k)} = ${tomlStr(v)}`)
+        .map(
+          ([k, v]) =>
+            `${/^[A-Za-z0-9_-]+$/.test(k) ? k : tomlStr(k)} = ${tomlStr(v)}`,
+        )
         .join(", ")} }`,
     );
   return `${lines.join("\n")}\n`;
@@ -210,14 +298,20 @@ export async function writeConfig(
   file: string,
   f: McpFormat,
   servers: Map<string, Server>,
-  o: { owned: Set<string>; force?: boolean; warn: (m: string) => void; dryRun?: boolean },
+  o: {
+    owned: Set<string>;
+    force?: boolean;
+    warn: (m: string) => void;
+    dryRun?: boolean;
+  },
 ): Promise<string[]> {
   const written: string[] = [];
   const exists = existsSync(file);
   if (f === "codex") {
     let text = exists ? await Bun.file(file).text() : "";
     const current = exists
-      ? ((Bun.TOML.parse(text) as { mcp_servers?: Record<string, unknown> }).mcp_servers ?? {})
+      ? ((Bun.TOML.parse(text) as { mcp_servers?: Record<string, unknown> })
+          .mcp_servers ?? {})
       : {};
     const ours = new Set([...o.owned].filter((n) => n in current));
     for (const n of servers.keys()) {
@@ -236,7 +330,12 @@ export async function writeConfig(
     }
     return written;
   }
-  const doc = exists ? ((Bun.JSONC.parse(await Bun.file(file).text()) ?? {}) as Record<string, any>) : {};
+  const doc = exists
+    ? ((Bun.JSONC.parse(await Bun.file(file).text()) ?? {}) as Record<
+        string,
+        any
+      >)
+    : {};
   const k = jsonKey[f];
   const table: Record<string, unknown> = (doc[k] ??= {});
   for (const n of o.owned) if (!servers.has(n)) delete table[n];

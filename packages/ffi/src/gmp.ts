@@ -15,19 +15,37 @@ const lib = dlopen("libgmp.so.10", {
   // void __gmpz_init(mpz_t x)
   __gmpz_init: { args: [FFIType.ptr], returns: FFIType.void },
   // int __gmpz_init_set_str(mpz_t x, const char *str, int base)
-  __gmpz_init_set_str: { args: [FFIType.ptr, FFIType.cstring, FFIType.i32], returns: FFIType.i32 },
+  __gmpz_init_set_str: {
+    args: [FFIType.ptr, FFIType.cstring, FFIType.i32],
+    returns: FFIType.i32,
+  },
   // void __gmpz_clear(mpz_t x)
   __gmpz_clear: { args: [FFIType.ptr], returns: FFIType.void },
   // void __gmpz_add(mpz_t r, mpz_t a, mpz_t b)
-  __gmpz_add: { args: [FFIType.ptr, FFIType.ptr, FFIType.ptr], returns: FFIType.void },
+  __gmpz_add: {
+    args: [FFIType.ptr, FFIType.ptr, FFIType.ptr],
+    returns: FFIType.void,
+  },
   // void __gmpz_sub(mpz_t r, mpz_t a, mpz_t b)
-  __gmpz_sub: { args: [FFIType.ptr, FFIType.ptr, FFIType.ptr], returns: FFIType.void },
+  __gmpz_sub: {
+    args: [FFIType.ptr, FFIType.ptr, FFIType.ptr],
+    returns: FFIType.void,
+  },
   // void __gmpz_mul(mpz_t r, mpz_t a, mpz_t b)
-  __gmpz_mul: { args: [FFIType.ptr, FFIType.ptr, FFIType.ptr], returns: FFIType.void },
+  __gmpz_mul: {
+    args: [FFIType.ptr, FFIType.ptr, FFIType.ptr],
+    returns: FFIType.void,
+  },
   // void __gmpz_tdiv_q(mpz_t q, mpz_t a, mpz_t b)
-  __gmpz_tdiv_q: { args: [FFIType.ptr, FFIType.ptr, FFIType.ptr], returns: FFIType.void },
+  __gmpz_tdiv_q: {
+    args: [FFIType.ptr, FFIType.ptr, FFIType.ptr],
+    returns: FFIType.void,
+  },
   // void __gmpz_mod(mpz_t r, mpz_t a, mpz_t b)
-  __gmpz_mod: { args: [FFIType.ptr, FFIType.ptr, FFIType.ptr], returns: FFIType.void },
+  __gmpz_mod: {
+    args: [FFIType.ptr, FFIType.ptr, FFIType.ptr],
+    returns: FFIType.void,
+  },
   // int __gmpz_cmp(mpz_t a, mpz_t b)
   __gmpz_cmp: { args: [FFIType.ptr, FFIType.ptr], returns: FFIType.i32 },
   // int __gmpz_sgn(mpz_t x) is a macro; the sign is read through cmp_ui instead.
@@ -38,11 +56,20 @@ const lib = dlopen("libgmp.so.10", {
   // char* __gmpz_get_str(char *buf, int base, mpz_t x)
   // With a non-NULL buf, GMP writes the string into it, so the buffer is allocated on the JS side
   // (a NULL buf would make GMP allocate and require its own free function).
-  __gmpz_get_str: { args: [FFIType.ptr, FFIType.i32, FFIType.ptr], returns: FFIType.ptr },
+  __gmpz_get_str: {
+    args: [FFIType.ptr, FFIType.i32, FFIType.ptr],
+    returns: FFIType.ptr,
+  },
   // void __gmpz_pow_ui(mpz_t r, mpz_t base, unsigned long exp)
-  __gmpz_pow_ui: { args: [FFIType.ptr, FFIType.ptr, FFIType.u64], returns: FFIType.void },
+  __gmpz_pow_ui: {
+    args: [FFIType.ptr, FFIType.ptr, FFIType.u64],
+    returns: FFIType.void,
+  },
   // int __gmpz_probab_prime_p(mpz_t n, int reps)
-  __gmpz_probab_prime_p: { args: [FFIType.ptr, FFIType.i32], returns: FFIType.i32 },
+  __gmpz_probab_prime_p: {
+    args: [FFIType.ptr, FFIType.i32],
+    returns: FFIType.i32,
+  },
 });
 
 const sym = lib.symbols;
@@ -98,7 +125,9 @@ export class GmpInt {
     const rc = sym.__gmpz_init_set_str(ptr(mpz), ptr(cstr), base);
     if (rc !== 0) {
       sym.__gmpz_clear(ptr(mpz));
-      throw new Error(`GmpInt.fromString: invalid string "${s}" in base ${base}`);
+      throw new Error(
+        `GmpInt.fromString: invalid string "${s}" in base ${base}`,
+      );
     }
     return new GmpInt(mpz);
   }
@@ -207,7 +236,9 @@ export class GmpInt {
   toString(base = 10): string {
     this._assertAlive("toString");
     if (base < 2 || base > 62 || !Number.isInteger(base)) {
-      throw new Error("GmpInt.toString: base must be an integer between 2 and 62");
+      throw new Error(
+        "GmpInt.toString: base must be an integer between 2 and 62",
+      );
     }
     // mpz_sizeinbase may overestimate by one; add room for the sign and the NUL terminator.
     const size = Number(sym.__gmpz_sizeinbase(ptr(this._mpz), base)) + 2;

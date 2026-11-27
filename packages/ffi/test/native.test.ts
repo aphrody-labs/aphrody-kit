@@ -29,12 +29,14 @@ describe("native: on-demand shared library build", () => {
   test("a compile error reports the owner, the file and the compiler output", () => {
     const source = join(workDir, "broken.c");
     writeFileSync(source, "this is not C\n");
-    expect(() => buildSharedLibrary({ source, libs: [], owner: "test-owner" })).toThrow(
-      /test-owner: failed to compile broken\.c with gcc/,
-    );
+    expect(() =>
+      buildSharedLibrary({ source, libs: [], owner: "test-owner" }),
+    ).toThrow(/test-owner: failed to compile broken\.c with gcc/);
   });
 
   test("nativeSource resolves inside the package native/ directory", () => {
-    expect(nativeSource("hash.c").replaceAll("\\", "/").endsWith("/native/hash.c")).toBe(true);
+    expect(
+      nativeSource("hash.c").replaceAll("\\", "/").endsWith("/native/hash.c"),
+    ).toBe(true);
   });
 });

@@ -63,7 +63,10 @@ describe("xml2 (libxml2): parseXml / parseXmlFile", () => {
   // 7. Parse a file on disk
   test("parseXmlFile: temporary XML file", async () => {
     const tmpPath = join(tmpdir(), `ay-xml2-test-${Date.now()}.xml`);
-    await Bun.write(tmpPath, `<config><host>localhost</host><port>8080</port></config>`);
+    await Bun.write(
+      tmpPath,
+      `<config><host>localhost</host><port>8080</port></config>`,
+    );
 
     const root = parseXmlFile(tmpPath);
     expect(root.name).toBe("config");
@@ -76,7 +79,9 @@ describe("xml2 (libxml2): parseXml / parseXmlFile", () => {
 
   // Bonus: missing file throws
   test("parseXmlFile on a missing file -> throws Error", () => {
-    expect(() => parseXmlFile(join(tmpdir(), "nonexistent-ay-xml2.xml"))).toThrow("cannot read");
+    expect(() =>
+      parseXmlFile(join(tmpdir(), "nonexistent-ay-xml2.xml")),
+    ).toThrow("cannot read");
   });
 
   // Bonus: several children

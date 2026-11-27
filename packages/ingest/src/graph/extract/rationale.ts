@@ -18,10 +18,19 @@ const JS_PREFIXES = [
   "* TODO:",
   "* FIXME:",
 ];
-const PY_PREFIXES = ["# NOTE:", "# IMPORTANT:", "# HACK:", "# WHY:", "# RATIONALE:", "# TODO:", "# FIXME:"];
+const PY_PREFIXES = [
+  "# NOTE:",
+  "# IMPORTANT:",
+  "# HACK:",
+  "# WHY:",
+  "# RATIONALE:",
+  "# TODO:",
+  "# FIXME:",
+];
 const DOC_REF = /\b(ADR[- ]?\d{1,5}|RFC[- ]?\d{1,5})\b/gi;
 
-const SECRET = /\b(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g;
+const SECRET =
+  /\b(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g;
 export const redactSecrets = (s: string) => s.replace(SECRET, "[REDACTED]");
 
 /** `textwrap.shorten(text, 80, placeholder="…")` with graphify's long-first-word fallback. */
@@ -32,7 +41,9 @@ export function shortenRationale(text: string, width = 80): string {
   // textwrap also breaks after hyphens inside words ("case-different" → "case-", "different").
   const chunks: { t: string; space: boolean }[] = [];
   for (const w of words)
-    w.split(/(?<=[A-Za-z0-9]-)(?=[A-Za-z0-9])/).forEach((c, i) => chunks.push({ t: c, space: i === 0 }));
+    w.split(/(?<=[A-Za-z0-9]-)(?=[A-Za-z0-9])/).forEach((c, i) =>
+      chunks.push({ t: c, space: i === 0 }),
+    );
   let out = "";
   for (const c of chunks) {
     const next = out ? out + (c.space ? " " : "") + c.t : c.t;
@@ -49,7 +60,11 @@ interface Sink {
   seen: Set<string>;
 }
 
-export function addRationale(ctx: { rel: string; source: string }, sink: Sink, lang: "js" | "python") {
+export function addRationale(
+  ctx: { rel: string; source: string },
+  sink: Sink,
+  lang: "js" | "python",
+) {
   const stem = fileStem(ctx.rel);
   const fileNid = makeId(stem);
   const prefixes = lang === "js" ? JS_PREFIXES : PY_PREFIXES;
@@ -85,7 +100,10 @@ export function addRationale(ctx: { rel: string; source: string }, sink: Sink, l
     if (lang === "js" && /^\s*(\/\/|\/\*|\*)/.test(text)) {
       for (const m of stripped.matchAll(DOC_REF)) {
         const [, kind, num] = m[1]!.match(/([A-Za-z]+)[- ]?(\d+)/)!;
-        const label = kind!.toUpperCase() === "ADR" ? `ADR-${num!.padStart(4, "0")}` : `${kind!.toUpperCase()}-${num}`;
+        const label =
+          kind!.toUpperCase() === "ADR"
+            ? `ADR-${num!.padStart(4, "0")}`
+            : `${kind!.toUpperCase()}-${num}`;
         if (seenRefs.has(label)) continue;
         seenRefs.add(label);
         const rid = makeId("docref", label);

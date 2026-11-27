@@ -14,8 +14,10 @@ type Output = {
 };
 
 // Python `list += str` extends by characters; keep that so output matches.
-const lines = (v: string | string[] | undefined): string[] => (Array.isArray(v) ? v : [...(v ?? "")]);
-const joined = (v: string | string[]): string => (Array.isArray(v) ? v.join("") : v);
+const lines = (v: string | string[] | undefined): string[] =>
+  Array.isArray(v) ? v : [...(v ?? "")];
+const joined = (v: string | string[]): string =>
+  Array.isArray(v) ? v.join("") : v;
 
 function extractOutput(output: Output): string[] {
   const t = output.output_type;
@@ -31,11 +33,14 @@ function extractOutput(output: Output): string[] {
 
 function processCell(cell: Cell): string | null {
   const t = cell.cell_type;
-  if (t !== "markdown" && t !== "code" && t !== "raw") throw new Error(`Unknown cell type: ${t}`);
+  if (t !== "markdown" && t !== "code" && t !== "raw")
+    throw new Error(`Unknown cell type: ${t}`);
   let s = joined(cell.source);
   if (!s) return null;
   if (t !== "code") return `"""\n${s}\n"""`;
-  if (cell.outputs?.length) s += "\n# Output:\n#   " + cell.outputs.flatMap(extractOutput).join("\n#   ");
+  if (cell.outputs?.length)
+    s +=
+      "\n# Output:\n#   " + cell.outputs.flatMap(extractOutput).join("\n#   ");
   return s;
 }
 
@@ -46,7 +51,9 @@ export function processNotebook(text: string): string {
   } catch {
     throw new Error("Invalid JSON in notebook");
   }
-  const cells = nb.worksheets?.length ? nb.worksheets.flatMap((w) => w.cells) : nb.cells;
+  const cells = nb.worksheets?.length
+    ? nb.worksheets.flatMap((w) => w.cells)
+    : nb.cells;
   if (!cells) throw new Error("'cells'");
   const out = ["# Jupyter notebook converted to Python script."];
   for (const c of cells) {

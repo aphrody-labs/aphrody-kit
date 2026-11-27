@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
@@ -72,3 +74,6 @@ jobs:
         run: |
           go vet ./...
           go test -v ./...
+
+      - name: Publish packaging dry-run
+        run: cargo xtask publish-dry-run

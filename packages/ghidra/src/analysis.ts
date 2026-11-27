@@ -23,17 +23,34 @@ export interface ProgramSummary {
   maxAddress: string | null;
   functionCount: number;
   symbolCount: number;
-  blocks: Array<{ name: string; start: string; end: string; size: number; read: boolean; write: boolean; execute: boolean; initialized: boolean }>;
+  blocks: Array<{
+    name: string;
+    start: string;
+    end: string;
+    size: number;
+    read: boolean;
+    write: boolean;
+    execute: boolean;
+    initialized: boolean;
+  }>;
   functions: FunctionInfo[];
 }
 
-export const str = async (o: JObject | null | undefined): Promise<string | null> => (o == null ? null : String(await o.toString()));
+export const str = async (
+  o: JObject | null | undefined,
+): Promise<string | null> => (o == null ? null : String(await o.toString()));
 
 /** Decompile `fn` with ghidra.app.decompiler.DecompInterface; returns C text or null. */
-export async function decompile(program: JObject, fn: JObject, timeoutSec = 60, ifc?: JObject): Promise<string | null> {
+export async function decompile(
+  program: JObject,
+  fn: JObject,
+  timeoutSec = 60,
+  ifc?: JObject,
+): Promise<string | null> {
   const s = jvm();
   const own = !ifc;
-  const d: JObject = ifc ?? (await s.newObject("ghidra.app.decompiler.DecompInterface"));
+  const d: JObject =
+    ifc ?? (await s.newObject("ghidra.app.decompiler.DecompInterface"));
   try {
     if (own) await d.openProgram(program);
     const res = await d.decompileFunction(fn, timeoutSec, await taskMonitor());
@@ -56,14 +73,21 @@ export async function decompiler(program: JObject): Promise<JObject> {
   return ifc;
 }
 
-export async function listFunctions(program: JObject, opts: { max?: number; decompile?: boolean } = {}): Promise<FunctionInfo[]> {
+export async function listFunctions(
+  program: JObject,
+  opts: { max?: number; decompile?: boolean } = {},
+): Promise<FunctionInfo[]> {
   const fm = await program.getFunctionManager();
   const it = await fm.getFunctions(true);
   const fns = await it.$list();
   const out: FunctionInfo[] = [];
-  const limit = Math.max(0, Number.isFinite(opts.max) ? Math.trunc(opts.max!) : fns.length);
+  const limit = Math.max(
+    0,
+    Number.isFinite(opts.max) ? Math.trunc(opts.max!) : fns.length,
+  );
   const slice = fns.slice(0, limit);
-  const ifc = opts.decompile && slice.length > 0 ? await decompiler(program) : undefined;
+  const ifc =
+    opts.decompile && slice.length > 0 ? await decompiler(program) : undefined;
   try {
     for (const f of slice) {
       const info: FunctionInfo = {
@@ -84,7 +108,10 @@ export async function listFunctions(program: JObject, opts: { max?: number; deco
   return out;
 }
 
-export async function summarize(program: JObject, opts: { max?: number; decompile?: boolean } = {}): Promise<ProgramSummary> {
+export async function summarize(
+  program: JObject,
+  opts: { max?: number; decompile?: boolean } = {},
+): Promise<ProgramSummary> {
   const mem = await program.getMemory();
   const blocks = [];
   for (const b of await (await mem.getBlocks()).$list()) {
@@ -93,7 +120,10 @@ export async function summarize(program: JObject, opts: { max?: number; decompil
       start: String(await (await b.getStart()).toString()),
       end: String(await (await b.getEnd()).toString()),
       size: Number(await b.getSize()),
-      read: await b.isRead(), write: await b.isWrite(), execute: await b.isExecute(), initialized: await b.isInitialized(),
+      read: await b.isRead(),
+      write: await b.isWrite(),
+      execute: await b.isExecute(),
+      initialized: await b.isInitialized(),
     });
   }
   const st = await program.getSymbolTable();
@@ -101,7 +131,11 @@ export async function summarize(program: JObject, opts: { max?: number; decompil
   return {
     name: String(await program.getName()),
     language: String(await (await program.getLanguageID()).toString()),
-    compiler: String(await (await (await program.getCompilerSpec()).getCompilerSpecID()).toString()),
+    compiler: String(
+      await (
+        await (await program.getCompilerSpec()).getCompilerSpecID()
+      ).toString(),
+    ),
     format: String(await program.getExecutableFormat()),
     imageBase: String(await (await program.getImageBase()).toString()),
     minAddress: await str(await program.getMinAddress()),

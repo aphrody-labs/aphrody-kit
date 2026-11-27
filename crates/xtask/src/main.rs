@@ -3,8 +3,21 @@
 #![forbid(unsafe_code)]
 
 use std::env;
+use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
+
+const BUN_PACKAGES: &[&str] = &[
+    "packages/abi",
+    "packages/apm",
+    "packages/core",
+    "packages/ffi",
+    "packages/ghidra",
+    "packages/gnu",
+    "packages/ingest",
+    "packages/linux-types",
+    "packages/plugin",
+];
 
 fn workspace_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -89,7 +102,36 @@ fn cmd_build_release() -> Result<(), String> {
         &["build", "--workspace", "--profile", "release-thin"],
         &[("RUSTFLAGS", lld_flags)],
         None,
-    )
+    )?;
+
+    let root = workspace_root();
+    let target_dir = root.join("target").join("release-thin");
+    let dist_dir = root.join("dist").join("prebuilt");
+    fs::create_dir_all(&dist_dir).map_err(|e| format!("mkdir {}: {e}", dist_dir.display()))?;
+
+    for name in [
+        "libaphrody_abi.so",
+        "libaphrody_abi.a",
+        "libaphrody_abi.dylib",
+        "aphrody_abi.dll",
+    ] {
+        let src = target_dir.join(name);
+        if src.is_file() {
+            let dst = dist_dir.join(name);
+            fs::copy(&src, &dst)
+                .map_err(|e| format!("copy {} -> {}: {e}", src.display(), dst.display()))?;
+        }
+    }
+    let header_src = root
+        .join("crates")
+        .join("abi")
+        .join("include")
+        .join("aphrody_abi.h");
+    if header_src.is_file() {
+        let header_dst = dist_dir.join("aphrody_abi.h");
+        fs::copy(&header_src, &header_dst).map_err(|e| format!("copy header: {e}"))?;
+    }
+    Ok(())
 }
 
 fn cmd_publish_dry_run() -> Result<(), String> {
@@ -106,13 +148,7 @@ fn cmd_publish_dry_run() -> Result<(), String> {
         &[],
         None,
     )?;
-    for pkg in [
-        "packages/abi",
-        "packages/ffi",
-        "packages/ghidra",
-        "packages/gnu",
-        "packages/linux-types",
-    ] {
+    for pkg in BUN_PACKAGES {
         run("bun", &["pm", "pack", "--cwd", pkg, "--dry-run"], &[], None)?;
     }
     Ok(())

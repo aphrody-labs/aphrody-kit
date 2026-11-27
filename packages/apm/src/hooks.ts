@@ -9,16 +9,26 @@ import type { Primitive } from "./primitives.ts";
 export type HookGroups = Record<string, unknown[]>;
 
 /** The event → groups table of one hook file (`{hooks: {...}}` or the table itself; `version` keys ignored). */
-export async function readHooks(p: Primitive, pluginRoot: string): Promise<HookGroups> {
-  const raw = (await Bun.file(p.path).text()).replaceAll("${CLAUDE_PLUGIN_ROOT}", pluginRoot);
+export async function readHooks(
+  p: Primitive,
+  pluginRoot: string,
+): Promise<HookGroups> {
+  const raw = (await Bun.file(p.path).text()).replaceAll(
+    "${CLAUDE_PLUGIN_ROOT}",
+    pluginRoot,
+  );
   const j = Bun.JSONC.parse(raw) as Record<string, unknown>;
-  const table = (j && typeof j === "object" && "hooks" in j ? j.hooks : j) as Record<string, unknown>;
+  const table = (
+    j && typeof j === "object" && "hooks" in j ? j.hooks : j
+  ) as Record<string, unknown>;
   const out: HookGroups = {};
-  for (const [event, groups] of Object.entries(table ?? {})) if (Array.isArray(groups)) out[event] = groups;
+  for (const [event, groups] of Object.entries(table ?? {}))
+    if (Array.isArray(groups)) out[event] = groups;
   return out;
 }
 
-export const settingsFile = (root: string) => join(root, ".claude/settings.json");
+export const settingsFile = (root: string) =>
+  join(root, ".claude/settings.json");
 
 /** Replace the groups apm added before (`previous`) with `next` in settings.json. */
 export async function applyHooks(
@@ -28,14 +38,23 @@ export async function applyHooks(
   dryRun = false,
 ): Promise<boolean> {
   const file = settingsFile(root);
-  if (!existsSync(file) && !next.some((g) => Object.keys(g).length)) return false;
-  const doc = existsSync(file) ? ((Bun.JSONC.parse(await Bun.file(file).text()) ?? {}) as Record<string, any>) : {};
+  if (!existsSync(file) && !next.some((g) => Object.keys(g).length))
+    return false;
+  const doc = existsSync(file)
+    ? ((Bun.JSONC.parse(await Bun.file(file).text()) ?? {}) as Record<
+        string,
+        any
+      >)
+    : {};
   const hooks: HookGroups = (doc.hooks ??= {});
   for (const prev of previous)
     for (const [event, groups] of Object.entries(prev))
-      hooks[event] = (hooks[event] ?? []).filter((g) => !groups.some((x) => Bun.deepEquals(x, g)));
+      hooks[event] = (hooks[event] ?? []).filter(
+        (g) => !groups.some((x) => Bun.deepEquals(x, g)),
+      );
   for (const n of next)
-    for (const [event, groups] of Object.entries(n)) hooks[event] = [...(hooks[event] ?? []), ...groups];
+    for (const [event, groups] of Object.entries(n))
+      hooks[event] = [...(hooks[event] ?? []), ...groups];
   for (const e of Object.keys(hooks)) if (!hooks[e]!.length) delete hooks[e];
   if (!Object.keys(hooks).length) delete doc.hooks;
   const text = `${JSON.stringify(doc, null, 2)}\n`;

@@ -35,7 +35,9 @@ export function branch(dir: string): string | undefined {
           .trim(),
       );
     const head = readFileSync(join(gitdir, "HEAD"), "utf8").trim();
-    return head.startsWith("ref: refs/heads/") ? head.slice(16) : head.slice(0, 7);
+    return head.startsWith("ref: refs/heads/")
+      ? head.slice(16)
+      : head.slice(0, 7);
   }
 }
 
@@ -45,15 +47,21 @@ export function goal(project: string): string | undefined {
   if (!existsSync(join(dir, "GOAL.md"))) return;
   if (existsSync(join(dir, "DONE"))) return c(32, "goal ✔");
   if (existsSync(join(dir, "PAUSE"))) return c(33, "goal ⏸");
-  const n = existsSync(join(dir, ".loop_iter")) ? readFileSync(join(dir, ".loop_iter"), "utf8").trim() : "0";
+  const n = existsSync(join(dir, ".loop_iter"))
+    ? readFileSync(join(dir, ".loop_iter"), "utf8").trim()
+    : "0";
   return c(35, `goal #${n}`);
 }
 
-const CACHE = join(Bun.env.XDG_RUNTIME_DIR ?? "/tmp", "agentkit-statusline-fleet");
+const CACHE = join(
+  Bun.env.XDG_RUNTIME_DIR ?? "/tmp",
+  "agentkit-statusline-fleet",
+);
 
 /** Cluster load from the cache; refreshes it detached when older than a minute. */
 function fleet(): string | undefined {
-  const fresh = existsSync(CACHE) && Date.now() - statSync(CACHE).mtimeMs < 60_000;
+  const fresh =
+    existsSync(CACHE) && Date.now() - statSync(CACHE).mtimeMs < 60_000;
   if (!fresh) {
     const probe = `for h in n1 n2 n3; do printf '%s=%s ' $h "$(ssh -o BatchMode=yes -o ConnectTimeout=2 $h cut -d' ' -f1 /proc/loadavg 2>/dev/null || echo -)"; done > ${CACHE}.tmp && mv ${CACHE}.tmp ${CACHE}`;
     Bun.spawn(["sh", "-c", probe], {
@@ -74,8 +82,12 @@ export function render(i: Input): string {
   const g = goal(project);
   if (g) parts.push(g);
   const pct = i.context_window?.used_percentage;
-  if (pct !== undefined) parts.push(c(pct > 80 ? 31 : pct > 50 ? 33 : 32, `ctx ${Math.round(pct)}%`));
-  if (i.cost?.total_cost_usd !== undefined) parts.push(dim(`$${i.cost.total_cost_usd.toFixed(2)}`));
+  if (pct !== undefined)
+    parts.push(
+      c(pct > 80 ? 31 : pct > 50 ? 33 : 32, `ctx ${Math.round(pct)}%`),
+    );
+  if (i.cost?.total_cost_usd !== undefined)
+    parts.push(dim(`$${i.cost.total_cost_usd.toFixed(2)}`));
   if (Bun.env.AGENTKIT_STATUSLINE_FLEET !== "0") {
     const f = fleet();
     if (f) parts.push(dim(f));

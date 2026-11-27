@@ -5,7 +5,20 @@
 // alignment; alignment is evaluated by the compiler (`_Alignof`) and filled in by the caller.
 import { STUB_TYPES } from "./tu.ts";
 
-export type Scalar = "i8" | "u8" | "char" | "i16" | "u16" | "i32" | "u32" | "i64" | "u64" | "f32" | "f64" | "ptr" | "bool";
+export type Scalar =
+  | "i8"
+  | "u8"
+  | "char"
+  | "i16"
+  | "u16"
+  | "i32"
+  | "u32"
+  | "i64"
+  | "u64"
+  | "f32"
+  | "f64"
+  | "ptr"
+  | "bool";
 
 export type FieldType =
   | { k: "scalar"; t: Scalar }
@@ -87,15 +100,27 @@ function scalarOf(type: BtfType): FieldType {
   if (type.encoding === "BOOL") return { k: "scalar", t: "bool" };
   if (type.name === "float") return { k: "scalar", t: "f32" };
   if (type.name === "double") return { k: "scalar", t: "f64" };
-  if (type.name.includes("long double") || type.name.includes("__int128")) return { k: "bytes", n: size };
-  const table: Record<number, [Scalar, Scalar]> = { 1: ["u8", "i8"], 2: ["u16", "i16"], 4: ["u32", "i32"], 8: ["u64", "i64"] };
+  if (type.name.includes("long double") || type.name.includes("__int128"))
+    return { k: "bytes", n: size };
+  const table: Record<number, [Scalar, Scalar]> = {
+    1: ["u8", "i8"],
+    2: ["u16", "i16"],
+    4: ["u32", "i32"],
+    8: ["u64", "i64"],
+  };
   const pair = table[size];
-  if (!pair) throw new Error(`unsupported integer ${type.name} of size ${size}`);
+  if (!pair)
+    throw new Error(`unsupported integer ${type.name} of size ${size}`);
   return { k: "scalar", t: signed ? pair[1] : pair[0] };
 }
 
 function enumScalar(size: number, signed: boolean): Scalar {
-  const table: Record<number, [Scalar, Scalar]> = { 1: ["u8", "i8"], 2: ["u16", "i16"], 4: ["u32", "i32"], 8: ["u64", "i64"] };
+  const table: Record<number, [Scalar, Scalar]> = {
+    1: ["u8", "i8"],
+    2: ["u16", "i16"],
+    4: ["u32", "i32"],
+    8: ["u64", "i64"],
+  };
   const pair = table[size];
   if (!pair) throw new Error(`unsupported enum size ${size}`);
   return signed ? pair[1] : pair[0];
@@ -116,7 +141,8 @@ export function buildModel(types: BtfType[]): Model {
     for (;;) {
       if (current === 0) return undefined;
       const type = get(current);
-      if (type.kind === "TYPEDEF" || QUALIFIERS.has(type.kind)) current = type.type_id ?? 0;
+      if (type.kind === "TYPEDEF" || QUALIFIERS.has(type.kind))
+        current = type.type_id ?? 0;
       else return type;
     }
   };
@@ -129,7 +155,12 @@ export function buildModel(types: BtfType[]): Model {
     if (direct === 0) continue;
     const target = get(direct);
     // Follow qualifiers only: a typedef of a typedef aliases the inner typedef's target, handled below.
-    if ((target.kind === "STRUCT" || target.kind === "UNION" || target.kind === "ENUM" || target.kind === "ENUM64")) {
+    if (
+      target.kind === "STRUCT" ||
+      target.kind === "UNION" ||
+      target.kind === "ENUM" ||
+      target.kind === "ENUM64"
+    ) {
       const list = typedefsOf.get(direct) ?? [];
       list.push(type.name);
       typedefsOf.set(direct, list);
@@ -145,13 +176,21 @@ export function buildModel(types: BtfType[]): Model {
     const isRecord = type.kind === "STRUCT" || type.kind === "UNION";
     const isEnum = type.kind === "ENUM" || type.kind === "ENUM64";
     if (!isRecord && !isEnum) continue;
-    const word = type.kind === "STRUCT" ? "struct" : type.kind === "UNION" ? "union" : "enum";
+    const word =
+      type.kind === "STRUCT"
+        ? "struct"
+        : type.kind === "UNION"
+          ? "union"
+          : "enum";
     if (type.name !== ANON) {
       claim(type.id, `${word}_${type.name}`, `${word} ${type.name}`);
       continue;
     }
-    const names = (typedefsOf.get(type.id) ?? []).filter((name) => !COMPILER_TYPEDEFS.has(name)).sort();
-    if (names.length > 0) claim(type.id, `typedef_${names[0]}`, names[0] as string);
+    const names = (typedefsOf.get(type.id) ?? [])
+      .filter((name) => !COMPILER_TYPEDEFS.has(name))
+      .sort();
+    if (names.length > 0)
+      claim(type.id, `typedef_${names[0]}`, names[0] as string);
   }
 
   const records = new Map<string, RecordDef>();
@@ -169,7 +208,10 @@ export function buildModel(types: BtfType[]): Model {
         return { k: "scalar", t: "ptr" };
       case "ENUM":
       case "ENUM64":
-        return { k: "scalar", t: enumScalar(direct.size ?? 4, direct.encoding === "SIGNED") };
+        return {
+          k: "scalar",
+          t: enumScalar(direct.size ?? 4, direct.encoding === "SIGNED"),
+        };
       case "ARRAY": {
         const elem = fieldType(direct.type_id ?? 0);
         return { k: "array", of: elem, n: direct.nr_elems ?? 0 };
@@ -199,12 +241,27 @@ export function buildModel(types: BtfType[]): Model {
       const name = member.name === ANON ? `_anon${anonymous++}` : member.name;
       if (member.bitfield_size) {
         const base = fieldType(member.type_id);
-        if (base.k !== "scalar") throw new Error(`bitfield ${type.name}.${name} of non-scalar type`);
-        fields.push({ name, offset: member.bits_offset >> 3, type: { k: "bits", t: base.t, bit: member.bits_offset, n: member.bitfield_size } });
+        if (base.k !== "scalar")
+          throw new Error(`bitfield ${type.name}.${name} of non-scalar type`);
+        fields.push({
+          name,
+          offset: member.bits_offset >> 3,
+          type: {
+            k: "bits",
+            t: base.t,
+            bit: member.bits_offset,
+            n: member.bitfield_size,
+          },
+        });
         continue;
       }
-      if (member.bits_offset % 8 !== 0) throw new Error(`unaligned member ${type.name}.${name}`);
-      fields.push({ name, offset: member.bits_offset / 8, type: fieldType(member.type_id) });
+      if (member.bits_offset % 8 !== 0)
+        throw new Error(`unaligned member ${type.name}.${name}`);
+      fields.push({
+        name,
+        offset: member.bits_offset / 8,
+        type: fieldType(member.type_id),
+      });
     }
     return {
       key,
@@ -236,7 +293,10 @@ export function buildModel(types: BtfType[]): Model {
       if (previous !== undefined) {
         const a = JSON.stringify(buildRecord(get(previous), key, ""));
         const b = JSON.stringify(buildRecord(type, key, ""));
-        if (a !== b) throw new Error(`two different definitions for ${key} (BTF ids ${previous} and ${type.id})`);
+        if (a !== b)
+          throw new Error(
+            `two different definitions for ${key} (BTF ids ${previous} and ${type.id})`,
+          );
         continue;
       }
       seenCollision.set(key, type.id);
@@ -244,7 +304,10 @@ export function buildModel(types: BtfType[]): Model {
     } else {
       const previous = seenCollision.get(key);
       if (previous !== undefined) {
-        if (JSON.stringify(get(previous).values) !== JSON.stringify(type.values)) throw new Error(`two different definitions for ${key}`);
+        if (
+          JSON.stringify(get(previous).values) !== JSON.stringify(type.values)
+        )
+          throw new Error(`two different definitions for ${key}`);
         continue;
       }
       seenCollision.set(key, type.id);
@@ -256,13 +319,26 @@ export function buildModel(types: BtfType[]): Model {
     if (type.kind !== "ENUM" && type.kind !== "ENUM64") continue;
     // bpftool prints 32-bit enumerators sign-extended to 64 bits even for unsigned enums: normalize to the enum's own width.
     const width = (type.size ?? 4) * 8;
-    const normalize = (raw: bigint): bigint => (type.encoding === "SIGNED" ? BigInt.asIntN(width, raw) : BigInt.asUintN(width, raw));
-    const values = (type.values ?? []).map((entry) => ({ name: entry.name, value: normalize(BigInt(entry.val)) }));
+    const normalize = (raw: bigint): bigint =>
+      type.encoding === "SIGNED"
+        ? BigInt.asIntN(width, raw)
+        : BigInt.asUintN(width, raw);
+    const values = (type.values ?? []).map((entry) => ({
+      name: entry.name,
+      value: normalize(BigInt(entry.val)),
+    }));
     const key = keyOfId.get(type.id);
     const cname = cnameOfId.get(type.id) ?? ANON;
-    for (const entry of values) enumerators.push({ ...entry, enumCname: cname });
+    for (const entry of values)
+      enumerators.push({ ...entry, enumCname: cname });
     if (key && !enums.has(key)) {
-      enums.set(key, { key, cname, size: type.size ?? 4, signed: type.encoding === "SIGNED", values });
+      enums.set(key, {
+        key,
+        cname,
+        size: type.size ?? 4,
+        signed: type.encoding === "SIGNED",
+        values,
+      });
     }
   }
 
@@ -279,7 +355,8 @@ export function buildModel(types: BtfType[]): Model {
     else if (!key && target.kind === "INT") {
       const scalar = scalarOf(target);
       if (scalar.k === "scalar") scalarTypedefs.set(type.name, scalar.t);
-    } else if (!key && target.kind === "PTR") scalarTypedefs.set(type.name, "ptr");
+    } else if (!key && target.kind === "PTR")
+      scalarTypedefs.set(type.name, "ptr");
   }
 
   return { records, enums, aliases, enumerators, scalarTypedefs };
@@ -303,7 +380,11 @@ function alignOfType(type: FieldType, model: Model): number {
 }
 
 function alignOfInline(record: RecordDef, model: Model): number {
-  if (record.align === 0) record.align = Math.max(1, ...record.fields.map((field) => alignOfType(field.type, model)));
+  if (record.align === 0)
+    record.align = Math.max(
+      1,
+      ...record.fields.map((field) => alignOfType(field.type, model)),
+    );
   return record.align;
 }
 
@@ -317,7 +398,8 @@ export function fillInlineAlignments(model: Model): void {
       alignOfInline(type.rec, model);
     }
   };
-  for (const record of model.records.values()) for (const field of record.fields) visit(field.type);
+  for (const record of model.records.values())
+    for (const field of record.fields) visit(field.type);
 }
 
 export function scalarSize(scalar: Scalar): number {

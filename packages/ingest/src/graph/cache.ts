@@ -14,7 +14,8 @@ const MIGRATIONS = [
    CREATE INDEX IF NOT EXISTS ast_rel ON ast(rel);
    CREATE TABLE IF NOT EXISTS semantic (key TEXT PRIMARY KEY, rel TEXT, json TEXT);`,
 ];
-export const openCache = (path: string) => open(path, { migrations: MIGRATIONS });
+export const openCache = (path: string) =>
+  open(path, { migrations: MIGRATIONS });
 /** The cache database of an output directory (graphify-out). */
 export const cachePathFor = (out: string) => join(out, "cache", "graph.sqlite");
 
@@ -27,7 +28,9 @@ export class AstCache {
     this.db = openCache(path);
     this.db.query("DELETE FROM ast WHERE epoch != ?").run(EXTRACTOR_EPOCH);
     this.get = this.db.query("SELECT json FROM ast WHERE key = ?");
-    this.put = this.db.query("INSERT OR REPLACE INTO ast (key, rel, epoch, json) VALUES (?, ?, ?, ?)");
+    this.put = this.db.query(
+      "INSERT OR REPLACE INTO ast (key, rel, epoch, json) VALUES (?, ?, ?, ?)",
+    );
   }
 
   static key(rel: string, content: Uint8Array | string, salt = ""): string {
@@ -41,7 +44,8 @@ export class AstCache {
 
   saveMany(rows: { key: string; rel: string; result: Extraction }[]): void {
     const tx = this.db.transaction((items: typeof rows) => {
-      for (const r of items) this.put.run(r.key, r.rel, EXTRACTOR_EPOCH, JSON.stringify(r.result));
+      for (const r of items)
+        this.put.run(r.key, r.rel, EXTRACTOR_EPOCH, JSON.stringify(r.result));
     });
     tx(rows);
   }

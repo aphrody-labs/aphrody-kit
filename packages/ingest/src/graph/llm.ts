@@ -26,7 +26,9 @@ export function backends(): Record<string, Backend> {
     gemini: {
       name: "gemini",
       kind: "openai",
-      baseUrl: env.GEMINI_BASE_URL ?? "https://generativelanguage.googleapis.com/v1beta/openai/",
+      baseUrl:
+        env.GEMINI_BASE_URL ??
+        "https://generativelanguage.googleapis.com/v1beta/openai/",
       model: env.GRAPHIFY_GEMINI_MODEL ?? "gemini-3-flash-preview",
       key: env.GEMINI_API_KEY ?? env.GOOGLE_API_KEY,
     },
@@ -77,8 +79,12 @@ export function backends(): Record<string, Backend> {
 export function detectBackend(explicit?: string): Backend | null {
   const all = backends();
   const want = explicit ?? env.GRAPHIFY_BACKEND;
-  if (want) return ["none", "off", "disable", "disabled"].includes(want) ? null : (all[want] ?? null);
-  for (const n of ["gemini", "kimi", "claude", "openai", "deepseek"]) if (all[n]!.key) return all[n]!;
+  if (want)
+    return ["none", "off", "disable", "disabled"].includes(want)
+      ? null
+      : (all[want] ?? null);
+  for (const n of ["gemini", "kimi", "claude", "openai", "deepseek"])
+    if (all[n]!.key) return all[n]!;
   if (env.OLLAMA_BASE_URL || env.OLLAMA_HOST) return all.ollama!;
   return null;
 }
@@ -132,7 +138,9 @@ const DEFANG =
 
 export function wrapFile(rel: string, content: string): string {
   const sha = new Bun.CryptoHasher("sha256").update(content).digest("hex");
-  const body = content.slice(0, FILE_CHAR_CAP).replace(DEFANG, (m) => `${m[0]}​${m.slice(1)}`);
+  const body = content
+    .slice(0, FILE_CHAR_CAP)
+    .replace(DEFANG, (m) => `${m[0]}​${m.slice(1)}`);
   return `<untrusted_source path="${rel}" sha256="${sha}">\n${body}\n</untrusted_source>`;
 }
 
@@ -144,8 +152,13 @@ export function parseLlmJson(text: string): {
 } {
   const empty = { nodes: [], edges: [], hyperedges: [] };
   if (!text || text.length > 10_000_000) return empty;
-  const t = text.replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, "").trim();
-  const tries = [t, ...[...t.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map((m) => m[1]!)];
+  const t = text
+    .replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, "")
+    .trim();
+  const tries = [
+    t,
+    ...[...t.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map((m) => m[1]!),
+  ];
   const first = t.indexOf("{");
   const last = t.lastIndexOf("}");
   if (first >= 0 && last > first) tries.push(t.slice(first, last + 1));
@@ -154,8 +167,12 @@ export function parseLlmJson(text: string): {
       const o = JSON.parse(c);
       if (o && typeof o === "object")
         return {
-          nodes: (Array.isArray(o.nodes) ? o.nodes : []).filter((x: unknown) => x && typeof x === "object"),
-          edges: (Array.isArray(o.edges) ? o.edges : []).filter((x: unknown) => x && typeof x === "object"),
+          nodes: (Array.isArray(o.nodes) ? o.nodes : []).filter(
+            (x: unknown) => x && typeof x === "object",
+          ),
+          edges: (Array.isArray(o.edges) ? o.edges : []).filter(
+            (x: unknown) => x && typeof x === "object",
+          ),
           hyperedges: (Array.isArray(o.hyperedges) ? o.hyperedges : []).filter(
             (x: unknown) => x && typeof x === "object",
           ),
@@ -171,9 +188,13 @@ export async function callLlm(
   user: string,
   maxTokens = Number(env.GRAPHIFY_MAX_OUTPUT_TOKENS ?? 16384),
 ) {
-  const timeout = AbortSignal.timeout(Number(env.GRAPHIFY_API_TIMEOUT ?? 600) * 1000);
+  const timeout = AbortSignal.timeout(
+    Number(env.GRAPHIFY_API_TIMEOUT ?? 600) * 1000,
+  );
   if (b.kind === "anthropic") {
-    const cache = !["0", "false", "no", "off"].includes(String(env.GRAPHIFY_CLAUDE_PROMPT_CACHE ?? "1").toLowerCase());
+    const cache = !["0", "false", "no", "off"].includes(
+      String(env.GRAPHIFY_CLAUDE_PROMPT_CACHE ?? "1").toLowerCase(),
+    );
     const r = await fetch(`${b.baseUrl.replace(/\/$/, "")}/v1/messages`, {
       method: "POST",
       signal: timeout,
@@ -198,7 +219,10 @@ export async function callLlm(
         messages: [{ role: "user", content: user }],
       }),
     });
-    if (!r.ok) throw new Error(`${b.name} ${r.status}: ${(await r.text()).slice(0, 300)}`);
+    if (!r.ok)
+      throw new Error(
+        `${b.name} ${r.status}: ${(await r.text()).slice(0, 300)}`,
+      );
     const j = (await r.json()) as {
       content: { type: string; text?: string }[];
       usage?: Record<string, number>;
@@ -209,7 +233,10 @@ export async function callLlm(
         .filter((c) => c.type === "text")
         .map((c) => c.text)
         .join(""),
-      input: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
+      input:
+        (u.input_tokens ?? 0) +
+        (u.cache_read_input_tokens ?? 0) +
+        (u.cache_creation_input_tokens ?? 0),
       output: u.output_tokens ?? 0,
     };
   }
@@ -233,7 +260,8 @@ export async function callLlm(
       ...(b.name === "gemini" ? { reasoning_effort: "low" } : {}),
     }),
   });
-  if (!r.ok) throw new Error(`${b.name} ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  if (!r.ok)
+    throw new Error(`${b.name} ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const j = (await r.json()) as {
     choices: { message: { content: string } }[];
     usage?: { prompt_tokens?: number; completion_tokens?: number };
@@ -246,7 +274,10 @@ export async function callLlm(
 }
 
 /** Group files by directory into chunks under `budget` tokens (≈ chars/4). */
-export function packChunks(files: { rel: string; text: string }[], budget = 60_000): { rel: string; text: string }[][] {
+export function packChunks(
+  files: { rel: string; text: string }[],
+  budget = 60_000,
+): { rel: string; text: string }[][] {
   const byDir = new Map<string, typeof files>();
   for (const f of files) {
     const d = dirname(f.rel);
@@ -258,7 +289,9 @@ export function packChunks(files: { rel: string; text: string }[], budget = 60_0
     let cur: typeof files = [];
     let size = 0;
     for (const f of byDir.get(d)!) {
-      const cost = Math.floor((Math.min(f.text.length, FILE_CHAR_CAP) + 160) / 4);
+      const cost = Math.floor(
+        (Math.min(f.text.length, FILE_CHAR_CAP) + 160) / 4,
+      );
       if (cur.length && size + cost > budget) {
         chunks.push(cur);
         cur = [];
@@ -282,7 +315,10 @@ export interface SemanticOptions {
 }
 
 /** Run the semantic pass over documents, merge into graph.json, re-cluster and rewrite the report. */
-export async function semanticExtract(root: string, opts: SemanticOptions = {}) {
+export async function semanticExtract(
+  root: string,
+  opts: SemanticOptions = {},
+) {
   const res = {
     ran: false,
     reason: "",
@@ -304,7 +340,10 @@ export async function semanticExtract(root: string, opts: SemanticOptions = {}) 
   if (opts.model) b.model = opts.model;
   const out = outDirFor(root);
   const det = detect(root, { countWords: false });
-  const docs = [...det.files.document, ...det.files.paper.filter((p) => !p.endsWith(".pdf"))];
+  const docs = [
+    ...det.files.document,
+    ...det.files.paper.filter((p) => !p.endsWith(".pdf")),
+  ];
   if (!docs.length) return { ...res, reason: "no documents to extract" };
   const db = openCache(cachePathFor(out));
   const promptFp = Bun.hash(EXTRACTION_SYSTEM).toString(16);
@@ -318,7 +357,9 @@ export async function semanticExtract(root: string, opts: SemanticOptions = {}) 
   const edges: GEdge[] = [];
   const hyper: Hyperedge[] = [];
   const todo = files.filter((f) => {
-    const row = db.query("SELECT json FROM semantic WHERE key = ?").get(keyOf(f)) as { json: string } | null;
+    const row = db
+      .query("SELECT json FROM semantic WHERE key = ?")
+      .get(keyOf(f)) as { json: string } | null;
     if (!row) return true;
     const r = JSON.parse(row.json);
     nodes.push(...r.nodes);
@@ -344,21 +385,33 @@ export async function semanticExtract(root: string, opts: SemanticOptions = {}) 
             hyperedges: frag.hyperedges.filter((h) => h.source_file === f.rel),
           };
           if (own.nodes.length)
-            db.query("INSERT OR REPLACE INTO semantic VALUES (?, ?, ?)").run(keyOf(f), f.rel, JSON.stringify(own));
+            db.query("INSERT OR REPLACE INTO semantic VALUES (?, ?, ?)").run(
+              keyOf(f),
+              f.rel,
+              JSON.stringify(own),
+            );
         }
         nodes.push(...frag.nodes);
         edges.push(...frag.edges);
         hyper.push(...frag.hyperedges);
-        opts.log?.(`  semantic chunk ${chunk.map((f) => f.rel).join(", ")}: ${frag.nodes.length} nodes`);
+        opts.log?.(
+          `  semantic chunk ${chunk.map((f) => f.rel).join(", ")}: ${frag.nodes.length} nodes`,
+        );
       } catch (e) {
         opts.log?.(`  warning: semantic chunk failed: ${(e as Error).message}`);
       }
     }
   };
-  const conc = b.name === "ollama" && env.GRAPHIFY_OLLAMA_PARALLEL !== "1" ? 1 : (opts.concurrency ?? 4);
-  await Promise.all(Array.from({ length: Math.min(conc, chunks.length) }, worker));
+  const conc =
+    b.name === "ollama" && env.GRAPHIFY_OLLAMA_PARALLEL !== "1"
+      ? 1
+      : (opts.concurrency ?? 4);
+  await Promise.all(
+    Array.from({ length: Math.min(conc, chunks.length) }, worker),
+  );
   db.close();
-  for (const x of [...nodes, ...edges]) (x as { _origin?: string })._origin ??= "semantic";
+  for (const x of [...nodes, ...edges])
+    (x as { _origin?: string })._origin ??= "semantic";
   for (const n of nodes) if (typeof n.id === "string") n.id = normalizeId(n.id);
   const graphPath = join(out, "graph.json");
   const existing = JSON.parse(readFileSync(graphPath, "utf8")) as GraphJson;
@@ -368,7 +421,12 @@ export async function semanticExtract(root: string, opts: SemanticOptions = {}) 
   };
   const G = buildFromJson(
     {
-      nodes: [...existing.nodes.filter((n) => !(n.external && n.type === "external")).map(strip), ...nodes],
+      nodes: [
+        ...existing.nodes
+          .filter((n) => !(n.external && n.type === "external"))
+          .map(strip),
+        ...nodes,
+      ],
       edges: [...existing.links, ...edges],
       hyperedges: [...(existing.hyperedges ?? []), ...hyper],
     } as never,

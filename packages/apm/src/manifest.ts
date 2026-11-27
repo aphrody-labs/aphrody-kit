@@ -25,7 +25,10 @@ export type McpDecl =
       targets?: string[];
     };
 
-export type Deps = { apm?: (string | Record<string, unknown>)[]; mcp?: McpDecl[] };
+export type Deps = {
+  apm?: (string | Record<string, unknown>)[];
+  mcp?: McpDecl[];
+};
 
 export type Manifest = {
   name: string;
@@ -85,7 +88,9 @@ export class ManifestError extends Error {}
 const TYPES = new Set(["instructions", "skill", "hybrid", "prompts"]);
 
 /** The targets a manifest names (`targets:` wins over legacy `target:`), or undefined to auto-detect. */
-export function manifestTargets(m: Pick<Manifest, "targets" | "target">): TargetName[] | undefined {
+export function manifestTargets(
+  m: Pick<Manifest, "targets" | "target">,
+): TargetName[] | undefined {
   const raw = m.targets ?? m.target;
   if (raw === undefined || raw === null) return undefined;
   const list = [raw]
@@ -93,35 +98,47 @@ export function manifestTargets(m: Pick<Manifest, "targets" | "target">): Target
     .flatMap((t) => String(t).split(","))
     .map((t) => t.trim())
     .filter(Boolean);
-  if (!list.length) throw new ManifestError("targets: empty; remove the field to auto-detect");
+  if (!list.length)
+    throw new ManifestError("targets: empty; remove the field to auto-detect");
   if (list.includes("all")) {
     if (list.length > 1) throw new ManifestError("targets: use `all` alone");
     return Object.keys(TARGETS) as TargetName[];
   }
   for (const t of list)
     if (!(t in TARGETS))
-      throw new ManifestError(`targets: unknown target ${t} (expected ${Object.keys(TARGETS).join(", ")} or all)`);
+      throw new ManifestError(
+        `targets: unknown target ${t} (expected ${Object.keys(TARGETS).join(", ")} or all)`,
+      );
   return [...new Set(list)] as TargetName[];
 }
 
 export function validate(m: unknown, where = MANIFEST): Manifest {
-  if (!m || typeof m !== "object" || Array.isArray(m)) throw new ManifestError(`${where}: expected a mapping`);
+  if (!m || typeof m !== "object" || Array.isArray(m))
+    throw new ManifestError(`${where}: expected a mapping`);
   const o = m as Manifest;
-  if (typeof o.name !== "string" || !o.name.trim()) throw new ManifestError(`${where}: name is required`);
-  if (o.version === undefined || o.version === null) throw new ManifestError(`${where}: version is required`);
+  if (typeof o.name !== "string" || !o.name.trim())
+    throw new ManifestError(`${where}: name is required`);
+  if (o.version === undefined || o.version === null)
+    throw new ManifestError(`${where}: version is required`);
   o.version = String(o.version);
   if (o.type !== undefined && !TYPES.has(o.type))
-    throw new ManifestError(`${where}: type ${o.type} is not one of ${[...TYPES].join("|")}`);
+    throw new ManifestError(
+      `${where}: type ${o.type} is not one of ${[...TYPES].join("|")}`,
+    );
   manifestTargets(o);
   for (const section of ["dependencies", "devDependencies"] as const) {
     const d = o[section];
     if (d === undefined || d === null) continue;
-    if (typeof d !== "object" || Array.isArray(d)) throw new ManifestError(`${where}: ${section} must be a mapping`);
+    if (typeof d !== "object" || Array.isArray(d))
+      throw new ManifestError(`${where}: ${section} must be a mapping`);
     for (const k of ["apm", "mcp"] as const)
       if (d[k] !== undefined && d[k] !== null && !Array.isArray(d[k]))
         throw new ManifestError(`${where}: ${section}.${k} must be a list`);
   }
-  if (o.scripts !== undefined && (typeof o.scripts !== "object" || Array.isArray(o.scripts)))
+  if (
+    o.scripts !== undefined &&
+    (typeof o.scripts !== "object" || Array.isArray(o.scripts))
+  )
     throw new ManifestError(`${where}: scripts must be a mapping`);
   return o;
 }
@@ -140,7 +157,10 @@ export async function readManifest(dir: string): Promise<Manifest | undefined> {
 
 export async function requireManifest(dir: string): Promise<Manifest> {
   const m = await readManifest(dir);
-  if (!m) throw new ManifestError(`no ${MANIFEST} in ${dir} (run \`agentkit apm init\`)`);
+  if (!m)
+    throw new ManifestError(
+      `no ${MANIFEST} in ${dir} (run \`agentkit apm init\`)`,
+    );
   return m;
 }
 
@@ -167,7 +187,8 @@ const ORDER = [
 export function stringify(m: Manifest): string {
   const out: Record<string, unknown> = {};
   for (const k of ORDER) if (m[k] !== undefined) out[k] = m[k];
-  for (const k of Object.keys(m)) if (!(k in out) && m[k] !== undefined) out[k] = m[k];
+  for (const k of Object.keys(m))
+    if (!(k in out) && m[k] !== undefined) out[k] = m[k];
   return `${Bun.YAML.stringify(out, null, 2).trimEnd()}\n`;
 }
 
@@ -181,10 +202,19 @@ export async function writeManifest(dir: string, m: Manifest) {
 }
 
 /** The declared APM dependencies (dev ones too unless `prod`), parsed with `dir` as the local-path anchor. */
-export function deps(m: Manifest, dir: string, o: { dev?: boolean; prod?: boolean } = {}): (Dep & { dev?: boolean })[] {
+export function deps(
+  m: Manifest,
+  dir: string,
+  o: { dev?: boolean; prod?: boolean } = {},
+): (Dep & { dev?: boolean })[] {
   const pick = (d: Deps | undefined, dev: boolean) =>
-    (d?.apm ?? []).map((decl) => Object.assign(parseDep(decl, dir), dev ? { dev: true } : {}));
-  return [...(o.dev ? [] : pick(m.dependencies, false)), ...(o.prod ? [] : pick(m.devDependencies, true))];
+    (d?.apm ?? []).map((decl) =>
+      Object.assign(parseDep(decl, dir), dev ? { dev: true } : {}),
+    );
+  return [
+    ...(o.dev ? [] : pick(m.dependencies, false)),
+    ...(o.prod ? [] : pick(m.devDependencies, true)),
+  ];
 }
 
 /** Add or replace a declaration (same identity ⇒ replaced in place). Returns false when nothing changed. */
@@ -210,7 +240,11 @@ export function addDep(m: Manifest, d: Dep, dev = false): boolean {
 }
 
 /** Remove declarations matching `pred` from both sections. Returns the removed ones. */
-export function removeDeps(m: Manifest, dir: string, pred: (d: Dep) => boolean): Dep[] {
+export function removeDeps(
+  m: Manifest,
+  dir: string,
+  pred: (d: Dep) => boolean,
+): Dep[] {
   const removed: Dep[] = [];
   for (const section of ["dependencies", "devDependencies"] as const) {
     const list = m[section]?.apm;
@@ -236,4 +270,5 @@ export function projectRoot(from = process.cwd()): string {
 }
 
 /** A valid package name derived from a directory. */
-export const nameOf = (dir: string) => basename(dir).replace(/[^A-Za-z0-9._-]+/g, "-") || "my-project";
+export const nameOf = (dir: string) =>
+  basename(dir).replace(/[^A-Za-z0-9._-]+/g, "-") || "my-project";

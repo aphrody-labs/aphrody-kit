@@ -17,7 +17,8 @@ export type Source = {
 };
 
 const SRC = join(Bun.env.HOME!, ".claude/src");
-export const CACHE = Bun.env.AGENTKIT_SOURCES ?? join(Bun.env.HOME!, ".cache/agentkit/sources");
+export const CACHE =
+  Bun.env.AGENTKIT_SOURCES ?? join(Bun.env.HOME!, ".cache/agentkit/sources");
 
 export const SOURCES: Source[] = [
   { name: "anthropic", local: join(SRC, "skills"), skills: "skills" },

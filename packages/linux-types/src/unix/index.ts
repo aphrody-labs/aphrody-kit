@@ -12,94 +12,82 @@ export const ABI_PROVENANCE = {
 } as const;
 
 export const FHS = {
-  "version": "3.0",
-  "runtimeDir": "/run",
-  "legacyRuntimeCompat": "/var/run",
-  "systemConfigDir": "/etc/fw",
-  "systemStateDir": "/var/lib/fw",
-  "systemCacheDir": "/var/cache/fw",
-  "systemDataDir": "/usr/share/fw",
-  "osReleasePath": "/etc/os-release",
-  "kiriSocket": "/run/kiri/kiri.sock",
-  "fwControlSocket": "/run/fw/fw.sock",
-  "vmmVsockDir": "/run/fw/vmm",
-  "postgresSocketDir": "/run/postgresql",
-  "redisSocket": "/run/fw/redis/redis.sock"
+  version: "3.0",
+  runtimeDir: "/run",
+  legacyRuntimeCompat: "/var/run",
+  systemConfigDir: "/etc/fw",
+  systemStateDir: "/var/lib/fw",
+  systemCacheDir: "/var/cache/fw",
+  systemDataDir: "/usr/share/fw",
+  osReleasePath: "/etc/os-release",
+  kiriSocket: "/run/kiri/kiri.sock",
+  fwControlSocket: "/run/fw/fw.sock",
+  vmmVsockDir: "/run/fw/vmm",
+  postgresSocketDir: "/run/postgresql",
+  redisSocket: "/run/fw/redis/redis.sock",
 } as const;
 export const XDG = {
-  "spec": "freedesktop.org XDG Base Directory Specification",
-  "version": "0.8",
-  "configHome": {
-    "env": "XDG_CONFIG_HOME",
-    "defaultRel": ".config/fw"
+  spec: "freedesktop.org XDG Base Directory Specification",
+  version: "0.8",
+  configHome: {
+    env: "XDG_CONFIG_HOME",
+    defaultRel: ".config/fw",
   },
-  "dataHome": {
-    "env": "XDG_DATA_HOME",
-    "defaultRel": ".local/share/fw"
+  dataHome: {
+    env: "XDG_DATA_HOME",
+    defaultRel: ".local/share/fw",
   },
-  "stateHome": {
-    "env": "XDG_STATE_HOME",
-    "defaultRel": ".local/state/fw"
+  stateHome: {
+    env: "XDG_STATE_HOME",
+    defaultRel: ".local/state/fw",
   },
-  "cacheHome": {
-    "env": "XDG_CACHE_HOME",
-    "defaultRel": ".cache/fw"
+  cacheHome: {
+    env: "XDG_CACHE_HOME",
+    defaultRel: ".cache/fw",
   },
-  "runtimeDir": {
-    "env": "XDG_RUNTIME_DIR",
-    "fallbackPattern": "/run/user/$UID",
-    "modeOctal": "0700"
+  runtimeDir: {
+    env: "XDG_RUNTIME_DIR",
+    fallbackPattern: "/run/user/$UID",
+    modeOctal: "0700",
   },
-  "kiriRootlessSocket": "$XDG_RUNTIME_DIR/kiri/kiri.sock",
-  "fwUserSocket": "$XDG_RUNTIME_DIR/fw/fw.sock"
+  kiriRootlessSocket: "$XDG_RUNTIME_DIR/kiri/kiri.sock",
+  fwUserSocket: "$XDG_RUNTIME_DIR/fw/fw.sock",
 } as const;
 export const FREEDESKTOP_PROTOCOLS = {
-  "dbusSession": {
-    "env": "DBUS_SESSION_BUS_ADDRESS",
-    "defaultAddress": "unix:path=$XDG_RUNTIME_DIR/bus",
-    "wellKnown": "org.freedesktop.DBus"
+  dbusSession: {
+    env: "DBUS_SESSION_BUS_ADDRESS",
+    defaultAddress: "unix:path=$XDG_RUNTIME_DIR/bus",
+    wellKnown: "org.freedesktop.DBus",
   },
-  "dbusSystem": {
-    "address": "unix:path=/run/dbus/system_bus_socket",
-    "portal": "org.freedesktop.portal.Desktop",
-    "systemd": "org.freedesktop.systemd1"
+  dbusSystem: {
+    address: "unix:path=/run/dbus/system_bus_socket",
+    portal: "org.freedesktop.portal.Desktop",
+    systemd: "org.freedesktop.systemd1",
   },
-  "wayland": {
-    "env": "WAYLAND_DISPLAY",
-    "defaultSocket": "$XDG_RUNTIME_DIR/wayland-0",
-    "globals": [
-      "wl_display",
-      "wl_registry",
-      "wl_compositor",
-      "xdg_wm_base"
-    ]
+  wayland: {
+    env: "WAYLAND_DISPLAY",
+    defaultSocket: "$XDG_RUNTIME_DIR/wayland-0",
+    globals: ["wl_display", "wl_registry", "wl_compositor", "xdg_wm_base"],
   },
-  "systemd": {
-    "notifyEnv": "NOTIFY_SOCKET",
-    "socketType": "SOCK_DGRAM",
-    "activationEnvs": [
-      "LISTEN_FDS",
-      "LISTEN_PID",
-      "LISTEN_FDNAMES"
-    ]
+  systemd: {
+    notifyEnv: "NOTIFY_SOCKET",
+    socketType: "SOCK_DGRAM",
+    activationEnvs: ["LISTEN_FDS", "LISTEN_PID", "LISTEN_FDNAMES"],
   },
-  "osRelease": {
-    "spec": "os-release(5)",
-    "paths": [
-      "/etc/os-release",
-      "/usr/lib/os-release"
-    ]
-  }
+  osRelease: {
+    spec: "os-release(5)",
+    paths: ["/etc/os-release", "/usr/lib/os-release"],
+  },
 } as const;
 export const POSIX_2024 = {
-  "standard": "IEEE Std 1003.1-2024 (POSIX.1-2024 / Issue 8)",
-  "shell": "aphrody sh",
-  "appletsCrate": "src/uutils",
-  "forbidUnsafe": true
+  standard: "IEEE Std 1003.1-2024 (POSIX.1-2024 / Issue 8)",
+  shell: "aphrody sh",
+  appletsCrate: "src/uutils",
+  forbidUnsafe: true,
 } as const;
 export const GNU_EXTENSIONS = {
-  "standards": "GNU Coding Standards + glibc Linux extensions",
-  "extensions": [
+  standards: "GNU Coding Standards + glibc Linux extensions",
+  extensions: [
     "SO_PEERCRED",
     "SCM_CREDENTIALS",
     "SOCK_NONBLOCK",
@@ -107,16 +95,16 @@ export const GNU_EXTENSIONS = {
     "sed",
     "grep",
     "jq",
-    "column"
-  ]
+    "column",
+  ],
 } as const;
 export const OCI_SPECS = {
-  "runtimeSpec": "1.2.0",
-  "imageSpec": "1.1.0",
-  "distributionSpec": "1.1.0",
-  "engineApi": "1.47",
-  "primaryEngine": "aphrody-labs/kiri@aphrody",
-  "wsl2Purged": true
+  runtimeSpec: "1.2.0",
+  imageSpec: "1.1.0",
+  distributionSpec: "1.1.0",
+  engineApi: "1.47",
+  primaryEngine: "aphrody-labs/kiri@aphrody",
+  wsl2Purged: true,
 } as const;
 
 export const UNIX_CONSTS = {
@@ -173,10 +161,15 @@ export interface struct_sockaddr_un {
   sun_family: number;
   sun_path: Uint8Array;
 }
-export const struct_sockaddr_un = layout<struct_sockaddr_un>("struct sockaddr_un", 110, 2, [
-  ["sun_family", 0, "u16"],
-  ["sun_path", 2, ["u8", 108]],
-]);
+export const struct_sockaddr_un = layout<struct_sockaddr_un>(
+  "struct sockaddr_un",
+  110,
+  2,
+  [
+    ["sun_family", 0, "u16"],
+    ["sun_path", 2, ["u8", 108]],
+  ],
+);
 
 /** struct ucred (<sys/socket.h>): 12 bytes, align 4 — Linux/GNU Unix socket peer credentials (SO_PEERCRED / SCM_CREDENTIALS) */
 export interface struct_ucred {
@@ -199,14 +192,19 @@ export interface struct_sockaddr_vm {
   svm_flags: number;
   svm_zero: Uint8Array;
 }
-export const struct_sockaddr_vm = layout<struct_sockaddr_vm>("struct sockaddr_vm", 16, 4, [
-  ["svm_family", 0, "u16"],
-  ["svm_reserved1", 2, "u16"],
-  ["svm_port", 4, "u32"],
-  ["svm_cid", 8, "u32"],
-  ["svm_flags", 12, "u8"],
-  ["svm_zero", 13, ["u8", 3]],
-]);
+export const struct_sockaddr_vm = layout<struct_sockaddr_vm>(
+  "struct sockaddr_vm",
+  16,
+  4,
+  [
+    ["svm_family", 0, "u16"],
+    ["svm_reserved1", 2, "u16"],
+    ["svm_port", 4, "u32"],
+    ["svm_cid", 8, "u32"],
+    ["svm_flags", 12, "u8"],
+    ["svm_zero", 13, ["u8", 3]],
+  ],
+);
 
 /** struct pollfd (<poll.h>): 8 bytes, align 4 — POSIX.1-2024 poll(2) file descriptor readiness descriptor */
 export interface struct_pollfd {
@@ -225,10 +223,15 @@ export interface struct_timespec {
   tv_sec: bigint;
   tv_nsec: bigint;
 }
-export const struct_timespec = layout<struct_timespec>("struct timespec", 16, 8, [
-  ["tv_sec", 0, "i64"],
-  ["tv_nsec", 8, "i64"],
-]);
+export const struct_timespec = layout<struct_timespec>(
+  "struct timespec",
+  16,
+  8,
+  [
+    ["tv_sec", 0, "i64"],
+    ["tv_nsec", 8, "i64"],
+  ],
+);
 
 /** struct clone_args (<linux/sched.h>): 88 bytes, align 8 — Linux clone3(2) namespace + cgroup v2 atomic container spawn descriptor */
 export interface struct_clone_args {
@@ -244,19 +247,24 @@ export interface struct_clone_args {
   set_tid_size: bigint;
   cgroup: bigint;
 }
-export const struct_clone_args = layout<struct_clone_args>("struct clone_args", 88, 8, [
-  ["flags", 0, "u64"],
-  ["pidfd", 8, "u64"],
-  ["child_tid", 16, "u64"],
-  ["parent_tid", 24, "u64"],
-  ["exit_signal", 32, "u64"],
-  ["stack", 40, "u64"],
-  ["stack_size", 48, "u64"],
-  ["tls", 56, "u64"],
-  ["set_tid", 64, "u64"],
-  ["set_tid_size", 72, "u64"],
-  ["cgroup", 80, "u64"],
-]);
+export const struct_clone_args = layout<struct_clone_args>(
+  "struct clone_args",
+  88,
+  8,
+  [
+    ["flags", 0, "u64"],
+    ["pidfd", 8, "u64"],
+    ["child_tid", 16, "u64"],
+    ["parent_tid", 24, "u64"],
+    ["exit_signal", 32, "u64"],
+    ["stack", 40, "u64"],
+    ["stack_size", 48, "u64"],
+    ["tls", 56, "u64"],
+    ["set_tid", 64, "u64"],
+    ["set_tid_size", 72, "u64"],
+    ["cgroup", 80, "u64"],
+  ],
+);
 
 /** struct open_how (<linux/openat2.h>): 24 bytes, align 8 — Linux openat2(2) confined path resolution flags (RESOLVE_IN_ROOT / RESOLVE_BENEATH) */
 export interface struct_open_how {
@@ -264,11 +272,16 @@ export interface struct_open_how {
   mode: bigint;
   resolve: bigint;
 }
-export const struct_open_how = layout<struct_open_how>("struct open_how", 24, 8, [
-  ["flags", 0, "u64"],
-  ["mode", 8, "u64"],
-  ["resolve", 16, "u64"],
-]);
+export const struct_open_how = layout<struct_open_how>(
+  "struct open_how",
+  24,
+  8,
+  [
+    ["flags", 0, "u64"],
+    ["mode", 8, "u64"],
+    ["resolve", 16, "u64"],
+  ],
+);
 
 /** struct mount_attr (<linux/mount.h>): 32 bytes, align 8 — Linux mount_setattr(2) idmapped and read-only mount attribute descriptor */
 export interface struct_mount_attr {
@@ -277,12 +290,17 @@ export interface struct_mount_attr {
   propagation: bigint;
   userns_fd: bigint;
 }
-export const struct_mount_attr = layout<struct_mount_attr>("struct mount_attr", 32, 8, [
-  ["attr_set", 0, "u64"],
-  ["attr_clr", 8, "u64"],
-  ["propagation", 16, "u64"],
-  ["userns_fd", 24, "u64"],
-]);
+export const struct_mount_attr = layout<struct_mount_attr>(
+  "struct mount_attr",
+  32,
+  8,
+  [
+    ["attr_set", 0, "u64"],
+    ["attr_clr", 8, "u64"],
+    ["propagation", 16, "u64"],
+    ["userns_fd", 24, "u64"],
+  ],
+);
 
 /** struct landlock_ruleset_attr (<linux/landlock.h>): 24 bytes, align 8 — Linux Landlock LSM unprivileged filesystem/network sandbox ruleset attributes */
 export interface struct_landlock_ruleset_attr {
@@ -290,11 +308,12 @@ export interface struct_landlock_ruleset_attr {
   handled_access_net: bigint;
   scoped: bigint;
 }
-export const struct_landlock_ruleset_attr = layout<struct_landlock_ruleset_attr>("struct landlock_ruleset_attr", 24, 8, [
-  ["handled_access_fs", 0, "u64"],
-  ["handled_access_net", 8, "u64"],
-  ["scoped", 16, "u64"],
-]);
+export const struct_landlock_ruleset_attr =
+  layout<struct_landlock_ruleset_attr>("struct landlock_ruleset_attr", 24, 8, [
+    ["handled_access_fs", 0, "u64"],
+    ["handled_access_net", 8, "u64"],
+    ["scoped", 16, "u64"],
+  ]);
 
 /** struct seccomp_data (<linux/seccomp.h>): 64 bytes, align 8 — Linux seccomp-BPF syscall filter input packet */
 export interface struct_seccomp_data {
@@ -303,12 +322,17 @@ export interface struct_seccomp_data {
   instruction_pointer: bigint;
   args: bigint[];
 }
-export const struct_seccomp_data = layout<struct_seccomp_data>("struct seccomp_data", 64, 8, [
-  ["nr", 0, "i32"],
-  ["arch", 4, "u32"],
-  ["instruction_pointer", 8, "u64"],
-  ["args", 16, ["u64", 6]],
-]);
+export const struct_seccomp_data = layout<struct_seccomp_data>(
+  "struct seccomp_data",
+  64,
+  8,
+  [
+    ["nr", 0, "i32"],
+    ["arch", 4, "u32"],
+    ["instruction_pointer", 8, "u64"],
+    ["args", 16, ["u64", 6]],
+  ],
+);
 
 /** struct nlmsghdr (<linux/netlink.h>): 16 bytes, align 4 — Linux Netlink (AF_NETLINK / rtnetlink / nftables) message header */
 export interface struct_nlmsghdr {
@@ -318,13 +342,18 @@ export interface struct_nlmsghdr {
   nlmsg_seq: number;
   nlmsg_pid: number;
 }
-export const struct_nlmsghdr = layout<struct_nlmsghdr>("struct nlmsghdr", 16, 4, [
-  ["nlmsg_len", 0, "u32"],
-  ["nlmsg_type", 4, "u16"],
-  ["nlmsg_flags", 6, "u16"],
-  ["nlmsg_seq", 8, "u32"],
-  ["nlmsg_pid", 12, "u32"],
-]);
+export const struct_nlmsghdr = layout<struct_nlmsghdr>(
+  "struct nlmsghdr",
+  16,
+  4,
+  [
+    ["nlmsg_len", 0, "u32"],
+    ["nlmsg_type", 4, "u16"],
+    ["nlmsg_flags", 6, "u16"],
+    ["nlmsg_seq", 8, "u32"],
+    ["nlmsg_pid", 12, "u32"],
+  ],
+);
 
 /** struct new_utsname (<linux/utsname.h>): 390 bytes, align 1 — Linux uname(2) kernel identity record (6 x 65-byte NUL-terminated fields) */
 export interface struct_new_utsname {
@@ -335,12 +364,16 @@ export interface struct_new_utsname {
   machine: Uint8Array;
   domainname: Uint8Array;
 }
-export const struct_new_utsname = layout<struct_new_utsname>("struct new_utsname", 390, 1, [
-  ["sysname", 0, ["u8", 65]],
-  ["nodename", 65, ["u8", 65]],
-  ["release", 130, ["u8", 65]],
-  ["version", 195, ["u8", 65]],
-  ["machine", 260, ["u8", 65]],
-  ["domainname", 325, ["u8", 65]],
-]);
-
+export const struct_new_utsname = layout<struct_new_utsname>(
+  "struct new_utsname",
+  390,
+  1,
+  [
+    ["sysname", 0, ["u8", 65]],
+    ["nodename", 65, ["u8", 65]],
+    ["release", 130, ["u8", 65]],
+    ["version", 195, ["u8", 65]],
+    ["machine", 260, ["u8", 65]],
+    ["domainname", 325, ["u8", 65]],
+  ],
+);

@@ -1,9 +1,17 @@
 {
   "name": "@aphrody/linux-types",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Linux kernel UAPI for Bun, generated from the kernel itself: struct layouts with read/write codecs, constants, ioctl and syscall tables per arch, and bun:ffi syscall and ioctl helpers",
   "type": "module",
-  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aphrody-labs/aphrody-kit.git",
+    "directory": "packages/linux-types"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -12,9 +20,15 @@
     "./aarch64": "./src/aarch64/index.ts",
     "./unix": "./src/unix/index.ts"
   },
+  "files": [
+    "src",
+    "generated",
+    "README.md"
+  ],
   "scripts": {
-    "check": "bun check",
+    "check": "bun check --no-script",
     "test": "bun test test",
+    "test:aot": "bun test --aot test",
     "gen": "bun gen/gen.ts",
     "headers": "bun gen/headers.ts",
     "polyglot": "bun gen/polyglot.ts --verify --sync-rust"
@@ -22,11 +36,5 @@
   "devDependencies": {
     "@types/bun": "catalog:",
     "typescript": "catalog:"
-  },
-  "license": "MIT OR Apache-2.0",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/aphrody-labs/aphrody-kit.git",
-    "directory": "packages/linux-types"
   }
 }

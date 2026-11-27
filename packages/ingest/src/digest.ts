@@ -58,11 +58,15 @@ export function pyName(p: string): string {
   return segs.at(-1) ?? "";
 }
 
-const rel = (root: string, p: string) => (p === root ? "." : p.slice(root.length + 1));
+const rel = (root: string, p: string) =>
+  p === root ? "." : p.slice(root.length + 1);
 
 /** gitingest `load_ignore_patterns` for .gitignore and .gitingestignore. Directories the walk would
  *  skip are pruned: patterns from inside them are prefixed with their path and cannot match elsewhere. */
-export async function loadIgnorePatterns(root: string, ignore: PathSpec): Promise<string[]> {
+export async function loadIgnorePatterns(
+  root: string,
+  ignore: PathSpec,
+): Promise<string[]> {
   const found: Record<(typeof IGNORE_FILES)[number], string[]> = {
     ".gitignore": [],
     ".gitingestignore": [],
@@ -86,7 +90,10 @@ export async function loadIgnorePatterns(root: string, ignore: PathSpec): Promis
     for (const name of IGNORE_FILES) {
       const e = entries.find((d) => d.name === name && d.isFile());
       if (!e) continue;
-      const pats = parseIgnoreFile(await Bun.file(join(dir, name)).text(), relDir === "." ? "" : relDir);
+      const pats = parseIgnoreFile(
+        await Bun.file(join(dir, name)).text(),
+        relDir === "." ? "" : relDir,
+      );
       found[name].push(...pats);
       spec.add(pats);
     }
@@ -107,7 +114,11 @@ interface Stats {
 }
 
 function limitExceeded(stats: Stats, depth: number): boolean {
-  return depth > MAX_DIRECTORY_DEPTH || stats.totalFiles >= MAX_FILES || stats.totalSize >= MAX_TOTAL_SIZE_BYTES;
+  return (
+    depth > MAX_DIRECTORY_DEPTH ||
+    stats.totalFiles >= MAX_FILES ||
+    stats.totalSize >= MAX_TOTAL_SIZE_BYTES
+  );
 }
 
 function sortKey(n: FsNode): [number, string] {
@@ -137,7 +148,13 @@ function sortChildren(node: FsNode): void {
   node.children = keyed.map(([, c]) => c);
 }
 
-function newNode(type: NodeType, path: string, root: string, depth: number, size = 0): FsNode {
+function newNode(
+  type: NodeType,
+  path: string,
+  root: string,
+  depth: number,
+  size = 0,
+): FsNode {
   return {
     name: pyName(path),
     type,
@@ -151,7 +168,11 @@ function newNode(type: NodeType, path: string, root: string, depth: number, size
   };
 }
 
-async function processNode(node: FsNode, opts: WalkOptions, stats: Stats): Promise<void> {
+async function processNode(
+  node: FsNode,
+  opts: WalkOptions,
+  stats: Stats,
+): Promise<void> {
   if (limitExceeded(stats, node.depth)) return;
   let entries;
   try {
@@ -173,15 +194,36 @@ async function processNode(node: FsNode, opts: WalkOptions, stats: Stats): Promi
       }> => {
         const path = join(node.path, e.name);
         const relPath = rel(opts.root, path);
-        let kind: Kind = e.isSymbolicLink() ? "symlink" : e.isFile() ? "file" : e.isDirectory() ? "dir" : "other";
-        if (kind === "other" && !e.isFIFO() && !e.isSocket() && !e.isBlockDevice() && !e.isCharacterDevice()) {
+        let kind: Kind = e.isSymbolicLink()
+          ? "symlink"
+          : e.isFile()
+            ? "file"
+            : e.isDirectory()
+              ? "dir"
+              : "other";
+        if (
+          kind === "other" &&
+          !e.isFIFO() &&
+          !e.isSocket() &&
+          !e.isBlockDevice() &&
+          !e.isCharacterDevice()
+        ) {
           const s = await lstat(path).catch(() => null);
-          if (s) kind = s.isSymbolicLink() ? "symlink" : s.isFile() ? "file" : s.isDirectory() ? "dir" : "other";
+          if (s)
+            kind = s.isSymbolicLink()
+              ? "symlink"
+              : s.isFile()
+                ? "file"
+                : s.isDirectory()
+                  ? "dir"
+                  : "other";
         }
         let size = 0;
         let isDir = kind === "dir";
-        if (kind === "file") size = (await stat(path).catch(() => null))?.size ?? 0;
-        else if (kind === "symlink") isDir = (await stat(path).catch(() => null))?.isDirectory() ?? false;
+        if (kind === "file")
+          size = (await stat(path).catch(() => null))?.size ?? 0;
+        else if (kind === "symlink")
+          isDir = (await stat(path).catch(() => null))?.isDirectory() ?? false;
         return { path, relPath, kind, size, isDir };
       },
     ),
@@ -201,7 +243,9 @@ async function processNode(node: FsNode, opts: WalkOptions, stats: Stats): Promi
       if (stats.totalSize + k.size > MAX_TOTAL_SIZE_BYTES) continue;
       stats.totalFiles++;
       stats.totalSize += k.size;
-      node.children.push(newNode("FILE", k.path, opts.root, node.depth + 1, k.size));
+      node.children.push(
+        newNode("FILE", k.path, opts.root, node.depth + 1, k.size),
+      );
       node.size += k.size;
       node.fileCount++;
     } else if (k.kind === "dir") {
@@ -218,7 +262,10 @@ async function processNode(node: FsNode, opts: WalkOptions, stats: Stats): Promi
 }
 
 /** Walk `dir` (inside `opts.root`) into a gitingest node tree. */
-export async function walkDirectory(dir: string, opts: WalkOptions): Promise<FsNode> {
+export async function walkDirectory(
+  dir: string,
+  opts: WalkOptions,
+): Promise<FsNode> {
   const root = newNode("DIRECTORY", dir, opts.root, 0);
   await processNode(root, opts, { totalFiles: 0, totalSize: 0 });
   return root;
@@ -262,7 +309,8 @@ const universalNewlines = (s: string) => s.replace(/\r\n?/g, "\n");
 /** gitingest `FileSystemNode.content`. */
 export async function readContent(node: FsNode): Promise<string> {
   if (node.type === "SYMLINK") return "";
-  if (node.type === "DIRECTORY") throw new Error("Cannot read content of a directory node");
+  if (node.type === "DIRECTORY")
+    throw new Error("Cannot read content of a directory node");
   let bytes: Uint8Array;
   try {
     bytes = await Bun.file(node.path).bytes();
@@ -271,7 +319,9 @@ export async function readContent(node: FsNode): Promise<string> {
   }
   if (node.path.endsWith(".ipynb") && pyName(node.path) !== ".ipynb") {
     try {
-      return processNotebook(universalNewlines(new TextDecoder().decode(bytes)));
+      return processNotebook(
+        universalNewlines(new TextDecoder().decode(bytes)),
+      );
     } catch (e) {
       return `Error processing notebook: ${(e as Error).message}`;
     }
@@ -288,7 +338,8 @@ export async function readContent(node: FsNode): Promise<string> {
 }
 
 function collectFiles(node: FsNode, out: FsNode[] = []): FsNode[] {
-  if (node.type === "DIRECTORY") for (const c of node.children) collectFiles(c, out);
+  if (node.type === "DIRECTORY")
+    for (const c of node.children) collectFiles(c, out);
   else out.push(node);
   return out;
 }
@@ -303,11 +354,15 @@ export async function loadContents(node: FsNode): Promise<void> {
       f.content = await readContent(f);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(READ_CONCURRENCY, files.length) }, worker));
+  await Promise.all(
+    Array.from({ length: Math.min(READ_CONCURRENCY, files.length) }, worker),
+  );
 }
 
 function contentString(node: FsNode): string {
-  const header = `${node.type}: ${node.pathStr}` + (node.type === "SYMLINK" ? ` -> ${node.linkName}` : "");
+  const header =
+    `${node.type}: ${node.pathStr}` +
+    (node.type === "SYMLINK" ? ` -> ${node.linkName}` : "");
   return [SEPARATOR, header, SEPARATOR, node.content ?? ""].join("\n") + "\n\n";
 }
 
@@ -316,7 +371,12 @@ function gatherContents(node: FsNode): string {
   return node.children.map(gatherContents).join("\n");
 }
 
-function treeStructure(q: QueryInfo, node: FsNode, prefix = "", isLast = true): string {
+function treeStructure(
+  q: QueryInfo,
+  node: FsNode,
+  prefix = "",
+  isLast = true,
+): string {
   if (!node.name) node.name = q.slug;
   let name = node.name;
   if (node.type === "DIRECTORY") name += "/";
@@ -324,16 +384,23 @@ function treeStructure(q: QueryInfo, node: FsNode, prefix = "", isLast = true): 
   let out = `${prefix}${isLast ? "└── " : "├── "}${name}\n`;
   if (node.type === "DIRECTORY" && node.children.length) {
     const p = prefix + (isLast ? "    " : "│   ");
-    node.children.forEach((c, i) => (out += treeStructure(q, c, p, i === node.children.length - 1)));
+    node.children.forEach(
+      (c, i) => (out += treeStructure(q, c, p, i === node.children.length - 1)),
+    );
   }
   return out;
 }
 
 function summaryPrefix(q: QueryInfo, singleFile: boolean): string {
   const parts: string[] = [];
-  parts.push(q.userName ? `Repository: ${q.userName}/${q.repoName}` : `Directory: ${q.slug}`);
+  parts.push(
+    q.userName
+      ? `Repository: ${q.userName}/${q.repoName}`
+      : `Directory: ${q.slug}`,
+  );
   if (q.tag) parts.push(`Tag: ${q.tag}`);
-  else if (q.branch && q.branch !== "main" && q.branch !== "master") parts.push(`Branch: ${q.branch}`);
+  else if (q.branch && q.branch !== "main" && q.branch !== "master")
+    parts.push(`Branch: ${q.branch}`);
   if (q.commit) parts.push(`Commit: ${q.commit}`);
   if (q.subpath !== "/" && !singleFile) parts.push(`Subpath: ${q.subpath}`);
   return parts.join("\n") + "\n";
@@ -357,7 +424,8 @@ export interface Digest {
 export async function formatNode(node: FsNode, q: QueryInfo): Promise<Digest> {
   const single = node.type === "FILE";
   let summary = summaryPrefix(q, single);
-  if (node.type === "DIRECTORY") summary += `Files analyzed: ${node.fileCount}\n`;
+  if (node.type === "DIRECTORY")
+    summary += `Files analyzed: ${node.fileCount}\n`;
   else if (single) {
     summary += `File: ${node.name}\n`;
     summary += `Lines: ${countLines(node.content ?? "").toLocaleString("en-US")}\n`;

@@ -17,7 +17,13 @@ export class JavaError extends Error {
 
 /** brand of class proxies (a user object with a `$class` key must never be mistaken for one) */
 const JCLASS = Symbol.for("aphrody.ghidra.jclass");
-const RESERVED = new Set(["then", "toJSON", "constructor", "valueOf", "inspect"]);
+const RESERVED = new Set([
+  "then",
+  "toJSON",
+  "constructor",
+  "valueOf",
+  "inspect",
+]);
 
 export interface JObject {
   readonly $h: number;
@@ -60,14 +66,20 @@ export class Session {
   #proc: Subprocess<"pipe", "pipe", any> | undefined;
   #errTail = "";
   #next = 1;
-  #pending = new Map<number, { res: (v: any) => void; rej: (e: Error) => void }>();
+  #pending = new Map<
+    number,
+    { res: (v: any) => void; rej: (e: Error) => void }
+  >();
   #buf = "";
   #release: number[] = [];
   /** live proxies per Java handle id (the bridge returns the same id for the same object) */
   #refs = new Map<number, number>();
   #registry = new FinalizationRegistry<number>((h) => {
     const n = (this.#refs.get(h) ?? 1) - 1;
-    if (n > 0) { this.#refs.set(h, n); return; }
+    if (n > 0) {
+      this.#refs.set(h, n);
+      return;
+    }
     this.#refs.delete(h);
     this.#release.push(h);
     if (this.#release.length === 1) queueMicrotask(() => this.#flushRelease());
@@ -75,25 +87,58 @@ export class Session {
   closed = false;
 
   static async start(opts: StartOptions = {}): Promise<Session> {
-    const install = opts.installDir ?? process.env.GHIDRA_INSTALL_DIR ?? findInstall();
-    if (!install) throw new Error("Ghidra install dir not found: set GHIDRA_INSTALL_DIR");
-    const java = opts.javaBin ?? (process.env.GHIDRA_JAVA ?? "java");
-    
+    const install =
+      opts.installDir ?? process.env.GHIDRA_INSTALL_DIR ?? findInstall();
+    if (!install)
+      throw new Error("Ghidra install dir not found: set GHIDRA_INSTALL_DIR");
+    const java = opts.javaBin ?? process.env.GHIDRA_JAVA ?? "java";
+
     const sep = process.platform === "win32" ? ";" : ":";
-    const utility = join(install, "Ghidra", "Framework", "Utility", "lib", "Utility.jar");
+    const utility = join(
+      install,
+      "Ghidra",
+      "Framework",
+      "Utility",
+      "lib",
+      "Utility.jar",
+    );
     const ls = join(install, "support", "LaunchSupport.jar");
     const classes = opts.bridgeClasses ?? (await compileBridge(java, utility));
     let vmargs: string[] = [];
-    const r = Bun.spawnSync([java, "-cp", ls, "LaunchSupport", install, "-vmargs"]);
-    if (r.exitCode === 0) vmargs = r.stdout.toString().split(/\r?\n/).filter(Boolean);
-    if (!vmargs.length) vmargs = ["-Djava.system.class.loader=ghidra.GhidraClassLoader", "-Dfile.encoding=UTF8", "-Xshare:off"];
+    const r = Bun.spawnSync([
+      java,
+      "-cp",
+      ls,
+      "LaunchSupport",
+      install,
+      "-vmargs",
+    ]);
+    if (r.exitCode === 0)
+      vmargs = r.stdout.toString().split(/\r?\n/).filter(Boolean);
+    if (!vmargs.length)
+      vmargs = [
+        "-Djava.system.class.loader=ghidra.GhidraClassLoader",
+        "-Dfile.encoding=UTF8",
+        "-Xshare:off",
+      ];
     const args = [
-      java, ...vmargs, `-Xmx${opts.maxMemory ?? "2g"}`, "-Djava.awt.headless=true",
-      `-Dghidra.install.dir=${install}`, ...(opts.jvmArgs ?? []),
-      "-cp", [utility, classes, ...(opts.classpath ?? [])].join(sep), "ghidra.Ghidra", "GhidraBridge",
+      java,
+      ...vmargs,
+      `-Xmx${opts.maxMemory ?? "2g"}`,
+      "-Djava.awt.headless=true",
+      `-Dghidra.install.dir=${install}`,
+      ...(opts.jvmArgs ?? []),
+      "-cp",
+      [utility, classes, ...(opts.classpath ?? [])].join(sep),
+      "ghidra.Ghidra",
+      "GhidraBridge",
     ];
     const s = new Session();
-    s.#proc = Bun.spawn(args, { stdin: "pipe", stdout: "pipe", stderr: opts.verbose ? "inherit" : "pipe" });
+    s.#proc = Bun.spawn(args, {
+      stdin: "pipe",
+      stdout: "pipe",
+      stderr: opts.verbose ? "inherit" : "pipe",
+    });
     if (!opts.verbose) void s.#drainStderr();
     s.#pump();
     await s.ping();
@@ -103,7 +148,11 @@ export class Session {
   /** Connect to an already running bridge through custom pipes (tests, remote sockets). */
   static fromProcess(cmd: string[]): Session {
     const s = new Session();
-    s.#proc = Bun.spawn(cmd, { stdin: "pipe", stdout: "pipe", stderr: "inherit" });
+    s.#proc = Bun.spawn(cmd, {
+      stdin: "pipe",
+      stdout: "pipe",
+      stderr: "inherit",
+    });
     s.#pump();
     return s;
   }
@@ -112,8 +161,14 @@ export class Session {
   async #drainStderr() {
     const dec = new TextDecoder();
     try {
-      for await (const chunk of this.#proc!.stderr as ReadableStream<Uint8Array>) this.#errTail = (this.#errTail + dec.decode(chunk, { stream: true })).slice(-4096);
-    } catch { /* process gone */ }
+      for await (const chunk of this.#proc!
+        .stderr as ReadableStream<Uint8Array>)
+        this.#errTail = (
+          this.#errTail + dec.decode(chunk, { stream: true })
+        ).slice(-4096);
+    } catch {
+      /* process gone */
+    }
   }
 
   async #pump() {
@@ -133,7 +188,11 @@ export class Session {
     this.#buf += dec.decode();
     if (this.#buf.trim()) this.#onLine(this.#buf.trim()); // final fragment without a newline
     this.#buf = "";
-    this.#failAll(new Error("bridge exited" + (this.#errTail ? `: ${this.#errTail.trim()}` : "")));
+    this.#failAll(
+      new Error(
+        "bridge exited" + (this.#errTail ? `: ${this.#errTail.trim()}` : ""),
+      ),
+    );
   }
 
   #failAll(e: Error) {
@@ -144,16 +203,21 @@ export class Session {
 
   #onLine(line: string) {
     let m: any;
-    try { m = JSON.parse(line); } catch {
+    try {
+      m = JSON.parse(line);
+    } catch {
       // protocol corruption: nothing pending can be matched reliably any more
-      process.stderr.write(`ghidra bridge: unparseable line: ${line.slice(0, 200)}\n`);
+      process.stderr.write(
+        `ghidra bridge: unparseable line: ${line.slice(0, 200)}\n`,
+      );
       this.#failAll(new Error("bridge protocol error: unparseable response"));
       return;
     }
     const p = this.#pending.get(m.id);
     if (!p) return;
     this.#pending.delete(m.id);
-    if (m.error) p.rej(new JavaError(m.error.type, m.error.message, m.error.trace));
+    if (m.error)
+      p.rej(new JavaError(m.error.type, m.error.message, m.error.trace));
     else p.res(this.decode(m.result));
   }
 
@@ -175,22 +239,36 @@ export class Session {
 
   #flushRelease() {
     const hs = this.#release.splice(0);
-    if (hs.length && !this.closed) void this.#send({ op: "release", hs }).catch(() => {});
+    if (hs.length && !this.closed)
+      void this.#send({ op: "release", hs }).catch(() => {});
   }
 
-  ping() { return this.#send({ op: "ping" }); }
+  ping() {
+    return this.#send({ op: "ping" });
+  }
 
   encode(v: any): any {
     if (v === null || v === undefined) return null;
     if (typeof v === "bigint") return { $long: v.toString() };
-    if (v instanceof Uint8Array) return { $bytes: Buffer.from(v).toString("base64") };
+    if (v instanceof Uint8Array)
+      return { $bytes: Buffer.from(v).toString("base64") };
     if (Array.isArray(v)) return v.map((x) => this.encode(x));
     if (typeof v === "object") {
       if (typeof v.$h === "number") return { $h: v.$h };
-      if (v[JCLASS] === true && typeof v.$class === "string") return { $class: v.$class };
-      if (v.$arr) return { $arr: v.$arr, v: (v.v as unknown[]).map((x) => this.encode(x)) };
-      if (Object.getPrototypeOf(v) === Object.prototype && !Object.keys(v).some((k) => k.startsWith("$")))
-        throw new TypeError("cannot pass a plain object to Java: use Session.array(), a Java Map handle, or a primitive");
+      if (v[JCLASS] === true && typeof v.$class === "string")
+        return { $class: v.$class };
+      if (v.$arr)
+        return {
+          $arr: v.$arr,
+          v: (v.v as unknown[]).map((x) => this.encode(x)),
+        };
+      if (
+        Object.getPrototypeOf(v) === Object.prototype &&
+        !Object.keys(v).some((k) => k.startsWith("$"))
+      )
+        throw new TypeError(
+          "cannot pass a plain object to Java: use Session.array(), a Java Map handle, or a primitive",
+        );
     }
     return v;
   }
@@ -219,7 +297,8 @@ export class Session {
       $str: () => self.#send({ op: "str", h }),
       $list: () => self.#send({ op: "list", h }),
       $field: (f: string) => self.#send({ op: "field", h, f }),
-      $setField: (f: string, v: unknown) => self.#send({ op: "setfield", h, f, a: [self.encode(v)] }),
+      $setField: (f: string, v: unknown) =>
+        self.#send({ op: "setfield", h, f, a: [self.encode(v)] }),
       $instanceOf: (cls: string) => self.#send({ op: "instanceof", h, c: cls }),
       /** drops this proxy's reference; the Java handle is released only when no other proxy shares it */
       $release: async () => {
@@ -243,7 +322,13 @@ export class Session {
       get(t, name) {
         if (typeof name === "symbol" || name in t) return t[name as string];
         if (RESERVED.has(name)) return undefined;
-        return (...args: unknown[]) => self.#send({ op: "call", h, m: name, a: args.map((x) => self.encode(x)) });
+        return (...args: unknown[]) =>
+          self.#send({
+            op: "call",
+            h,
+            m: name,
+            a: args.map((x) => self.encode(x)),
+          });
       },
     }));
     this.#refs.set(h, (this.#refs.get(h) ?? 0) + 1);
@@ -259,37 +344,62 @@ export class Session {
     const meta: Record<string, unknown> = {
       $class: name,
       [JCLASS]: true,
-      new_: (...args: unknown[]) => self.#send({ op: "new", c: name, a: args.map((x) => self.encode(x)) }),
+      new_: (...args: unknown[]) =>
+        self.#send({ op: "new", c: name, a: args.map((x) => self.encode(x)) }),
       $field: (f: string) => self.#send({ op: "field", c: name, f }),
-      $setField: (f: string, v: unknown) => self.#send({ op: "setfield", c: name, f, a: [self.encode(v)] }),
+      $setField: (f: string, v: unknown) =>
+        self.#send({ op: "setfield", c: name, f, a: [self.encode(v)] }),
       toString: () => `[java class ${name}]`,
     };
     return new Proxy(meta, {
       get(t, m) {
         if (typeof m === "symbol" || m in t) return t[m as string];
         if (RESERVED.has(m)) return undefined;
-        return (...args: unknown[]) => self.#send({ op: "static", c: name, m, a: args.map((x) => self.encode(x)) });
+        return (...args: unknown[]) =>
+          self.#send({
+            op: "static",
+            c: name,
+            m,
+            a: args.map((x) => self.encode(x)),
+          });
       },
     }) as unknown as JClass;
   }
 
   /** Several requests in one round trip. */
   async batch(reqs: Array<Record<string, unknown>>): Promise<any[]> {
-    const rs: any[] = await this.#send({ op: "batch", reqs: reqs.map((r, i) => ({ id: i, ...r })) });
-    return rs.map((r) => { if (r.error) throw new JavaError(r.error.type, r.error.message, r.error.trace); return this.decode(r.result); });
+    const rs: any[] = await this.#send({
+      op: "batch",
+      reqs: reqs.map((r, i) => ({ id: i, ...r })),
+    });
+    return rs.map((r) => {
+      if (r.error)
+        throw new JavaError(r.error.type, r.error.message, r.error.trace);
+      return this.decode(r.result);
+    });
   }
 
   async newObject(cls: string, ...args: unknown[]): Promise<any> {
-    return this.#send({ op: "new", c: cls, a: args.map((x) => this.encode(x)) });
+    return this.#send({
+      op: "new",
+      c: cls,
+      a: args.map((x) => this.encode(x)),
+    });
   }
 
   /** Typed Java array argument (e.g. String[]). */
-  static array(elemType: string, v: unknown[]) { return { $arr: elemType, v }; }
+  static array(elemType: string, v: unknown[]) {
+    return { $arr: elemType, v };
+  }
 
   async close() {
     if (this.closed) return;
     this.closed = true;
-    try { this.#proc!.stdin.end(); } catch { /* ignore */ }
+    try {
+      this.#proc!.stdin.end();
+    } catch {
+      /* ignore */
+    }
     this.#proc!.kill();
     await this.#proc!.exited;
   }
@@ -297,10 +407,13 @@ export class Session {
 
 export function findInstall(): string | undefined {
   const cands = [join(homedir(), ".local/share/ghidra")];
-  if (process.env.GHIDRA_INSTALL_DIR) cands.unshift(process.env.GHIDRA_INSTALL_DIR);
+  if (process.env.GHIDRA_INSTALL_DIR)
+    cands.unshift(process.env.GHIDRA_INSTALL_DIR);
   const lastrun = join(homedir(), ".config/ghidra/lastrun");
   if (existsSync(lastrun)) {
-    const m = readFileSync(lastrun, "utf8").match(/^GHIDRA_INSTALL_DIR\s*[=:]\s*(.+)$/m);
+    const m = readFileSync(lastrun, "utf8").match(
+      /^GHIDRA_INSTALL_DIR\s*[=:]\s*(.+)$/m,
+    );
     if (m) cands.unshift(m[1]!.trim());
   }
   return cands.find((c) => existsSync(join(c, "support", "LaunchSupport.jar")));
@@ -309,12 +422,31 @@ export function findInstall(): string | undefined {
 async function compileBridge(java: string, utility: string): Promise<string> {
   const src = join(import.meta.dir, "..", "bridge", "Bridge.java");
   const gsrc = join(dirname(src), "GhidraBridge.java");
-  const stamp = new Bun.CryptoHasher("sha1").update(readFileSync(src)).update(readFileSync(gsrc)).digest("hex").slice(0, 12);
-  const out = join(process.env.XDG_CACHE_HOME ?? join(homedir() || tmpdir(), ".cache"), "aphrody-ghidra", `bridge-${stamp}`);
+  const stamp = new Bun.CryptoHasher("sha1")
+    .update(readFileSync(src))
+    .update(readFileSync(gsrc))
+    .digest("hex")
+    .slice(0, 12);
+  const out = join(
+    process.env.XDG_CACHE_HOME ?? join(homedir() || tmpdir(), ".cache"),
+    "aphrody-ghidra",
+    `bridge-${stamp}`,
+  );
   if (existsSync(join(out, "GhidraBridge.class"))) return out;
   mkdirSync(out, { recursive: true });
-  const javac = /java(\.exe)?$/i.test(java) ? java.replace(/java(\.exe)?$/i, (m) => "javac" + m.slice(4)) : "javac";
-  const r = Bun.spawnSync([javac, "-nowarn", "-cp", utility, "-d", out, src, gsrc]);
+  const javac = /java(\.exe)?$/i.test(java)
+    ? java.replace(/java(\.exe)?$/i, (m) => "javac" + m.slice(4))
+    : "javac";
+  const r = Bun.spawnSync([
+    javac,
+    "-nowarn",
+    "-cp",
+    utility,
+    "-d",
+    out,
+    src,
+    gsrc,
+  ]);
   if (r.exitCode !== 0) throw new Error("javac failed: " + r.stderr.toString());
   return out;
 }

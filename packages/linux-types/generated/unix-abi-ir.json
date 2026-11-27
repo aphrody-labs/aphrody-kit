@@ -64,28 +64,16 @@
       "wayland": {
         "env": "WAYLAND_DISPLAY",
         "defaultSocket": "$XDG_RUNTIME_DIR/wayland-0",
-        "globals": [
-          "wl_display",
-          "wl_registry",
-          "wl_compositor",
-          "xdg_wm_base"
-        ]
+        "globals": ["wl_display", "wl_registry", "wl_compositor", "xdg_wm_base"]
       },
       "systemd": {
         "notifyEnv": "NOTIFY_SOCKET",
         "socketType": "SOCK_DGRAM",
-        "activationEnvs": [
-          "LISTEN_FDS",
-          "LISTEN_PID",
-          "LISTEN_FDNAMES"
-        ]
+        "activationEnvs": ["LISTEN_FDS", "LISTEN_PID", "LISTEN_FDNAMES"]
       },
       "osRelease": {
         "spec": "os-release(5)",
-        "paths": [
-          "/etc/os-release",
-          "/usr/lib/os-release"
-        ]
+        "paths": ["/etc/os-release", "/usr/lib/os-release"]
       }
     },
     "posix": {

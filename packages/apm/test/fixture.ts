@@ -37,14 +37,24 @@ export async function write(root: string, files: Record<string, string>) {
 }
 
 /** A git repository at `dir` holding `files`, committed (and tagged when `tag`). Returns its file:// URL. */
-export async function repo(dir: string, files: Record<string, string>, tag?: string): Promise<string> {
+export async function repo(
+  dir: string,
+  files: Record<string, string>,
+  tag?: string,
+): Promise<string> {
   await write(dir, files);
-  await $`git init -q -b main && git add -A && git commit -qm init`.cwd(dir).quiet();
+  await $`git init -q -b main && git add -A && git commit -qm init`
+    .cwd(dir)
+    .quiet();
   if (tag) await $`git tag ${tag}`.cwd(dir).quiet();
   return `file://${dir}`;
 }
 
-export async function commit(dir: string, files: Record<string, string>, tag?: string) {
+export async function commit(
+  dir: string,
+  files: Record<string, string>,
+  tag?: string,
+) {
   await write(dir, files);
   await $`git add -A && git commit -qm change`.cwd(dir).quiet();
   if (tag) await $`git tag ${tag}`.cwd(dir).quiet();
@@ -52,7 +62,12 @@ export async function commit(dir: string, files: Record<string, string>, tag?: s
 
 /** Run `agentkit apm …` in `cwd`; stdout, stderr and the exit code. */
 export async function apm(cwd: string, ...args: string[]) {
-  const p = Bun.spawn([process.execPath, CLI, ...args], { cwd, env: process.env, stdout: "pipe", stderr: "pipe" });
+  const p = Bun.spawn([process.execPath, CLI, ...args], {
+    cwd,
+    env: process.env,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
   const [stdout, stderr, code] = await Promise.all([
     new Response(p.stdout).text(),
     new Response(p.stderr).text(),
@@ -61,4 +76,5 @@ export async function apm(cwd: string, ...args: string[]) {
   return { stdout, stderr, code };
 }
 
-export const skill = (name: string, body = "Body.") => `---\nname: ${name}\ndescription: ${name} skill\n---\n${body}\n`;
+export const skill = (name: string, body = "Body.") =>
+  `---\nname: ${name}\ndescription: ${name} skill\n---\n${body}\n`;

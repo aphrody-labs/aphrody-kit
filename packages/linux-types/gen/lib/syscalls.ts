@@ -21,8 +21,16 @@ export async function collectSyscalls(tu: Tu): Promise<SyscallTable> {
   const source = join(tu.workDir, "unistd.c");
   await writeFile(source, "#include <asm/unistd.h>\n");
   const macros = await readMacros(tu.cflags, source, tu.includeDir, tu.stubDir);
-  const wanted = [...macros.objectLike.values()].filter((macro) => /^__NR_[A-Za-z0-9_]+$/.test(macro.name));
-  const results = await evaluate(tu.cflags, source, wanted.map((macro) => ({ key: macro.name, expr: macro.name })), tu.workDir, "syscalls");
+  const wanted = [...macros.objectLike.values()].filter((macro) =>
+    /^__NR_[A-Za-z0-9_]+$/.test(macro.name),
+  );
+  const results = await evaluate(
+    tu.cflags,
+    source,
+    wanted.map((macro) => ({ key: macro.name, expr: macro.name })),
+    tu.workDir,
+    "syscalls",
+  );
   const syscalls: SyscallTable["syscalls"] = [];
   let declaredCount: number | null = null;
   for (const macro of wanted) {

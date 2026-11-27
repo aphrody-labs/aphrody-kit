@@ -188,10 +188,16 @@ describe("kernel", () => {
   test("android branch analysis from gitiles files", () => {
     const t = parseAndroid(
       "android18-7.3",
-      { commit: "8cb307d9ca5e", message: "x\nbody", committer: { time: "Fri Nov 13 14:41:47 2026 -0800" } },
       {
-        makefile: "VERSION = 7\nPATCHLEVEL = 3\nSUBLEVEL = 0\nEXTRAVERSION =\nNAME = Baby Opossum Posse\n",
-        constants: "KMI_GENERATION=0\nCLANG_VERSION=\"r596125\"\nRUSTC_VERSION=\"1.96.0\"\n",
+        commit: "8cb307d9ca5e",
+        message: "x\nbody",
+        committer: { time: "Fri Nov 13 14:41:47 2026 -0800" },
+      },
+      {
+        makefile:
+          "VERSION = 7\nPATCHLEVEL = 3\nSUBLEVEL = 0\nEXTRAVERSION =\nNAME = Baby Opossum Posse\n",
+        constants:
+          'KMI_GENERATION=0\nCLANG_VERSION="r596125"\nRUSTC_VERSION="1.96.0"\n',
         bazel: "kmi_enforced = False",
         defconfig: "CONFIG_RUST=y\nCONFIG_ANDROID_BINDER_IPC_RUST=y\n",
       },
@@ -205,7 +211,13 @@ describe("kernel", () => {
       head: { date: "2026-11-13T22:41:47.000Z", subject: "x" },
     });
     expect(t.kmi.phase).toBe("development");
-    expect(parseAndroid("b", {}, { makefile: "", constants: "", bazel: "", defconfig: "" })).toBeNull();
+    expect(
+      parseAndroid(
+        "b",
+        {},
+        { makefile: "", constants: "", bazel: "", defconfig: "" },
+      ),
+    ).toBeNull();
     const ks = emptyKernel();
     ks.android = { [t.branch]: t };
     expect(buildKernel(ks).android[0]!.branch).toBe("android18-7.3");

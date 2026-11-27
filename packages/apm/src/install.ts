@@ -4,16 +4,51 @@
 import { Glob } from "bun";
 import { existsSync } from "node:fs";
 import { cp, mkdir, readdir, rm } from "node:fs/promises";
-import { basename, dirname, join, normalize, relative, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  join,
+  normalize,
+  relative,
+  resolve,
+} from "node:path";
 import { home, logger } from "../../core/src/index.ts";
 import { deploy, undeploy } from "./deploy.ts";
 import { checkout, resolveRef, type Remote } from "./git.ts";
 import { applyHooks, readHooks, type HookGroups } from "./hooks.ts";
-import { deployed, emptyLock, hashTree, readLock, writeLock, hashFile, type Lock, type LockedDep } from "./lockfile.ts";
-import { deps, manifestTargets, MODULES, readManifest, type Manifest, type McpDecl } from "./manifest.ts";
+import {
+  deployed,
+  emptyLock,
+  hashTree,
+  readLock,
+  writeLock,
+  hashFile,
+  type Lock,
+  type LockedDep,
+} from "./lockfile.ts";
+import {
+  deps,
+  manifestTargets,
+  MODULES,
+  readManifest,
+  type Manifest,
+  type McpDecl,
+} from "./manifest.ts";
 import { resolvePlugin } from "./marketplace.ts";
-import { configFile, isSelfDefined, resolveServer, serverKey, writeConfig, type Server } from "./mcp.ts";
-import { loadPolicy, dependencyViolations, mcpViolations, type Policy } from "./policy.ts";
+import {
+  configFile,
+  isSelfDefined,
+  resolveServer,
+  serverKey,
+  writeConfig,
+  type Server,
+} from "./mcp.ts";
+import {
+  loadPolicy,
+  dependencyViolations,
+  mcpViolations,
+  type Policy,
+} from "./policy.ts";
 import { discover, isFile, type Primitive } from "./primitives.ts";
 import { installDir, isFilePrimitive, key, type Dep } from "./ref.ts";
 import { get, userRoot } from "./store.ts";
@@ -83,7 +118,9 @@ function childOf(parent: Node, child: Dep, repoRoot: string): Dep {
   const abs = resolve(parent.src, child.local!);
   const rel = relative(repoRoot, abs).replaceAll("\\", "/");
   if (rel.startsWith("..") || resolve(repoRoot, rel) !== abs)
-    throw new InstallError(`${parent.key}: ${child.local} leaves the repository`);
+    throw new InstallError(
+      `${parent.key}: ${child.local} leaves the repository`,
+    );
   return {
     ...parent.dep,
     decl: child.decl,
@@ -105,7 +142,10 @@ async function materialize(node: Node, root: string, dryRun?: boolean) {
   } else
     await cp(node.src, dest, {
       recursive: true,
-      filter: (s) => !/[\\/](\.git|apm_modules|node_modules)([\\/]|$)/.test(s.slice(node.src.length)),
+      filter: (s) =>
+        !/[\\/](\.git|apm_modules|node_modules)([\\/]|$)/.test(
+          s.slice(node.src.length),
+        ),
     });
   return dest;
 }
@@ -118,7 +158,12 @@ export async function resolveGraph(
   warnings: string[],
 ): Promise<Node[]> {
   const { root } = o.scope;
-  const queue: { dep: Dep & { dev?: boolean }; depth: number; parent?: Node; repoRoot?: string }[] = deps(m, root, {
+  const queue: {
+    dep: Dep & { dev?: boolean };
+    depth: number;
+    parent?: Node;
+    repoRoot?: string;
+  }[] = deps(m, root, {
     prod: o.prod,
   }).map((dep) => ({ dep, depth: 1 }));
   const nodes = new Map<string, Node>();
@@ -130,10 +175,15 @@ export async function resolveGraph(
     let marketplace: string | undefined;
     if (dep.kind === "marketplace") {
       marketplace = `${dep.name}@${dep.marketplace}`;
-      const locked = previous?.dependencies.find((d) => d.marketplace === marketplace);
+      const locked = previous?.dependencies.find(
+        (d) => d.marketplace === marketplace,
+      );
       dep =
         locked && !wantsUpdate(o, locked.key) && !o.frozen
-          ? { ...(await resolvePlugin(dep)), ref: locked.resolved_commit ?? undefined }
+          ? {
+              ...(await resolvePlugin(dep)),
+              ref: locked.resolved_commit ?? undefined,
+            }
           : await resolvePlugin(dep);
     }
     if (parent) dep = childOf(parent, dep, repoRoots.get(parent.key)!);
@@ -142,7 +192,9 @@ export async function resolveGraph(
     const installPath = installDir(dep);
     const clash = paths.get(installPath.toLowerCase());
     if (clash)
-      throw new InstallError(`${k} and ${clash} both install to ${MODULES}/${installPath}; set alias: on one of them`);
+      throw new InstallError(
+        `${k} and ${clash} both install to ${MODULES}/${installPath}; set alias: on one of them`,
+      );
     paths.set(installPath.toLowerCase(), k);
     const node: Node = {
       dep,
@@ -156,13 +208,18 @@ export async function resolveGraph(
     };
     if (dep.kind === "git") {
       const locked = previous?.dependencies.find((d) => d.key === k);
-      const sameRef = locked?.resolved_commit && (locked.resolved_ref ?? "HEAD") === (dep.ref ?? "HEAD");
+      const sameRef =
+        locked?.resolved_commit &&
+        (locked.resolved_ref ?? "HEAD") === (dep.ref ?? "HEAD");
       if (o.frozen && !sameRef)
         throw new InstallError(
           `--frozen: ${k}${dep.ref ? `#${dep.ref}` : ""} is not in ${"apm.lock.yaml"} at that ref (run agentkit apm install)`,
         );
       node.remote =
-        parent?.remote && parent.dep.kind === "git" && parent.dep.url === dep.url && parent.dep.ref === dep.ref
+        parent?.remote &&
+        parent.dep.kind === "git" &&
+        parent.dep.url === dep.url &&
+        parent.dep.ref === dep.ref
           ? parent.remote
           : sameRef && !wantsUpdate(o, k)
             ? { sha: locked!.resolved_commit!, ref: dep.ref ?? "HEAD" }
@@ -171,13 +228,19 @@ export async function resolveGraph(
       node.remote = { ...node.remote, sha: co.sha };
       repoRoots.set(k, co.dir);
       node.src = dep.path ? join(co.dir, dep.path) : co.dir;
-      if (!existsSync(node.src)) throw new InstallError(`${k}: ${dep.path} does not exist at ${co.sha.slice(0, 7)}`);
+      if (!existsSync(node.src))
+        throw new InstallError(
+          `${k}: ${dep.path} does not exist at ${co.sha.slice(0, 7)}`,
+        );
     } else {
       node.src = dep.abs!;
       repoRoots.set(k, dep.abs!);
-      if (!existsSync(node.src)) throw new InstallError(`${k}: ${dep.local} does not exist`);
+      if (!existsSync(node.src))
+        throw new InstallError(`${k}: ${dep.local} does not exist`);
       if (isFile(node.src) && !isFilePrimitive(node.src))
-        throw new InstallError(`${k}: a file dependency must be an .agent.md, .instructions.md or .prompt.md`);
+        throw new InstallError(
+          `${k}: a file dependency must be an .agent.md, .instructions.md or .prompt.md`,
+        );
     }
     if (!isFile(node.src))
       node.manifest = await readManifest(node.src).catch(
@@ -191,12 +254,22 @@ export async function resolveGraph(
   return [...nodes.values()];
 }
 
-const wantsUpdate = (o: InstallOptions, k: string) => (o.update instanceof Set ? o.update.has(k) : !!o.update);
+const wantsUpdate = (o: InstallOptions, k: string) =>
+  o.update instanceof Set ? o.update.has(k) : !!o.update;
 
 /** MCP declarations: the project's (trusted) and every package's (self-defined ones need approval). */
-function mcpDecls(m: Manifest, nodes: Node[], o: InstallOptions, policy: Policy | undefined, report: Report) {
+function mcpDecls(
+  m: Manifest,
+  nodes: Node[],
+  o: InstallOptions,
+  policy: Policy | undefined,
+  report: Report,
+) {
   const out = new Map<string, { decl: McpDecl; from: string }>();
-  const own = [...(m.dependencies?.mcp ?? []), ...(o.prod ? [] : (m.devDependencies?.mcp ?? []))];
+  const own = [
+    ...(m.dependencies?.mcp ?? []),
+    ...(o.prod ? [] : (m.devDependencies?.mcp ?? [])),
+  ];
   for (const d of own) out.set(serverKey(d), { decl: d, from: "." });
   for (const n of nodes)
     for (const d of n.manifest?.dependencies?.mcp ?? []) {
@@ -219,14 +292,16 @@ function mcpDecls(m: Manifest, nodes: Node[], o: InstallOptions, policy: Policy 
   return out;
 }
 
-const targetsOf = (d: McpDecl) => (typeof d === "string" ? undefined : d.targets);
+const targetsOf = (d: McpDecl) =>
+  typeof d === "string" ? undefined : d.targets;
 
 export async function install(o: InstallOptions): Promise<Report> {
   const { root, deployRoot } = o.scope;
   const m = o.manifest ?? (await readManifest(root));
   if (!m) throw new InstallError(`no apm.yml in ${root} (agentkit apm init)`);
   const previous = await readLock(root);
-  if (o.frozen && !previous && deps(m, root).length) throw new InstallError("--frozen: no apm.lock.yaml");
+  if (o.frozen && !previous && deps(m, root).length)
+    throw new InstallError("--frozen: no apm.lock.yaml");
   const { targets } = resolveTargets({
     cli: o.targets,
     manifest: manifestTargets(m),
@@ -247,12 +322,16 @@ export async function install(o: InstallOptions): Promise<Report> {
   const warn = (msg: string) => (report.warnings.push(msg), log.warn(msg));
   const policy = o.scope.user
     ? undefined
-    : await loadPolicy({ root, source: o.policy }).catch((e) => (warn(`policy: ${(e as Error).message}`), undefined));
+    : await loadPolicy({ root, source: o.policy }).catch(
+        (e) => (warn(`policy: ${(e as Error).message}`), undefined),
+      );
 
-  const nodes = o.only === "mcp" ? [] : await resolveGraph(m, o, previous, report.warnings);
+  const nodes =
+    o.only === "mcp" ? [] : await resolveGraph(m, o, previous, report.warnings);
   report.nodes = nodes;
   for (const v of dependencyViolations(policy, nodes)) {
-    if (v.level === "block") throw new InstallError(`policy ${policy!.name ?? ""}: ${v.message}`);
+    if (v.level === "block")
+      throw new InstallError(`policy ${policy!.name ?? ""}: ${v.message}`);
     warn(`policy: ${v.message}`);
   }
 
@@ -264,7 +343,10 @@ export async function install(o: InstallOptions): Promise<Report> {
   if (o.only !== "mcp")
     for (const d of previous?.dependencies ?? [])
       if (!keep.has(d.install_path) && !o.dryRun)
-        await rm(join(root, MODULES, d.install_path), { recursive: true, force: true });
+        await rm(join(root, MODULES, d.install_path), {
+          recursive: true,
+          force: true,
+        });
 
   const owned = new Set(deployed(previous));
   const claimed = new Map<string, string>();
@@ -286,7 +368,9 @@ export async function install(o: InstallOptions): Promise<Report> {
       dryRun: o.dryRun,
       warn,
     });
-    const groups = await Promise.all(local.filter((p) => p.kind === "hook").map((p) => readHooks(p, ".")));
+    const groups = await Promise.all(
+      local.filter((p) => p.kind === "hook").map((p) => readHooks(p, ".")),
+    );
     if (groups.length) {
       nextHooks.push(...groups);
       lock.local_hooks = groups;
@@ -300,7 +384,9 @@ export async function install(o: InstallOptions): Promise<Report> {
       ? (prev?.deployed_files ?? [])
       : await deploy(prims, {
           root: deployRoot,
-          targets: n.dep.targets?.length ? targets.filter((t) => n.dep.targets!.includes(t)) : targets,
+          targets: n.dep.targets?.length
+            ? targets.filter((t) => n.dep.targets!.includes(t))
+            : targets,
           owned,
           claimed,
           owner: n.key,
@@ -315,19 +401,34 @@ export async function install(o: InstallOptions): Promise<Report> {
     if (doDeploy && hooks.length && targets.includes("claude")) {
       const d = decide(n.key, n.manifest?.name, m, policy?.executables);
       if (d.allowed) {
-        const pluginRoot = o.scope.user ? dir : relative(deployRoot, dir).replaceAll("\\", "/");
+        const pluginRoot = o.scope.user
+          ? dir
+          : relative(deployRoot, dir).replaceAll("\\", "/");
         recorded = {};
         for (const h of hooks)
-          for (const [e, g] of Object.entries(await readHooks(h, pluginRoot))) (recorded[e] ??= []).push(...g);
+          for (const [e, g] of Object.entries(await readHooks(h, pluginRoot)))
+            (recorded[e] ??= []).push(...g);
         nextHooks.push(recorded);
         hookRecords.push({ key: n.key, groups: recorded });
-      } else report.skipped.push({ key: n.key, what: "hooks", why: `not approved: agentkit apm approve ${n.key}` });
+      } else
+        report.skipped.push({
+          key: n.key,
+          what: "hooks",
+          why: `not approved: agentkit apm approve ${n.key}`,
+        });
     }
     entries.set(n.key, {
       key: n.key,
       repo_url: n.dep.kind === "git" ? (n.dep.url ?? n.dep.repo!) : n.key,
-      host: n.dep.kind === "git" && n.dep.host !== "github.com" ? n.dep.host || undefined : undefined,
-      source: n.marketplace ? "marketplace" : n.dep.kind === "local" ? "local" : undefined,
+      host:
+        n.dep.kind === "git" && n.dep.host !== "github.com"
+          ? n.dep.host || undefined
+          : undefined,
+      source: n.marketplace
+        ? "marketplace"
+        : n.dep.kind === "local"
+          ? "local"
+          : undefined,
       local_path: n.dep.kind === "local" ? n.dep.local : undefined,
       marketplace: n.marketplace,
       resolved_ref: n.remote?.ref,
@@ -347,13 +448,24 @@ export async function install(o: InstallOptions): Promise<Report> {
       targets: n.dep.targets,
       hooks: recorded ?? (doDeploy ? undefined : prev?.hooks),
     });
-    if (o.frozen && prev && prev.content_hash && !o.dryRun && entries.get(n.key)!.content_hash !== prev.content_hash)
-      throw new InstallError(`--frozen: ${n.key} content differs from apm.lock.yaml`);
+    if (
+      o.frozen &&
+      prev &&
+      prev.content_hash &&
+      !o.dryRun &&
+      entries.get(n.key)!.content_hash !== prev.content_hash
+    )
+      throw new InstallError(
+        `--frozen: ${n.key} content differs from apm.lock.yaml`,
+      );
   }
   lock.dependencies = [...entries.values()];
 
   if (doDeploy) {
-    const now = new Set([...lock.dependencies.flatMap((d) => d.deployed_files), ...(lock.local_deployed_files ?? [])]);
+    const now = new Set([
+      ...lock.dependencies.flatMap((d) => d.deployed_files),
+      ...(lock.local_deployed_files ?? []),
+    ]);
     report.deployed = [...now];
     report.removed = await undeploy(
       deployRoot,
@@ -361,11 +473,18 @@ export async function install(o: InstallOptions): Promise<Report> {
       o.dryRun,
     );
     const prevHooks = [
-      ...(previous?.dependencies.map((d) => d.hooks).filter((h): h is HookGroups => !!h) ?? []),
+      ...(previous?.dependencies
+        .map((d) => d.hooks)
+        .filter((h): h is HookGroups => !!h) ?? []),
       ...(previous?.local_hooks ?? []),
     ];
     if (prevHooks.length || nextHooks.length) {
-      const changed = await applyHooks(deployRoot, prevHooks, nextHooks, o.dryRun);
+      const changed = await applyHooks(
+        deployRoot,
+        prevHooks,
+        nextHooks,
+        o.dryRun,
+      );
       if (changed) report.deployed.push(".claude/settings.json#hooks");
     }
     if (!o.dryRun) {
@@ -375,8 +494,14 @@ export async function install(o: InstallOptions): Promise<Report> {
         if (!existsSync(abs)) continue;
         if (!p.endsWith("/")) lock.file_hashes[p] = await hashFile(abs);
         else
-          for (const f of new Glob("**/*").scanSync({ cwd: abs, dot: true, onlyFiles: true }))
-            lock.file_hashes[`${p}${f.replaceAll("\\", "/")}`] = await hashFile(join(abs, f));
+          for (const f of new Glob("**/*").scanSync({
+            cwd: abs,
+            dot: true,
+            onlyFiles: true,
+          }))
+            lock.file_hashes[`${p}${f.replaceAll("\\", "/")}`] = await hashFile(
+              join(abs, f),
+            );
       }
     }
   } else if (o.only === "mcp" && previous) {
@@ -403,24 +528,42 @@ export async function install(o: InstallOptions): Promise<Report> {
     const servers = new Map<string, { server: Server; targets?: string[] }>();
     for (const [name, { decl }] of decls) {
       try {
-        servers.set(name, { server: await resolveServer(decl), targets: targetsOf(decl) });
+        servers.set(name, {
+          server: await resolveServer(decl),
+          targets: targetsOf(decl),
+        });
       } catch (e) {
         warn(`mcp ${name}: ${(e as Error).message}`);
       }
     }
     const ownedMcp = new Set(previous?.mcp_servers ?? []);
-    const files = new Map<string, { format: Parameters<typeof writeConfig>[1]; servers: Map<string, Server> }>();
+    const files = new Map<
+      string,
+      {
+        format: Parameters<typeof writeConfig>[1];
+        servers: Map<string, Server>;
+      }
+    >();
     for (const t of targets) {
       const cf = configFile(t, deployRoot, o.scope.user);
       if (!cf) continue;
-      const slot = files.get(cf.file) ?? { format: cf.format, servers: new Map() };
-      for (const [n, s] of servers) if (!s.targets || s.targets.includes(t)) slot.servers.set(n, s.server);
+      const slot = files.get(cf.file) ?? {
+        format: cf.format,
+        servers: new Map(),
+      };
+      for (const [n, s] of servers)
+        if (!s.targets || s.targets.includes(t)) slot.servers.set(n, s.server);
       files.set(cf.file, slot);
     }
     const written = new Set<string>();
     for (const [file, { format, servers: s }] of files) {
       if (!s.size && !ownedMcp.size) continue;
-      for (const n of await writeConfig(file, format, s, { owned: ownedMcp, force: o.force, warn, dryRun: o.dryRun }))
+      for (const n of await writeConfig(file, format, s, {
+        owned: ownedMcp,
+        force: o.force,
+        warn,
+        dryRun: o.dryRun,
+      }))
         written.add(n);
     }
     lock.mcp_servers = [...written].sort();
@@ -439,14 +582,22 @@ export async function gitignore(root: string) {
   const f = Bun.file(join(root, ".gitignore"));
   const text = (await f.exists()) ? await f.text() : "";
   if (/^\/?apm_modules\/?\s*$/m.test(text)) return;
-  await Bun.write(join(root, ".gitignore"), `${text}${text && !text.endsWith("\n") ? "\n" : ""}apm_modules/\n`);
+  await Bun.write(
+    join(root, ".gitignore"),
+    `${text}${text && !text.endsWith("\n") ? "\n" : ""}apm_modules/\n`,
+  );
 }
 
 /** apm_modules/ roots the lock does not own (`prune`). */
-export async function orphans(root: string, lock: Lock | undefined): Promise<string[]> {
+export async function orphans(
+  root: string,
+  lock: Lock | undefined,
+): Promise<string[]> {
   const base = join(root, MODULES);
   if (!existsSync(base)) return [];
-  const owned = new Set((lock?.dependencies ?? []).map((d) => normalize(d.install_path)));
+  const owned = new Set(
+    (lock?.dependencies ?? []).map((d) => normalize(d.install_path)),
+  );
   const out: string[] = [];
   const walk = async (rel: string, depth: number) => {
     for (const e of await readdir(join(base, rel), { withFileTypes: true })) {

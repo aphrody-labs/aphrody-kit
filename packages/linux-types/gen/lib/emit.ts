@@ -2,7 +2,14 @@
 // of its input: sorted where the input order is not meaningful, no timestamps, LF line endings.
 import { type Constant } from "./constants.ts";
 import { type IoctlDef } from "./ioctls.ts";
-import { type EnumDef, type FieldDef, type FieldType, type Model, type RecordDef, type Scalar } from "./model.ts";
+import {
+  type EnumDef,
+  type FieldDef,
+  type FieldType,
+  type Model,
+  type RecordDef,
+  type Scalar,
+} from "./model.ts";
 import { type SyscallTable } from "./syscalls.ts";
 
 export interface Provenance {
@@ -21,7 +28,9 @@ export function banner(p: Provenance): string {
 const MAX_SAFE = BigInt(Number.MAX_SAFE_INTEGER);
 
 export function literal(value: bigint): string {
-  return value >= -MAX_SAFE && value <= MAX_SAFE ? value.toString() : `${value}n`;
+  return value >= -MAX_SAFE && value <= MAX_SAFE
+    ? value.toString()
+    : `${value}n`;
 }
 
 const BIGINT_SCALARS = new Set<Scalar>(["i64", "u64", "ptr"]);
@@ -72,7 +81,10 @@ function descriptor(type: FieldType, last: boolean): string {
 }
 
 function fieldRows(fields: FieldDef[]): string[] {
-  return fields.map((field, index) => `[${JSON.stringify(field.name)}, ${field.offset}, ${descriptor(field.type, index === fields.length - 1)}]`);
+  return fields.map(
+    (field, index) =>
+      `[${JSON.stringify(field.name)}, ${field.offset}, ${descriptor(field.type, index === fields.length - 1)}]`,
+  );
 }
 
 function inlineLayout(record: RecordDef): string {
@@ -80,22 +92,31 @@ function inlineLayout(record: RecordDef): string {
 }
 
 function interfaceBody(record: RecordDef): string {
-  return record.fields.map((field) => `  ${field.name}: ${tsType(field.type)};\n`).join("");
+  return record.fields
+    .map((field) => `  ${field.name}: ${tsType(field.type)};\n`)
+    .join("");
 }
 
 export function emitStructs(model: Model, p: Provenance): string {
   let out = banner(p);
-  out += 'import { bits, bytes, flex, layout } from "../runtime/layout.ts";\n\n';
-  out += "// struct_<tag>, union_<tag>: record with that tag. typedef_<name>: the anonymous record behind a\n";
-  out += "// typedef, or an alias of the record the typedef names. Anonymous members are keys _anon0, _anon1, ...\n\n";
+  out +=
+    'import { bits, bytes, flex, layout } from "../runtime/layout.ts";\n\n';
+  out +=
+    "// struct_<tag>, union_<tag>: record with that tag. typedef_<name>: the anonymous record behind a\n";
+  out +=
+    "// typedef, or an alias of the record the typedef names. Anonymous members are keys _anon0, _anon1, ...\n\n";
   const keys = [...model.records.keys()].sort();
   for (const key of keys) {
     const record = model.records.get(key) as RecordDef;
-    const note = record.fromLibcStub ? ", declared by the libc stub the generator supplies (same ABI as glibc)" : "";
+    const note = record.fromLibcStub
+      ? ", declared by the libc stub the generator supplies (same ABI as glibc)"
+      : "";
     out += `/** ${record.cname}: ${record.size} bytes, align ${record.align}${note} */\n`;
     out += `export interface ${key} {\n${interfaceBody(record)}}\n`;
     out += `export const ${key} = layout<${key}>(${JSON.stringify(record.cname)}, ${record.size}, ${record.align}, [\n`;
-    out += fieldRows(record.fields).map((row) => `  ${row},\n`).join("");
+    out += fieldRows(record.fields)
+      .map((row) => `  ${row},\n`)
+      .join("");
     out += `]${record.union ? ", true" : ""});\n\n`;
   }
   for (const alias of [...model.aliases.keys()].sort()) {
@@ -108,7 +129,8 @@ export function emitStructs(model: Model, p: Provenance): string {
 
 export function emitEnums(model: Model, p: Provenance): string {
   let out = banner(p);
-  out += "// enum_<tag> objects (and typedef_<name> for typedef'd enums). Every enumerator is also a constant\n// exported from constants.ts.\n\n";
+  out +=
+    "// enum_<tag> objects (and typedef_<name> for typedef'd enums). Every enumerator is also a constant\n// exported from constants.ts.\n\n";
   for (const key of [...model.enums.keys()].sort()) {
     const definition = model.enums.get(key) as EnumDef;
     out += `/** ${definition.cname} */\n`;
@@ -125,12 +147,18 @@ export function emitEnums(model: Model, p: Provenance): string {
 
 export function emitConstants(constants: Constant[], p: Provenance): string {
   let out = banner(p);
-  out += "// Integer constants: object-like macros the compiler evaluated, then enumerators. Values above 2^53\n// are bigint. Ioctl requests are in ioctls.ts and syscall numbers in syscalls.ts.\n";
+  out +=
+    "// Integer constants: object-like macros the compiler evaluated, then enumerators. Values above 2^53\n// are bigint. Ioctl requests are in ioctls.ts and syscall numbers in syscalls.ts.\n";
   const macros = constants.filter((constant) => constant.header !== "");
-  const headers = [...new Set(macros.map((constant) => constant.header))].sort();
+  const headers = [
+    ...new Set(macros.map((constant) => constant.header)),
+  ].sort();
   for (const header of headers) {
     out += `\n// ${header}\n`;
-    for (const constant of macros.filter((candidate) => candidate.header === header)) out += `export const ${constant.name} = ${literal(constant.value)};\n`;
+    for (const constant of macros.filter(
+      (candidate) => candidate.header === header,
+    ))
+      out += `export const ${constant.name} = ${literal(constant.value)};\n`;
   }
   const enumerators = constants.filter((constant) => constant.header === "");
   let current: string | undefined;
@@ -146,15 +174,31 @@ export function emitConstants(constants: Constant[], p: Provenance): string {
 
 export function emitIoctls(ioctls: IoctlDef[], p: Provenance): string {
   let out = banner(p);
-  const used = [...new Set(ioctls.map((entry) => entry.recordKey).filter((key): key is string => key !== null))].sort();
+  const used = [
+    ...new Set(
+      ioctls
+        .map((entry) => entry.recordKey)
+        .filter((key): key is string => key !== null),
+    ),
+  ].sort();
   out += 'import { ioctlDef } from "../runtime/ioctl.ts";\n';
-  if (used.length > 0) out += `import { ${used.join(", ")} } from "./structs.ts";\n`;
-  out += "\n// Request numbers decoded into dir/type/nr/size, with the argument layout when the macro names a struct or union.\n";
-  out += "// Legacy requests (plain numbers: dir 0, size 0) get their argument from tty_ioctl(4), not from the headers:\n";
-  out += `//   ${ioctls.filter((entry) => entry.legacy && entry.argType).map((entry) => entry.name).join(", ")}\n`;
+  if (used.length > 0)
+    out += `import { ${used.join(", ")} } from "./structs.ts";\n`;
+  out +=
+    "\n// Request numbers decoded into dir/type/nr/size, with the argument layout when the macro names a struct or union.\n";
+  out +=
+    "// Legacy requests (plain numbers: dir 0, size 0) get their argument from tty_ioctl(4), not from the headers:\n";
+  out += `//   ${ioctls
+    .filter((entry) => entry.legacy && entry.argType)
+    .map((entry) => entry.name)
+    .join(", ")}\n`;
   out += "export const ioctls = {\n";
   for (const entry of ioctls) {
-    const arg = entry.recordKey ? `, ${JSON.stringify(entry.argType)}, () => ${entry.recordKey}` : entry.argType ? `, ${JSON.stringify(entry.argType)}` : "";
+    const arg = entry.recordKey
+      ? `, ${JSON.stringify(entry.argType)}, () => ${entry.recordKey}`
+      : entry.argType
+        ? `, ${JSON.stringify(entry.argType)}`
+        : "";
     out += `  ${entry.name}: ioctlDef(${entry.request}, ${entry.dir}, ${entry.type}, ${entry.nr}, ${entry.size}${arg}),\n`;
   }
   out += "} as const;\n\nexport type IoctlName = keyof typeof ioctls;\n";
@@ -165,12 +209,17 @@ export function emitSyscalls(table: SyscallTable, p: Provenance): string {
   let out = banner(p);
   out += `// Native syscall numbers of ${p.arch} (the __NR_* macros of asm/unistd.h).\n`;
   out += "export const syscalls = {\n";
-  for (const entry of table.syscalls) out += `  ${entry.name}: ${entry.number},\n`;
+  for (const entry of table.syscalls)
+    out += `  ${entry.name}: ${entry.number},\n`;
   out += "} as const;\n\nexport type SyscallName = keyof typeof syscalls;\n\n";
-  out += "// Number to name; where two names share a number the first by name order is listed.\n";
-  out += "export const syscallNames: Readonly<Record<number, SyscallName | undefined>> = {\n";
+  out +=
+    "// Number to name; where two names share a number the first by name order is listed.\n";
+  out +=
+    "export const syscallNames: Readonly<Record<number, SyscallName | undefined>> = {\n";
   const seen = new Set<number>();
-  for (const entry of [...table.syscalls].sort((a, b) => a.number - b.number || a.name.localeCompare(b.name))) {
+  for (const entry of [...table.syscalls].sort(
+    (a, b) => a.number - b.number || a.name.localeCompare(b.name),
+  )) {
     if (seen.has(entry.number)) continue;
     seen.add(entry.number);
     out += `  ${entry.number}: ${JSON.stringify(entry.name)},\n`;
@@ -183,21 +232,35 @@ export interface MetaCounts {
   [name: string]: number;
 }
 
-export function emitMeta(p: Provenance, counts: MetaCounts, headers: { included: number; excluded: { header: string; reason: string }[] }): string {
+export function emitMeta(
+  p: Provenance,
+  counts: MetaCounts,
+  headers: { included: number; excluded: { header: string; reason: string }[] },
+): string {
   let out = banner(p);
   out += "export const meta = {\n";
   out += `  kernelTag: ${JSON.stringify(p.kernelTag)},\n  kernelCommit: ${JSON.stringify(p.kernelCommit)},\n  arch: ${JSON.stringify(p.arch)},\n  generator: ${JSON.stringify(GENERATOR)},\n`;
   out += "  counts: {\n";
-  for (const name of Object.keys(counts).sort()) out += `    ${name}: ${counts[name]},\n`;
+  for (const name of Object.keys(counts).sort())
+    out += `    ${name}: ${counts[name]},\n`;
   out += "  },\n";
   out += `  headersIncluded: ${headers.included},\n  headersExcluded: [\n`;
-  for (const entry of headers.excluded) out += `    [${JSON.stringify(entry.header)}, ${JSON.stringify(entry.reason)}],\n`;
+  for (const entry of headers.excluded)
+    out += `    [${JSON.stringify(entry.header)}, ${JSON.stringify(entry.reason)}],\n`;
   out += "  ],\n} as const;\n";
   return out;
 }
 
 export function emitIndex(p: Provenance): string {
   let out = banner(p);
-  for (const file of ["structs", "enums", "constants", "ioctls", "syscalls", "meta"]) out += `export * from "./${file}.ts";\n`;
+  for (const file of [
+    "structs",
+    "enums",
+    "constants",
+    "ioctls",
+    "syscalls",
+    "meta",
+  ])
+    out += `export * from "./${file}.ts";\n`;
   return out;
 }

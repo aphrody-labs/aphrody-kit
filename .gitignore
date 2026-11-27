@@ -4,6 +4,7 @@
 /dist
 /.venv
 /.ruff_cache
+graphify-out/
 __pycache__/
 *.pyc
 *.tgz

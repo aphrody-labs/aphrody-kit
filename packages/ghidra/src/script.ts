@@ -27,4 +27,10 @@ onContext(bind);
 bind(getContext());
 
 export * from "./script.generated.ts";
-export { getContext, requireContext, setContext, clearContext, type ScriptContext } from "./context.ts";
+export {
+  getContext,
+  requireContext,
+  setContext,
+  clearContext,
+  type ScriptContext,
+} from "./context.ts";

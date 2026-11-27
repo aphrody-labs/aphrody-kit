@@ -1,12 +1,33 @@
 {
   "name": "@aphrody/plugin",
-  "private": true,
+  "version": "0.2.0",
+  "license": "MIT OR Apache-2.0",
   "type": "module",
-  "description": "Generates agentkit's single Claude Code plugin (agentkit/plugin) from every package: bun knowledge, goal loop, site skills, agent-browser, and the code-mode MCP server.",
+  "description": "Reusable plugin manifest, marketplace catalog, upstream skill source sync, and statusline renderer for Aphrody agent ecosystems.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aphrody-labs/aphrody-kit.git",
+    "directory": "packages/plugin"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./marketplace": "./src/marketplace.ts",
+    "./sources": "./src/sources.ts",
+    "./statusline": "./src/statusline.ts"
+  },
+  "files": [
+    "src",
+    "static"
+  ],
   "scripts": {
-    "gen": "bun src/gen.ts",
-    "migrate": "bun src/migrate.ts",
-    "typecheck": "tsc --noEmit"
+    "test": "bun test ./test",
+    "test:aot": "bun test --aot ./test",
+    "typecheck": "bun check --no-script"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

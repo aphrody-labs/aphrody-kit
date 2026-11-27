@@ -40,7 +40,8 @@ export const searchTokens = (s: string) =>
 
 export function loadGraph(path: string): Loaded {
   const abs = resolve(path);
-  if (!abs.endsWith(".json")) throw new Error(`Graph path must be a .json file, got: '${path}'`);
+  if (!abs.endsWith(".json"))
+    throw new Error(`Graph path must be a .json file, got: '${path}'`);
   if (!existsSync(abs)) throw new Error(`Graph file not found: ${abs}`);
   const st = statSync(abs);
   const key = `${st.mtimeMs}:${st.size}`;
@@ -50,9 +51,12 @@ export function loadGraph(path: string): Loaded {
   try {
     data = JSON.parse(readFileSync(abs, "utf8"));
   } catch (e) {
-    throw new Error(`graph.json is corrupted (${(e as Error).message}). Re-run /graphify to rebuild.`);
+    throw new Error(
+      `graph.json is corrupted (${(e as Error).message}). Re-run /graphify to rebuild.`,
+    );
   }
-  const links = data.links ?? (data as unknown as { edges: GEdge[] }).edges ?? [];
+  const links =
+    data.links ?? (data as unknown as { edges: GEdge[] }).edges ?? [];
   const nodes = new Map(data.nodes.map((n) => [n.id, n]));
   const out = new Map<string, { nb: string; d: GEdge }[]>();
   const inn = new Map<string, { nb: string; d: GEdge }[]>();
@@ -99,7 +103,8 @@ export function loadGraph(path: string): Loaded {
   return g;
 }
 
-export const degree = (g: Loaded, id: string) => (g.out.get(id)?.length ?? 0) + (g.inn.get(id)?.length ?? 0);
+export const degree = (g: Loaded, id: string) =>
+  (g.out.get(id)?.length ?? 0) + (g.inn.get(id)?.length ?? 0);
 const label = (g: Loaded, id: string) => String(g.nodes.get(id)?.label ?? id);
 export const sanitize = (x: unknown) =>
   x === null || x === undefined
@@ -128,7 +133,10 @@ function undirected(g: Loaded): Map<string, Map<string, GEdge[]>> {
 }
 
 // ── resolution tiers ─────────────────────────────────────────────────────────
-export function findTiers(g: Loaded, query: string): [string[], string[], string[], string[]] {
+export function findTiers(
+  g: Loaded,
+  query: string,
+): [string[], string[], string[], string[]] {
   const term = searchTokens(query).join(" ");
   const nq = stripDiacritics(query).toLowerCase().trim();
   const se: string[] = [];
@@ -149,14 +157,18 @@ export function findTiers(g: Loaded, query: string): [string[], string[], string
           x.source === np ||
           x.source.endsWith(`/${np}`) ||
           x.sourceTokens.endsWith(` ${pt}`)) &&
-        ([x.norm, x.bare, x.tokens, x.nidLower].includes(st) || [x.norm, x.bare].includes(ns)),
+        ([x.norm, x.bare, x.tokens, x.nidLower].includes(st) ||
+          [x.norm, x.bare].includes(ns)),
     );
     if (hits.length) return [hits.map((h) => h.id), [], [], []];
   }
   if (!term) return [se, ex, pre, sub];
   for (const x of g.idx) {
     if (term === x.sourceTokens) se.push(x.id);
-    else if ([x.norm, x.bare, x.tokens, x.nidLower].includes(term) || [x.norm, x.bare, x.nidLower].includes(nq))
+    else if (
+      [x.norm, x.bare, x.tokens, x.nidLower].includes(term) ||
+      [x.norm, x.bare, x.nidLower].includes(nq)
+    )
       ex.push(x.id);
     else if (
       [x.norm, x.bare, x.tokens, x.nidLower].some((s) => s.startsWith(term)) ||
@@ -164,18 +176,28 @@ export function findTiers(g: Loaded, query: string): [string[], string[], string
       x.bare.startsWith(nq)
     )
       pre.push(x.id);
-    else if (x.norm.includes(term) || x.tokens.includes(term) || x.norm.includes(nq)) sub.push(x.id);
+    else if (
+      x.norm.includes(term) ||
+      x.tokens.includes(term) ||
+      x.norm.includes(nq)
+    )
+      sub.push(x.id);
   }
   if (se.length > 1) {
     const base = query.split("/").pop()!;
     const files = se.filter(
-      (id) => g.nodes.get(id)?.source_location === "L1" && (label(g, id) === base || label(g, id).endsWith(`/${base}`)),
+      (id) =>
+        g.nodes.get(id)?.source_location === "L1" &&
+        (label(g, id) === base || label(g, id).endsWith(`/${base}`)),
     );
-    if (files.length === 1) (se.splice(se.indexOf(files[0]!), 1), se.unshift(files[0]!));
+    if (files.length === 1)
+      (se.splice(se.indexOf(files[0]!), 1), se.unshift(files[0]!));
   }
   if (ex.length > 1) {
     const bareQ = query.replace(/^\./, "").replace(/\(\)$/, "");
-    const exact = ex.filter((id) => label(g, id).replace(/^\./, "").replace(/\(\)$/, "") === bareQ);
+    const exact = ex.filter(
+      (id) => label(g, id).replace(/^\./, "").replace(/\(\)$/, "") === bareQ,
+    );
     if (exact.length === 1) {
       pre.unshift(...ex.filter((id) => id !== exact[0]));
       ex.splice(0, ex.length, exact[0]!);
@@ -184,14 +206,21 @@ export function findTiers(g: Loaded, query: string): [string[], string[], string
   return [se, ex, pre, sub];
 }
 
-function ambiguity(g: Loaded, q: string, tier: string[], fileQuery: boolean): string | null {
+function ambiguity(
+  g: Loaded,
+  q: string,
+  tier: string[],
+  fileQuery: boolean,
+): string | null {
   const files = new Map<string, string>();
   for (const id of tier) {
     const sf = String(g.nodes.get(id)?.source_file ?? "");
     if (!files.has(sf)) files.set(sf, id);
   }
   if (files.size > 1) {
-    const lines = [`Ambiguous: '${q}' matches ${files.size} nodes in different files.`];
+    const lines = [
+      `Ambiguous: '${q}' matches ${files.size} nodes in different files.`,
+    ];
     for (const [sf, id] of files) lines.push(`  ${sf || id}`, `    id: ${id}`);
     lines.push(
       `Retry with path::symbol using one of the paths above (e.g. <path>::${label(g, [...files.values()][0]!)}) or the full node id.`,
@@ -200,8 +229,14 @@ function ambiguity(g: Loaded, q: string, tier: string[], fileQuery: boolean): st
   }
   if (tier.length > 1 && !fileQuery) {
     const sf = String(g.nodes.get(tier[0]!)?.source_file ?? "");
-    const lines = [`Ambiguous: '${q}' matches ${tier.length} nodes ${sf ? `in ${sf}` : "with no source file"}.`];
-    for (const id of tier) lines.push(`  ${g.nodes.get(id)?.source_location || label(g, id)}`, `    id: ${id}`);
+    const lines = [
+      `Ambiguous: '${q}' matches ${tier.length} nodes ${sf ? `in ${sf}` : "with no source file"}.`,
+    ];
+    for (const id of tier)
+      lines.push(
+        `  ${g.nodes.get(id)?.source_location || label(g, id)}`,
+        `    id: ${id}`,
+      );
     lines.push("Retry with the full node id.");
     return lines.join("\n");
   }
@@ -209,14 +244,21 @@ function ambiguity(g: Loaded, q: string, tier: string[], fileQuery: boolean): st
 }
 
 /** One node for a label / id / path::symbol, or an explanatory message. */
-export function resolveNode(g: Loaded, q: string): { id: string } | { error: string } {
+export function resolveNode(
+  g: Loaded,
+  q: string,
+): { id: string } | { error: string } {
   if (g.nodes.has(q)) return { id: q };
   const [se, ex, pre, sub] = findTiers(g, q);
   if (!se.length && !ex.length && !pre.length) {
     if (!sub.length) return { error: `No node matching '${q}' found.` };
-    const lines = [`No exact match for '${q}'. These names contain it, but none is called that:`];
+    const lines = [
+      `No exact match for '${q}'. These names contain it, but none is called that:`,
+    ];
     for (const id of sub.slice(0, 5))
-      lines.push(`  ${label(g, id)}  ${g.nodes.get(id)?.source_file ?? ""} ${g.nodes.get(id)?.source_location ?? ""}`);
+      lines.push(
+        `  ${label(g, id)}  ${g.nodes.get(id)?.source_file ?? ""} ${g.nodes.get(id)?.source_location ?? ""}`,
+      );
     if (sub.length > 5) lines.push(`  ... and ${sub.length - 5} more`);
     const s0 = g.nodes.get(sub[0]!);
     lines.push(
@@ -258,39 +300,64 @@ export function queryTerms(q: string): string[] {
 
 function pathWeight(terms: string[], demoteDocs: boolean) {
   const words = new Set(terms.flatMap(searchTokens));
-  const keepTests = ["test", "tests", "testing", "testcase", "unittest"].some((w) => words.has(w));
-  const keepDocs = !demoteDocs || ["doc", "docs", "documentation", "readme"].some((w) => words.has(w));
+  const keepTests = ["test", "tests", "testing", "testcase", "unittest"].some(
+    (w) => words.has(w),
+  );
+  const keepDocs =
+    !demoteDocs ||
+    ["doc", "docs", "documentation", "readme"].some((w) => words.has(w));
   return (n: GNode) => {
     const p = String(n.source_file ?? "").replace(/\\/g, "/");
     const parts = p.toLowerCase().split("/");
     const file = parts.at(-1)!;
     const test =
-      parts.slice(0, -1).some((s) => ["tests", "test", "spec", "specs", "__tests__", "testing"].includes(s)) ||
-      /^test_|_test\.|\.test\.|\.spec\.|^conftest\.py$/.test(file);
+      parts
+        .slice(0, -1)
+        .some((s) =>
+          ["tests", "test", "spec", "specs", "__tests__", "testing"].includes(
+            s,
+          ),
+        ) || /^test_|_test\.|\.test\.|\.spec\.|^conftest\.py$/.test(file);
     const doc =
       !p ||
       ["document", "paper", "image"].includes(String(n.file_type)) ||
       /\.(md|rst|txt|ya?ml|toml|cfg|ini|json)$/.test(file) ||
-      parts.slice(0, -1).some((s) => ["doc", "docs", "example", "examples"].includes(s));
+      parts
+        .slice(0, -1)
+        .some((s) => ["doc", "docs", "example", "examples"].includes(s));
     return (test && !keepTests) || (doc && !keepDocs) ? 0.3 : 1.0;
   };
 }
 
-export function scoreQuery(g: Loaded, terms: string[], weight?: (n: GNode) => number) {
+export function scoreQuery(
+  g: Loaded,
+  terms: string[],
+  weight?: (n: GNode) => number,
+) {
   const norm = [...new Set(terms.flatMap(searchTokens))];
   const N = g.idx.length;
-  const idf = new Map(norm.map((t) => [t, Math.log(1 + N / (1 + g.idx.filter((x) => x.norm.includes(t)).length))]));
+  const idf = new Map(
+    norm.map((t) => [
+      t,
+      Math.log(1 + N / (1 + g.idx.filter((x) => x.norm.includes(t)).length)),
+    ]),
+  );
   const joined = norm.join(" ");
   const jw = Math.max(1, ...idf.values());
   const scored: { id: string; score: number; len: number }[] = [];
-  const bestByTerm = new Map<string, { id: string; key: [number, number, number, string] }>();
+  const bestByTerm = new Map<
+    string,
+    { id: string; key: [number, number, number, string] }
+  >();
   for (const x of g.idx) {
     let score = 0;
     let tiered = 0;
     let matched = 0;
     if (joined) {
-      if ([x.norm, x.bare, x.tokens, x.nidLower].includes(joined)) tiered += 10000 * jw;
-      else if ([x.norm, x.bare, x.tokens].some((s) => s.startsWith(joined))) tiered += 1000 * jw;
+      if ([x.norm, x.bare, x.tokens, x.nidLower].includes(joined))
+        tiered += 10000 * jw;
+      else if ([x.norm, x.bare, x.tokens].some((s) => s.startsWith(joined)))
+        tiered += 1000 * jw;
     }
     const w0 = weight ? weight(g.nodes.get(x.id)!) : 1;
     for (const t of norm) {
@@ -298,7 +365,8 @@ export function scoreQuery(g: Loaded, terms: string[], weight?: (n: GNode) => nu
       let tier = 0;
       let sub = 0;
       if (t === x.norm || t === x.bare) ((tier = 1000 * w), matched++);
-      else if (x.norm.startsWith(t) || x.bare.startsWith(t)) ((tier = 100 * w), matched++);
+      else if (x.norm.startsWith(t) || x.bare.startsWith(t))
+        ((tier = 100 * w), matched++);
       else if (x.norm.includes(t)) ((sub = w), matched++);
       if (x.source.includes(t)) sub += 0.5 * w;
       tiered += tier;
@@ -310,21 +378,30 @@ export function scoreQuery(g: Loaded, terms: string[], weight?: (n: GNode) => nu
           : 0;
       const single = (base + tier + sub) * w0;
       if (single > 0) {
-        const key: [number, number, number, string] = [-single, -degree(g, x.id), x.len, x.id];
+        const key: [number, number, number, string] = [
+          -single,
+          -degree(g, x.id),
+          x.len,
+          x.id,
+        ];
         const prev = bestByTerm.get(t);
-        if (!prev || cmpKey(key, prev.key) < 0) bestByTerm.set(t, { id: x.id, key });
+        if (!prev || cmpKey(key, prev.key) < 0)
+          bestByTerm.set(t, { id: x.id, key });
       }
     }
     if (norm.length) score += tiered * (matched / norm.length) ** 2;
     score *= w0;
     if (score > 0) scored.push({ id: x.id, score, len: x.len });
   }
-  scored.sort((a, b) => b.score - a.score || a.len - b.len || (a.id < b.id ? -1 : 1));
+  scored.sort(
+    (a, b) => b.score - a.score || a.len - b.len || (a.id < b.id ? -1 : 1),
+  );
   return { scored, bestByTerm };
 }
 
 function cmpKey(a: (number | string)[], b: (number | string)[]) {
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i]! < b[i]! ? -1 : 1;
+  for (let i = 0; i < a.length; i++)
+    if (a[i] !== b[i]) return a[i]! < b[i]! ? -1 : 1;
   return 0;
 }
 
@@ -356,9 +433,18 @@ function pickSeeds(
 }
 
 // ── traversal + rendering ────────────────────────────────────────────────────
-function traverse(g: Loaded, seeds: string[], depth: number, mode: "bfs" | "dfs", filter?: (d: GEdge) => boolean) {
+function traverse(
+  g: Loaded,
+  seeds: string[],
+  depth: number,
+  mode: "bfs" | "dfs",
+  filter?: (d: GEdge) => boolean,
+) {
   const u = undirected(g);
-  const nbrs = (n: string) => [...u.get(n)!].filter(([, ds]) => !filter || ds.some(filter)).map(([nb]) => nb);
+  const nbrs = (n: string) =>
+    [...u.get(n)!]
+      .filter(([, ds]) => !filter || ds.some(filter))
+      .map(([nb]) => nb);
   const degs = [...u.keys()].map((id) => u.get(id)!.size).sort((a, b) => a - b);
   const hub = Math.max(50, degs[Math.floor(degs.length * 0.99)] ?? 0);
   const seedSet = new Set(seeds);
@@ -410,7 +496,13 @@ function attrSummary(attrs: unknown): string {
   if (!attrs || typeof attrs !== "object") return "";
   const fmt = (v: unknown) => {
     let s =
-      typeof v === "string" ? `"${v}"` : v === null ? "null" : typeof v === "object" ? JSON.stringify(v) : String(v);
+      typeof v === "string"
+        ? `"${v}"`
+        : v === null
+          ? "null"
+          : typeof v === "object"
+            ? JSON.stringify(v)
+            : String(v);
     if (s.length > 60) s = `${s.slice(0, 57)}...`;
     return s;
   };
@@ -439,7 +531,8 @@ export function subgraphText(
   const q = [...seedHits];
   for (let i = 0; i < q.length; i++)
     for (const nb of u.get(q[i]!)!.keys())
-      if (nodes.has(nb) && !dist.has(nb)) (dist.set(nb, dist.get(q[i]!)! + 1), q.push(nb));
+      if (nodes.has(nb) && !dist.has(nb))
+        (dist.set(nb, dist.get(q[i]!)! + 1), q.push(nb));
   const big = 2 ** 30;
   let order: string[];
   if (!scores)
@@ -447,7 +540,12 @@ export function subgraphText(
       ...seedHits,
       ...[...nodes]
         .filter((n) => !seedHits.includes(n))
-        .sort((a, b) => (dist.get(a) ?? big) - (dist.get(b) ?? big) || degree(g, b) - degree(g, a) || (a < b ? -1 : 1)),
+        .sort(
+          (a, b) =>
+            (dist.get(a) ?? big) - (dist.get(b) ?? big) ||
+            degree(g, b) - degree(g, a) ||
+            (a < b ? -1 : 1),
+        ),
     ];
   else {
     const fileBest = new Map<string, number>();
@@ -456,11 +554,17 @@ export function subgraphText(
         const f = String(g.nodes.get(id)?.source_file ?? "");
         fileBest.set(f, Math.max(fileBest.get(f) ?? 0, s));
       }
-    const rank = new Map([...fileBest].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([f], i) => [f, i]));
+    const rank = new Map(
+      [...fileBest]
+        .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+        .map(([f], i) => [f, i]),
+    );
     const key = (id: string): (number | string)[] => {
       const s = scores.get(id) ?? 0;
       return [
-        s > 0 ? (rank.get(String(g.nodes.get(id)?.source_file ?? "")) ?? rank.size) : rank.size,
+        s > 0
+          ? (rank.get(String(g.nodes.get(id)?.source_file ?? "")) ?? rank.size)
+          : rank.size,
         -s,
         dist.get(id) ?? big,
         -degree(g, id),
@@ -468,7 +572,10 @@ export function subgraphText(
       ];
     };
     const sorter = (a: string, b: string) => cmpKey(key(a), key(b));
-    order = [...[...seedHits].sort(sorter), ...[...nodes].filter((n) => !seedHits.includes(n)).sort(sorter)];
+    order = [
+      ...[...seedHits].sort(sorter),
+      ...[...nodes].filter((n) => !seedHits.includes(n)).sort(sorter),
+    ];
   }
   const nodeLines = order.map((id) => {
     const n = g.nodes.get(id)!;
@@ -480,7 +587,10 @@ export function subgraphText(
     if (!nodes.has(a) || !nodes.has(b)) continue;
     for (const d of u.get(a)?.get(b) ?? []) {
       const [s, t] =
-        new Set([d.source, d.target]).has(a) && new Set([d.source, d.target]).has(b) ? [d.source, d.target] : [a, b];
+        new Set([d.source, d.target]).has(a) &&
+        new Set([d.source, d.target]).has(b)
+          ? [d.source, d.target]
+          : [a, b];
       edgeLines.push(
         `EDGE ${sanitize(label(g, s))} --${d.relation} [${d.confidence ?? ""}${d.context ? ` context=${d.context}` : ""}]--> ${sanitize(label(g, t))}${d.source_location ? ` at=${d.source_file}:${d.source_location}` : ""}`,
       );
@@ -489,7 +599,9 @@ export function subgraphText(
   const total = nodeLines.length;
   const nodeBlock = nodeLines.join("\n");
   const nodeChars = nodeLines.reduce((a, l) => a + l.length + 1, 0);
-  const seedEnd = nodeLines.slice(0, seedHits.length).reduce((a, l) => a + l.length + 1, 0) - 1;
+  const seedEnd =
+    nodeLines.slice(0, seedHits.length).reduce((a, l) => a + l.length + 1, 0) -
+    1;
   const notice = (shown: number, cut: number, full: number) =>
     `[!] TRUNCATED: showing ${shown} of ${total} nodes (~${budget}-token budget). The answer may be among the ${cut} cut nodes — raise the token budget to ${full} to get all ${total} (CLI: --budget ${full}, MCP: token_budget=${full}) or narrow the query (e.g. context_filter=['call'], or get_node for a specific symbol).\n\n`;
   const trailer = (cut: number) =>
@@ -505,7 +617,15 @@ export function subgraphText(
     const cut = total - shown;
     if (cut > 0)
       return (
-        notice(shown, cut, Math.floor((Math.min(nodeChars, edgeLines.length ? nodeChars : nodeChars - 1) + 2) / 3)) +
+        notice(
+          shown,
+          cut,
+          Math.floor(
+            (Math.min(nodeChars, edgeLines.length ? nodeChars : nodeChars - 1) +
+              2) /
+              3,
+          ),
+        ) +
         nodeBlock.slice(0, c) +
         trailer(cut)
       );
@@ -518,7 +638,13 @@ export function subgraphText(
     if (cut === 0)
       return `[i] Complete answer over budget: all ${total} nodes and ${edgeLines.length} edges shown (~${Math.floor(output.length / 3)} tokens vs the requested ~${budget}-token budget). Edges are never dropped once every node fits, so this is already the full answer — raising --budget further will not shrink it. Narrow with context_filter=['call'] or use get_node for a specific symbol to reduce size instead.\n\n${output}`;
     return (
-      notice(shown, cut, Math.floor((Math.min(nodeChars, output.length) + 2) / 3)) + output.slice(0, c) + trailer(cut)
+      notice(
+        shown,
+        cut,
+        Math.floor((Math.min(nodeChars, output.length) + 2) / 3),
+      ) +
+      output.slice(0, c) +
+      trailer(cut)
     );
   }
   return output;
@@ -526,7 +652,8 @@ export function subgraphText(
 
 const CONTEXT_ALIASES: Record<string, string> = {};
 for (const [canon, words] of Object.entries({
-  parameter_type: "param params parameter parameters argument arguments arg args",
+  parameter_type:
+    "param params parameter parameters argument arguments arg args",
   return_type: "return returns returned",
   generic_arg: "generic generics template templates",
   attribute: "annotation annotations decorator decorators",
@@ -543,7 +670,9 @@ const HINTS: Record<string, string[]> = {
   call: "call calls called caller callers invoke invokes invoked".split(" "),
   import: "import imports imported module modules".split(" "),
   field: "field fields member members property properties".split(" "),
-  parameter_type: "parameter parameters param params argument arguments".split(" "),
+  parameter_type: "parameter parameters param params argument arguments".split(
+    " ",
+  ),
   return_type: "return returns returned".split(" "),
   generic_arg: "generic generics template templates".split(" "),
 };
@@ -557,7 +686,11 @@ export interface QueryOptions {
   demoteDocs?: boolean;
 }
 
-export function queryGraph(g: Loaded, question: string, opts: QueryOptions = {}): string {
+export function queryGraph(
+  g: Loaded,
+  question: string,
+  opts: QueryOptions = {},
+): string {
   const depth = Math.min(opts.depth ?? 3, 6);
   const budget = opts.budget ?? 2000;
   const mode = opts.mode === "dfs" ? "dfs" : "bfs";
@@ -579,16 +712,28 @@ export function queryGraph(g: Loaded, question: string, opts: QueryOptions = {})
       }
     }
     if (!start.length)
-      return refusals.length ? refusals.join("\n") : `No unique node match for --seed: ${opts.seeds.join(", ")}`;
+      return refusals.length
+        ? refusals.join("\n")
+        : `No unique node match for --seed: ${opts.seeds.join(", ")}`;
     given = true;
   } else {
     const [se, ex] = findTiers(g, question);
-    const refusal = ambiguity(g, question, se.length ? se : ex, !!se.length && !question.includes("::"));
+    const refusal = ambiguity(
+      g,
+      question,
+      se.length ? se : ex,
+      !!se.length && !question.includes("::"),
+    );
     if (refusal?.startsWith("Ambiguous: ")) return refusal;
     const terms = queryTerms(question);
-    const { scored, bestByTerm } = scoreQuery(g, terms, pathWeight(terms, opts.demoteDocs ?? true));
+    const { scored, bestByTerm } = scoreQuery(
+      g,
+      terms,
+      pathWeight(terms, opts.demoteDocs ?? true),
+    );
     if (terms.some((t) => !INTENT.has(t)))
-      for (const t of [...bestByTerm.keys()]) if (INTENT.has(t)) bestByTerm.delete(t);
+      for (const t of [...bestByTerm.keys()])
+        if (INTENT.has(t)) bestByTerm.delete(t);
     start = pickSeeds(g, scored, bestByTerm);
     if (!start.length) return "No matching nodes found.";
     scores = new Map(scored.map((s) => [s.id, s.score]));
@@ -599,32 +744,49 @@ export function queryGraph(g: Loaded, question: string, opts: QueryOptions = {})
   if (opts.contextFilter?.length) {
     explicit = true;
     filters = opts.contextFilter.map(
-      (c) => CONTEXT_ALIASES[stripDiacritics(c).toLowerCase()] ?? stripDiacritics(c).toLowerCase(),
+      (c) =>
+        CONTEXT_ALIASES[stripDiacritics(c).toLowerCase()] ??
+        stripDiacritics(c).toLowerCase(),
     );
   } else {
-    const toks = new Set(stripDiacritics(question.replace(/[?,]/g, " ")).toLowerCase().split(/\s+/));
-    for (const [ctx, hints] of Object.entries(HINTS)) if (hints.some((h) => toks.has(h))) filters.push(ctx);
+    const toks = new Set(
+      stripDiacritics(question.replace(/[?,]/g, " "))
+        .toLowerCase()
+        .split(/\s+/),
+    );
+    for (const [ctx, hints] of Object.entries(HINTS))
+      if (hints.some((h) => toks.has(h))) filters.push(ctx);
   }
   const fset = new Set(filters);
   const filter = filters.length
     ? (d: GEdge) =>
         fset.has(String(d.context)) ||
-        (fset.has(d.relation) && ["inherits", "implements", "extends"].includes(d.relation)) ||
+        (fset.has(d.relation) &&
+          ["inherits", "implements", "extends"].includes(d.relation)) ||
         (fset.has("call") && d.relation === "calls")
     : undefined;
   const { nodes, edges, u } = traverse(g, start, depth, mode, filter);
   const parts: string[] = [];
   const rel = relative(process.cwd(), g.path);
-  parts.push(`Graph: ${!rel.startsWith("..") && !isAbsolute(rel) ? rel : g.path} (${g.nodes.size} nodes)`);
+  parts.push(
+    `Graph: ${!rel.startsWith("..") && !isAbsolute(rel) ? rel : g.path} (${g.nodes.size} nodes)`,
+  );
   parts.push(`Traversal: ${mode.toUpperCase()} depth=${depth}`);
-  parts.push(`${given ? "Start (given)" : "Start"}: ${pyList(start.map((s) => label(g, s)))}`);
-  if (unresolved.length) parts.push(`Unresolved seeds (skipped): ${pyList(unresolved)}`);
-  if (filters.length) parts.push(`Context: ${filters.join(", ")} (${explicit ? "explicit" : "heuristic"})`);
+  parts.push(
+    `${given ? "Start (given)" : "Start"}: ${pyList(start.map((s) => label(g, s)))}`,
+  );
+  if (unresolved.length)
+    parts.push(`Unresolved seeds (skipped): ${pyList(unresolved)}`);
+  if (filters.length)
+    parts.push(
+      `Context: ${filters.join(", ")} (${explicit ? "explicit" : "heuristic"})`,
+    );
   parts.push(`${nodes.size} nodes found`);
   return `${parts.join(" | ")}\n\n${subgraphText(g, nodes, edges, u, budget, start, scores)}`;
 }
 
-const pyList = (xs: string[]) => `[${xs.map((x) => `'${x.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`).join(", ")}]`;
+const pyList = (xs: string[]) =>
+  `[${xs.map((x) => `'${x.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`).join(", ")}]`;
 
 /** Without trailing / or \ (a loop: the regex form is quadratic on long runs of slashes). */
 function trimSlashes(s: string): string {
@@ -634,7 +796,11 @@ function trimSlashes(s: string): string {
 }
 
 /** graphify `affected.resolve_seed`: id, unique exact tier, unique label, unique source file, unique substring. */
-export function resolveSeed(g: Loaded, q: string, root?: string): string | null {
+export function resolveSeed(
+  g: Loaded,
+  q: string,
+  root?: string,
+): string | null {
   q = trimSlashes(q);
   if (g.nodes.has(q)) return q;
   const [se, ex] = findTiers(g, q);
@@ -642,17 +808,23 @@ export function resolveSeed(g: Loaded, q: string, root?: string): string | null 
   if (!se.length && ex.length === 1) return ex[0]!;
   const fold = (s: string) => s.normalize("NFC").toLowerCase();
   const fq = fold(q);
-  const byLabel = g.data.nodes.filter((n) => fold(String(n.label ?? "")) === fq);
+  const byLabel = g.data.nodes.filter(
+    (n) => fold(String(n.label ?? "")) === fq,
+  );
   if (byLabel.length === 1) return byLabel[0]!.id;
   const bare = fq.replace(/\(\)$/, "");
-  const byBare = g.data.nodes.filter((n) => fold(String(n.label ?? "")).replace(/\(\)$/, "") === bare);
+  const byBare = g.data.nodes.filter(
+    (n) => fold(String(n.label ?? "")).replace(/\(\)$/, "") === bare,
+  );
   if (byBare.length === 1) return byBare[0]!.id;
   let relQ = fq;
   if (root && isAbsolute(q)) {
     const r = relative(root, q);
     if (!r.startsWith("..")) relQ = fold(r);
   }
-  const bySf = g.data.nodes.filter((n) => fold(String(n.source_file ?? "")) === relQ);
+  const bySf = g.data.nodes.filter(
+    (n) => fold(String(n.source_file ?? "")) === relQ,
+  );
   if (bySf.length === 1) return bySf[0]!.id;
   if (bySf.length > 1) {
     const base = relQ.split("/").pop()!;
@@ -665,13 +837,16 @@ export function resolveSeed(g: Loaded, q: string, root?: string): string | null 
       if (hits.length === 1) return hits[0]!.id;
     }
   }
-  const subs = g.data.nodes.filter((n) => fold(String(n.label ?? "")).includes(fq));
+  const subs = g.data.nodes.filter((n) =>
+    fold(String(n.label ?? "")).includes(fq),
+  );
   return subs.length === 1 ? subs[0]!.id : null;
 }
 
 // ── simple tools ─────────────────────────────────────────────────────────────
 export function getNode(g: Loaded, q: string): string {
-  if (!q) return "Provide a node label or id (accepted keys: label, node_id, id).";
+  if (!q)
+    return "Provide a node label or id (accepted keys: label, node_id, id).";
   const r = resolveNode(g, q);
   if ("error" in r) return r.error;
   const n = g.nodes.get(r.id)!;
@@ -680,14 +855,22 @@ export function getNode(g: Loaded, q: string): string {
     `  ID: ${sanitize(r.id)}`,
     `  Source: ${sanitize(n.source_file)} ${sanitize(n.source_location)}`,
   ];
-  if (n.definition_file) lines.push(`  Defined in: ${sanitize(n.definition_file)} ${sanitize(n.definition_location)}`);
-  if (isSection(n)) lines.push("  Section: get_section returns this Markdown section's text");
+  if (n.definition_file)
+    lines.push(
+      `  Defined in: ${sanitize(n.definition_file)} ${sanitize(n.definition_location)}`,
+    );
+  if (isSection(n))
+    lines.push("  Section: get_section returns this Markdown section's text");
   lines.push(
     `  Type: ${sanitize(n.file_type)}`,
     `  Community: ${sanitize(n.community_name ?? n.community)}`,
     `  Degree: ${degree(g, r.id)}`,
   );
-  if (n.attributes && typeof n.attributes === "object" && Object.keys(n.attributes).length) {
+  if (
+    n.attributes &&
+    typeof n.attributes === "object" &&
+    Object.keys(n.attributes).length
+  ) {
     let a = JSON.stringify(sortKeys(n.attributes));
     if (a.length > 1000) a = `${a.slice(0, 997)}...`;
     lines.push(`  Attributes: ${a.replace(/[\x00-\x1f\x7f]/g, "")}`);
@@ -710,10 +893,16 @@ const isSection = (n: GNode) =>
 const confTag = (d: GEdge) => {
   const c = String(d.confidence ?? "");
   const s = d.confidence_score;
-  return c && c !== "EXTRACTED" && typeof s === "number" && Number.isFinite(s) ? `${c} ${s.toFixed(2)}` : c;
+  return c && c !== "EXTRACTED" && typeof s === "number" && Number.isFinite(s)
+    ? `${c} ${s.toFixed(2)}`
+    : c;
 };
 
-export function cutLines(lines: string[], budget: number, hint: string): string {
+export function cutLines(
+  lines: string[],
+  budget: number,
+  hint: string,
+): string {
   const output = lines.join("\n");
   if (output.length <= budget * 3) return output;
   let c = output.slice(0, budget * 3).lastIndexOf("\n");
@@ -725,19 +914,33 @@ export function cutLines(lines: string[], budget: number, hint: string): string 
   return `[!] TRUNCATED: showing ${shown} of ${lines.length} lines (~${budget}-token budget). Raise the token budget to ${full} to get all ${lines.length} (token_budget=${full}). ${hint}\n\n${kept}\n... (truncated — ${cut} more lines cut by ~${budget}-token budget. ${hint})`;
 }
 
-export function getNeighbors(g: Loaded, q: string, relationFilter = "", budget = 2000): string {
+export function getNeighbors(
+  g: Loaded,
+  q: string,
+  relationFilter = "",
+  budget = 2000,
+): string {
   const r = resolveNode(g, q);
   if ("error" in r) return r.error;
   const rf = relationFilter.toLowerCase();
   const lines = [`Neighbors of ${sanitize(label(g, r.id))}:`];
-  const at = (d: GEdge) => (d.source_location ? ` at=${d.source_file}:${d.source_location}` : "");
+  const at = (d: GEdge) =>
+    d.source_location ? ` at=${d.source_file}:${d.source_location}` : "";
   for (const { nb, d } of g.out.get(r.id)!)
     if (!rf || d.relation.toLowerCase().includes(rf))
-      lines.push(`  --> ${sanitize(label(g, nb))} [${d.relation}] [${confTag(d)}]${at(d)}`);
+      lines.push(
+        `  --> ${sanitize(label(g, nb))} [${d.relation}] [${confTag(d)}]${at(d)}`,
+      );
   for (const { nb, d } of g.inn.get(r.id)!)
     if (!rf || d.relation.toLowerCase().includes(rf))
-      lines.push(`  <-- ${sanitize(label(g, nb))} [${d.relation}] [${confTag(d)}]${at(d)}`);
-  return cutLines(lines, budget, "Narrow with relation_filter or use get_node for a specific symbol");
+      lines.push(
+        `  <-- ${sanitize(label(g, nb))} [${d.relation}] [${confTag(d)}]${at(d)}`,
+      );
+  return cutLines(
+    lines,
+    budget,
+    "Narrow with relation_filter or use get_node for a specific symbol",
+  );
 }
 
 export function getCommunity(g: Loaded, cid: number, budget = 2000): string {
@@ -748,7 +951,10 @@ export function getCommunity(g: Loaded, cid: number, budget = 2000): string {
   return cutLines(
     [
       `${header} (${ms.length} nodes):`,
-      ...ms.map((id) => `  ${sanitize(label(g, id))} [${sanitize(g.nodes.get(id)?.source_file)}]`),
+      ...ms.map(
+        (id) =>
+          `  ${sanitize(label(g, id))} [${sanitize(g.nodes.get(id)?.source_file)}]`,
+      ),
     ],
     budget,
     "Raise token_budget or use get_node for specific members",
@@ -770,20 +976,26 @@ export function toGraph(g: Loaded): Graph {
 
 export function godNodesText(g: Loaded, topN = 10, pct?: number): string {
   const gods = godNodes(toGraph(g), topN, pct);
-  return ["God nodes (most connected):", ...gods.map((n, i) => `  ${i + 1}. ${n.label} - ${n.degree} edges`)].join(
-    "\n",
-  );
+  return [
+    "God nodes (most connected):",
+    ...gods.map((n, i) => `  ${i + 1}. ${n.label} - ${n.degree} edges`),
+  ].join("\n");
 }
 
 const pyRound = (x: number) => {
   const f = Math.floor(x);
-  return Math.abs(x - f - 0.5) < 1e-9 ? (f % 2 === 0 ? f : f + 1) : Math.round(x);
+  return Math.abs(x - f - 0.5) < 1e-9
+    ? f % 2 === 0
+      ? f
+      : f + 1
+    : Math.round(x);
 };
 
 export function graphStats(g: Loaded): string {
   const links = g.data.links;
   const total = links.length || 1;
-  const count = (c: string) => links.filter((l) => (l.confidence ?? "EXTRACTED") === c).length;
+  const count = (c: string) =>
+    links.filter((l) => (l.confidence ?? "EXTRACTED") === c).length;
   let commit = "";
   const built = g.data.built_at_commit?.trim();
   if (built) {
@@ -803,7 +1015,10 @@ const RANK: Record<string, number> = {
   AMBIGUOUS: 1,
 };
 
-function pathEndpoint(g: Loaded, q: string): { id?: string; error?: string; warn?: string } {
+function pathEndpoint(
+  g: Loaded,
+  q: string,
+): { id?: string; error?: string; warn?: string } {
   if (g.nodes.has(q)) return { id: q };
   const [se, ex] = findTiers(g, q);
   const tier = se.length ? se : ex;
@@ -812,11 +1027,18 @@ function pathEndpoint(g: Loaded, q: string): { id?: string; error?: string; warn
     return msg ? { error: msg } : { id: tier[0] };
   }
   if (q.includes("::")) {
-    const [p, sym] = [q.slice(0, q.indexOf("::")), q.slice(q.indexOf("::") + 2)];
+    const [p, sym] = [
+      q.slice(0, q.indexOf("::")),
+      q.slice(q.indexOf("::") + 2),
+    ];
     if (p && sym) {
       const defs = [
         ...new Set(
-          g.data.nodes.filter((n) => n.label.replace(/\(\)$/, "").replace(/^\./, "") === sym).map((n) => n.source_file),
+          g.data.nodes
+            .filter(
+              (n) => n.label.replace(/\(\)$/, "").replace(/^\./, "") === sym,
+            )
+            .map((n) => n.source_file),
         ),
       ].sort();
       return {
@@ -829,17 +1051,29 @@ function pathEndpoint(g: Loaded, q: string): { id?: string; error?: string; warn
   if (!scored.length) return {};
   const qt = searchTokens(q);
   const pick =
-    scored.find((s) => qt.every((t) => (g.idx.find((x) => x.id === s.id)?.tokens ?? "").split(" ").includes(t))) ??
-    scored[0]!;
+    scored.find((s) =>
+      qt.every((t) =>
+        (g.idx.find((x) => x.id === s.id)?.tokens ?? "").split(" ").includes(t),
+      ),
+    ) ?? scored[0]!;
   let warn: string | undefined;
-  if (scored.length > 1 && (scored[0]!.score - scored[1]!.score) / scored[0]!.score < 0.1)
+  if (
+    scored.length > 1 &&
+    (scored[0]!.score - scored[1]!.score) / scored[0]!.score < 0.1
+  )
     warn = `match was ambiguous (top score ${fmtG(scored[0]!.score)}, runner-up ${fmtG(scored[1]!.score)})`;
   return { id: pick.id, warn };
 }
 
 const fmtG = (x: number) => String(Number(x.toPrecision(6)));
 
-export function shortestPath(g: Loaded, source: string, target: string, maxHops = 8, undirectedMode = false): string {
+export function shortestPath(
+  g: Loaded,
+  source: string,
+  target: string,
+  maxHops = 8,
+  undirectedMode = false,
+): string {
   const s = pathEndpoint(g, source);
   if (s.error) return s.error;
   if (!s.id) return `No node matching source '${source}' found.`;
@@ -884,7 +1118,8 @@ export function shortestPath(g: Loaded, source: string, target: string, maxHops 
       ? `No path found between '${label(g, s.id)}' and '${label(g, t.id)}'.`
       : `No directed path found between '${label(g, s.id)}' and '${label(g, t.id)}'. Retry with undirected=true to search ignoring edge direction.`;
   const hops = dist.get(t.id)!;
-  if (hops > maxHops) return `Path exceeds max_hops=${maxHops} (${hops} hops found).`;
+  if (hops > maxHops)
+    return `Path exceeds max_hops=${maxHops} (${hops} hops found).`;
   const paths: string[][] = [];
   const build = (v: string, acc: string[]) => {
     if (paths.length >= 256) return;
@@ -908,7 +1143,9 @@ export function shortestPath(g: Loaded, source: string, target: string, maxHops 
     for (let i = 0; i < p.length - 1; i++)
       for (const d of hopDatas(p[i]!, p[i + 1]!).ds) {
         const score =
-          d.confidence === "EXTRACTED" || typeof d.confidence_score !== "number" ? null : d.confidence_score;
+          d.confidence === "EXTRACTED" || typeof d.confidence_score !== "number"
+            ? null
+            : d.confidence_score;
         const key: [number, number, number, number] = [
           RANK[String(d.confidence)] ?? 0,
           score === null ? 1 : 0,
@@ -919,32 +1156,54 @@ export function shortestPath(g: Loaded, source: string, target: string, maxHops 
       }
     return best ?? [-1, 1, 0, 0];
   };
-  const hubPenalty = (p: string[]) => p.slice(1, -1).filter((id) => !g.nodes.get(id)?.source_file).length;
-  const reverseHops = (p: string[]) => p.slice(0, -1).filter((v, i) => !hopDatas(v, p[i + 1]!).forward).length;
+  const hubPenalty = (p: string[]) =>
+    p.slice(1, -1).filter((id) => !g.nodes.get(id)?.source_file).length;
+  const reverseHops = (p: string[]) =>
+    p.slice(0, -1).filter((v, i) => !hopDatas(v, p[i + 1]!).forward).length;
   paths.sort(
-    (a, b) => hubPenalty(a) - hubPenalty(b) || cmpKey(weakest(a), weakest(b)) || reverseHops(a) - reverseHops(b),
+    (a, b) =>
+      hubPenalty(a) - hubPenalty(b) ||
+      cmpKey(weakest(a), weakest(b)) ||
+      reverseHops(a) - reverseHops(b),
   );
   const path = paths[0]!;
   const segs = [label(g, path[0]!)];
   for (let i = 0; i < path.length - 1; i++) {
     const { ds, forward } = hopDatas(path[i]!, path[i + 1]!);
-    const rel = [...new Set(ds.map((d) => d.relation))].sort().join("/") || "related";
-    const confs = [...new Set(ds.filter((d) => d.confidence).map(confTag))].sort();
+    const rel =
+      [...new Set(ds.map((d) => d.relation))].sort().join("/") || "related";
+    const confs = [
+      ...new Set(ds.filter((d) => d.confidence).map(confTag)),
+    ].sort();
     const c = confs.length ? ` [${confs.join("/")}]` : "";
-    segs.push(forward ? `--${rel}${c}--> ${label(g, path[i + 1]!)}` : `<--${rel}${c}-- ${label(g, path[i + 1]!)}`);
+    segs.push(
+      forward
+        ? `--${rel}${c}--> ${label(g, path[i + 1]!)}`
+        : `<--${rel}${c}-- ${label(g, path[i + 1]!)}`,
+    );
   }
   const w = weakest(path);
   const names = ["", "AMBIGUOUS", "INFERRED", "EXTRACTED"];
   const hopIdx = w[3];
   const hopRel = hopIdx
-    ? [...new Set(hopDatas(path[hopIdx - 1]!, path[hopIdx]!).ds.map((d) => d.relation))].sort().join("/")
+    ? [
+        ...new Set(
+          hopDatas(path[hopIdx - 1]!, path[hopIdx]!).ds.map((d) => d.relation),
+        ),
+      ]
+        .sort()
+        .join("/")
     : "";
   let conf =
     w[0] > 0
       ? `Path confidence: ${names[w[0]]} (weakest hop ${hopIdx}: ${hopRel}${w[1] === 0 ? `, score ${fmtG(w[2])}` : ""})`
       : `Path confidence: unknown (hop ${hopIdx || 1}: ${hopRel || "related"} has no confidence tag)`;
-  if (paths.length > 1) conf += ` (weakest of ${paths.length >= 256 ? "256+" : paths.length} equal-length routes)`;
-  const warns = [s.warn && `warning: source ${s.warn}`, t.warn && `warning: target ${t.warn}`]
+  if (paths.length > 1)
+    conf += ` (weakest of ${paths.length >= 256 ? "256+" : paths.length} equal-length routes)`;
+  const warns = [
+    s.warn && `warning: source ${s.warn}`,
+    t.warn && `warning: target ${t.warn}`,
+  ]
     .filter(Boolean)
     .join("\n");
   return `${warns ? `${warns}\n` : ""}Shortest path (${hops} hops):\n  ${segs.join(" ")}\n${conf}`;
@@ -975,7 +1234,8 @@ export function affected(
   relations = DEFAULT_AFFECTED_RELATIONS,
   root?: string,
 ): string {
-  if (typeof target !== "string" || !target.trim()) return "Provide a target (node id, label or file path).";
+  if (typeof target !== "string" || !target.trim())
+    return "Provide a target (node id, label or file path).";
   depth = Math.max(1, Math.min(6, depth));
   const seed = resolveSeed(g, target, root);
   if (!seed) {
@@ -991,7 +1251,10 @@ export function affected(
   for (let i = 0; i < queue.length; i++) {
     const [n] = queue[i]!;
     for (const { nb, d } of g.out.get(n)!)
-      if ((d.relation === "method" || d.relation === "contains") && !seen.has(nb)) {
+      if (
+        (d.relation === "method" || d.relation === "contains") &&
+        !seen.has(nb)
+      ) {
         seen.add(nb);
         queue.push([nb, 0]);
       }
@@ -1017,7 +1280,11 @@ export function affected(
       queue.push([nb, d + 1]);
     }
   }
-  const lines = [`Affected nodes for ${label(g, seed)}`, `Relations: ${relations.join(", ")}`, `Depth: ${depth}`];
+  const lines = [
+    `Affected nodes for ${label(g, seed)}`,
+    `Relations: ${relations.join(", ")}`,
+    `Depth: ${depth}`,
+  ];
   for (const h of hits) {
     const n = g.nodes.get(h.id)!;
     const where = h.loc
@@ -1037,27 +1304,38 @@ export function graphRoot(graphPath: string): string {
   const marker = join(dir, ".graphify_root");
   if (existsSync(marker)) {
     const r = readFileSync(marker, "utf8").replace(/^﻿/, "").trim();
-    if (r) return isAbsolute(r) ? r : resolve(dirname(dir), r === "." ? "" : r).replace(/\/$/, "") || dirname(dir);
+    if (r)
+      return isAbsolute(r)
+        ? r
+        : resolve(dirname(dir), r === "." ? "" : r).replace(/\/$/, "") ||
+            dirname(dir);
   }
   return dirname(dir);
 }
 
 export function getSection(g: Loaded, q: string, maxChars = 8000): string {
-  if (!q) return "Provide a node label or id (accepted keys: label, node_id, id).";
+  if (!q)
+    return "Provide a node label or id (accepted keys: label, node_id, id).";
   let r = resolveNode(g, q);
   if (!("error" in r) && !isSection(g.nodes.get(r.id)!)) {
     const sec = g.idx.filter((x) => isSection(g.nodes.get(x.id)!));
-    const alt = sec.filter((x) => x.norm === stripDiacritics(q).toLowerCase() || x.id === q);
+    const alt = sec.filter(
+      (x) => x.norm === stripDiacritics(q).toLowerCase() || x.id === q,
+    );
     if (alt.length === 1) r = { id: alt[0]!.id };
   }
   if ("error" in r) return r.error;
   const n = g.nodes.get(r.id)!;
   if (!isSection(n))
-    return sanitize(`'${n.label}' is not a Markdown heading or page. get_section reads Markdown sections only.`);
+    return sanitize(
+      `'${n.label}' is not a Markdown heading or page. get_section reads Markdown sections only.`,
+    );
   const root = graphRoot(g.path);
   const abs = resolve(root, n.source_file);
   if (relative(root, abs).startsWith(".."))
-    return sanitize(`Refusing to read '${n.source_file}': it is outside the project.`);
+    return sanitize(
+      `Refusing to read '${n.source_file}': it is outside the project.`,
+    );
   let text: string;
   try {
     text = readFileSync(abs, "utf8");
@@ -1071,7 +1349,9 @@ export function getSection(g: Loaded, q: string, maxChars = 8000): string {
   if (n.node_kind === "page") {
     start = 0;
     if (lines[0]?.trim() === "---") {
-      const close = lines.findIndex((l, i) => i > 0 && (l.trim() === "---" || l.trim() === "..."));
+      const close = lines.findIndex(
+        (l, i) => i > 0 && (l.trim() === "---" || l.trim() === "..."),
+      );
       if (close > 0) start = close + 1;
     }
   } else {
@@ -1079,7 +1359,8 @@ export function getSection(g: Loaded, q: string, maxChars = 8000): string {
     let fence = false;
     lines.forEach((l, i) => {
       if (/^\s*(```|~~~)/.test(l)) fence = !fence;
-      const m = !fence && l.match(/^ {0,3}(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/);
+      const m =
+        !fence && l.match(/^ {0,3}(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/);
       if (m) heads.push({ i, level: m[1]!.length, title: m[2]!.trim() });
     });
     const recorded = Number(String(n.source_location ?? "L0").slice(1)) - 1;
@@ -1102,12 +1383,21 @@ export function getSection(g: Loaded, q: string, maxChars = 8000): string {
     .slice(start, end)
     .join("\n")
     .replace(/[\x00-\x08\x0b-\x1f\x7f]/g, "");
-  if (!body.trim()) return sanitize(`${n.source_file} has no text for '${n.label}'.`);
+  if (!body.trim())
+    return sanitize(`${n.source_file} has no text for '${n.label}'.`);
   const truncated = body.length > maxChars;
   if (truncated) body = body.slice(0, maxChars);
-  const head = [`Section: ${sanitize(n.label)}  [${n.source_file}:L${start + 1}-L${end}]`];
-  if (moved) head.push("Note: The heading moved since indexing; run `graphify update .` to refresh the graph.");
-  if (truncated) head.push(`Note: Truncated; read ${n.source_file} lines ${start + 1}-${end} for the rest.`);
+  const head = [
+    `Section: ${sanitize(n.label)}  [${n.source_file}:L${start + 1}-L${end}]`,
+  ];
+  if (moved)
+    head.push(
+      "Note: The heading moved since indexing; run `graphify update .` to refresh the graph.",
+    );
+  if (truncated)
+    head.push(
+      `Note: Truncated; read ${n.source_file} lines ${start + 1}-${end} for the rest.`,
+    );
   return `${head.join("\n")}\n\n${body}`;
 }
 

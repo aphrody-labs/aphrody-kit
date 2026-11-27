@@ -16,7 +16,14 @@ import {
   walkDirectory,
 } from "./digest.ts";
 import { PathSpec, processPatterns } from "./patterns.ts";
-import { Auth, type Clone, type RemoteQuery, cloneRemote, isRemoteSource, parseRemote } from "./remote.ts";
+import {
+  Auth,
+  type Clone,
+  type RemoteQuery,
+  cloneRemote,
+  isRemoteSource,
+  parseRemote,
+} from "./remote.ts";
 
 export type { Digest } from "./digest.ts";
 export type { RemoteQuery } from "./remote.ts";
@@ -42,13 +49,21 @@ export interface IngestOptions {
 /** The text gitingest writes to `-o`: tree, blank line, file contents. */
 export const formatDigest = (d: Digest) => `${d.tree}\n${d.content}`;
 
-export async function ingest(source: string, opts: IngestOptions = {}): Promise<Digest> {
+export async function ingest(
+  source: string,
+  opts: IngestOptions = {},
+): Promise<Digest> {
   let src = source.trim();
   if (src.endsWith(".git")) src = src.slice(0, -4);
   if (isRemoteSource(src)) {
     const { query, auth } = await parseRemote(
       src,
-      opts.token || config("ingest", { token: undefined as string | undefined }, { token: "GITHUB_TOKEN" }).token,
+      opts.token ||
+        config(
+          "ingest",
+          { token: undefined as string | undefined },
+          { token: "GITHUB_TOKEN" },
+        ).token,
     );
     return ingestRemote(query, auth, opts);
   }
@@ -56,7 +71,11 @@ export async function ingest(source: string, opts: IngestOptions = {}): Promise<
 }
 
 /** Ingest an already parsed remote (exported for tests that clone from `file://`). */
-export function ingestRemote(query: RemoteQuery, auth: Auth, opts: IngestOptions = {}): Promise<Digest> {
+export function ingestRemote(
+  query: RemoteQuery,
+  auth: Auth,
+  opts: IngestOptions = {},
+): Promise<Digest> {
   return run({ query, auth }, "", opts);
 }
 
@@ -65,7 +84,10 @@ async function run(
   src: string,
   opts: IngestOptions,
 ): Promise<Digest> {
-  const { ignore, include } = processPatterns(opts.excludePatterns, opts.includePatterns);
+  const { ignore, include } = processPatterns(
+    opts.excludePatterns,
+    opts.includePatterns,
+  );
   const ignoreSpec = new PathSpec(ignore);
   const includeSpec = include ? new PathSpec(include) : null;
 
@@ -108,7 +130,8 @@ async function run(
   }
 
   try {
-    if (!opts.includeGitignored) ignoreSpec.add(await loadIgnorePatterns(root, ignoreSpec));
+    if (!opts.includeGitignored)
+      ignoreSpec.add(await loadIgnorePatterns(root, ignoreSpec));
     const st = await stat(target).catch(() => null);
     if (!st) throw new Error(`${info.slug} cannot be found`);
     let node: FsNode;

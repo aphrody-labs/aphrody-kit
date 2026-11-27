@@ -1,22 +1,37 @@
 {
   "name": "@aphrody/ingest",
-  "private": true,
+  "version": "0.2.0",
+  "license": "MIT OR Apache-2.0",
   "type": "module",
-  "description": "gitingest and graphify in Bun: repo → prompt-ready digest or knowledge graph. The digest CLI matches gitingest 0.3.1; the graph (graphify-out/graph.json) comes with a query CLI and MCP tools.",
+  "description": "gitingest and graphify in Bun: repo to prompt-ready digest or knowledge graph. The digest CLI matches gitingest 0.3.1; the graph (graphify-out/graph.json) comes with a query CLI and MCP tools.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aphrody-labs/aphrody-kit.git",
+    "directory": "packages/ingest"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "bin": {
     "gitingest": "./src/cli.ts",
     "graphify": "./src/graph/cli.ts",
     "graphify-mcp": "./src/graph/mcp.ts"
   },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
     "./graph": "./src/graph/index.ts",
     "./graph/tools": "./src/graph/mcp/tools.ts"
   },
+  "files": [
+    "src"
+  ],
   "scripts": {
     "graphify": "bun src/graph/cli.ts",
     "test": "bun test ./test",
-    "typecheck": "tsc --noEmit"
+    "test:aot": "bun test --aot ./test",
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@ast-grep/lang-bash": "0.0.8",

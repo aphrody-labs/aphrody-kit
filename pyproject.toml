@@ -1,6 +1,6 @@
 [project]
 name = "aphrody-kit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Python uv/ruff bindings and utilities for Aphrody Corelib C ABI"
 readme = "README.md"
 requires-python = ">=3.12"

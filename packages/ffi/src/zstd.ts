@@ -58,7 +58,13 @@ export function compress(data: Uint8Array, level = 3): Uint8Array {
   const out = new Uint8Array(Math.max(bound, 1));
   const srcPtr = data.byteLength === 0 ? ptr(EMPTY_PTR_BUF) : ptr(data);
   const n = check(
-    lib.symbols.ZSTD_compress(ptr(out), BigInt(bound), srcPtr, BigInt(data.byteLength), level),
+    lib.symbols.ZSTD_compress(
+      ptr(out),
+      BigInt(bound),
+      srcPtr,
+      BigInt(data.byteLength),
+      level,
+    ),
     "compress",
   );
   return out.subarray(0, n);
@@ -76,7 +82,12 @@ export function decompress(data: Uint8Array): Uint8Array {
   if (size === 0) return new Uint8Array(0);
   const out = new Uint8Array(size);
   const n = check(
-    lib.symbols.ZSTD_decompress(ptr(out), BigInt(size), ptr(data), BigInt(data.byteLength)),
+    lib.symbols.ZSTD_decompress(
+      ptr(out),
+      BigInt(size),
+      ptr(data),
+      BigInt(data.byteLength),
+    ),
     "decompress",
   );
   return out.subarray(0, n);

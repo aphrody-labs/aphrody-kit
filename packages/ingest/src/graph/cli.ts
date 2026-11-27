@@ -82,7 +82,8 @@ function parse(argv: string[]): Flags {
     if (a.startsWith("--")) {
       const eq = a.indexOf("=");
       const key = eq > 0 ? a.slice(0, eq) : a;
-      const val = eq > 0 ? a.slice(eq + 1) : BOOL.has(a) ? "1" : (argv[++i] ?? "");
+      const val =
+        eq > 0 ? a.slice(eq + 1) : BOOL.has(a) ? "1" : (argv[++i] ?? "");
       if (!opts.has(key)) opts.set(key, []);
       opts.get(key)!.push(val);
     } else pos.push(a);
@@ -93,7 +94,11 @@ const opt = (f: Flags, k: string) => f.opts.get(k)?.at(-1);
 const has = (f: Flags, k: string) => f.opts.has(k);
 
 function graphPath(f: Flags): string {
-  return resolve(opt(f, "--graph") ?? settings().graph ?? join(outDirFor(process.cwd()), "graph.json"));
+  return resolve(
+    opt(f, "--graph") ??
+      settings().graph ??
+      join(outDirFor(process.cwd()), "graph.json"),
+  );
 }
 
 function load(f: Flags): q.Loaded {
@@ -109,7 +114,9 @@ function load(f: Flags): q.Loaded {
 const codeFor = (text: string) =>
   text.startsWith("Ambiguous:")
     ? 3
-    : /^No (node matching|exact match|matching nodes|unique node match)/.test(text)
+    : /^No (node matching|exact match|matching nodes|unique node match)/.test(
+          text,
+        )
       ? 4
       : 0;
 
@@ -117,27 +124,34 @@ function rootFor(f: Flags): string {
   const p = f.pos[0];
   if (p) return p;
   const marker = join(outDirFor(process.cwd()), ".graphify_root");
-  return existsSync(marker) ? readFileSync(marker, "utf8").replace(/^﻿/, "").trim() || "." : ".";
+  return existsSync(marker)
+    ? readFileSync(marker, "utf8").replace(/^﻿/, "").trim() || "."
+    : ".";
 }
 
 async function runUpdate(f: Flags, full = false) {
   const root = rootFor(f);
   const t0 = performance.now();
   const force = has(f, "--force") || settings().force;
-  console.log(`${full ? "Extracting" : "Updating code graph in"} ${root}${full ? "" : " (no LLM needed)"}...`);
+  console.log(
+    `${full ? "Extracting" : "Updating code graph in"} ${root}${full ? "" : " (no LLM needed)"}...`,
+  );
   const r = await update(root, {
     force,
     noCluster: has(f, "--no-cluster"),
     noViz: has(f, "--no-viz"),
     gitignore: !has(f, "--no-gitignore"),
     codeOnly: has(f, "--code-only"),
-    workers: opt(f, "--max-workers") ? Number(opt(f, "--max-workers")) : undefined,
+    workers: opt(f, "--max-workers")
+      ? Number(opt(f, "--max-workers"))
+      : undefined,
   });
   const s = r.stats;
   console.log(
     `  AST cache: ${s.cached}/${s.files} files served from cache (${s.files ? Math.round((s.cached / s.files) * 100) : 0}%); ${s.extracted} to extract`,
   );
-  for (const x of s.failed) console.error(`  warning: skipped ${x.file} (${x.error})`);
+  for (const x of s.failed)
+    console.error(`  warning: skipped ${x.file} (${x.error})`);
   if (s.empty.length)
     console.log(
       `  warning: ${s.empty.length} code file(s) yielded no symbols — a data file, or source this extractor models no symbols for: ${s.empty.slice(0, 5).join(", ")}${s.empty.length > 5 ? ", …" : ""}`,
@@ -146,7 +160,9 @@ async function runUpdate(f: Flags, full = false) {
     console.error("graph.json left unchanged (see warnings above).");
     process.exit(1);
   }
-  console.log(`[graphify watch] Rebuilt: ${r.nodes} nodes, ${r.edges} edges, ${r.communities} communities`);
+  console.log(
+    `[graphify watch] Rebuilt: ${r.nodes} nodes, ${r.edges} edges, ${r.communities} communities`,
+  );
   console.log(
     `[graphify watch] graph.json, graph.html and GRAPH_REPORT.md updated in ${outDirFor(resolve(root)).replace(`${resolve(root)}/`, "")}`,
   );
@@ -161,7 +177,8 @@ async function runUpdate(f: Flags, full = false) {
       console.log(
         `  semantic: ${sem.nodes} nodes, ${sem.edges} edges from ${sem.files} file(s) via ${sem.backend} (${sem.input_tokens} in / ${sem.output_tokens} out tokens)`,
       );
-    } else if (sem.reason) console.log(`  semantic pass skipped: ${sem.reason}`);
+    } else if (sem.reason)
+      console.log(`  semantic pass skipped: ${sem.reason}`);
   }
   console.log(`  done in ${Math.round(performance.now() - t0)}ms`);
 }
@@ -190,14 +207,22 @@ async function main(argv: string[]) {
       await runUpdate({ pos: [root], opts: new Map() });
       let timer: Timer | undefined;
       let running = false;
-      console.log(`[graphify watch] watching ${resolve(root)} (Ctrl-C to stop)`);
+      console.log(
+        `[graphify watch] watching ${resolve(root)} (Ctrl-C to stop)`,
+      );
       fsWatch(resolve(root), { recursive: true }, (_e, file) => {
-        if (!file || /(^|\/)(graphify-out|node_modules|\.git)(\/|$)/.test(String(file))) return;
+        if (
+          !file ||
+          /(^|\/)(graphify-out|node_modules|\.git)(\/|$)/.test(String(file))
+        )
+          return;
         clearTimeout(timer);
         timer = setTimeout(async () => {
           if (running) return;
           running = true;
-          await runUpdate({ pos: [root], opts: new Map() }).finally(() => (running = false));
+          await runUpdate({ pos: [root], opts: new Map() }).finally(
+            () => (running = false),
+          );
         }, 400);
       });
       await new Promise(() => {});
@@ -211,7 +236,9 @@ async function main(argv: string[]) {
         noViz: has(f, "--no-viz"),
       });
       if (!r.ok) process.exit(1);
-      console.log(`Re-clustered: ${r.communities.size} communities; GRAPH_REPORT.md and graph.json updated.`);
+      console.log(
+        `Re-clustered: ${r.communities.size} communities; GRAPH_REPORT.md and graph.json updated.`,
+      );
       return;
     }
     case "query": {
@@ -248,7 +275,11 @@ async function main(argv: string[]) {
       process.exit(codeFor(text));
     }
     case "section": {
-      const text = q.getSection(load(f), f.pos.join(" "), Number(opt(f, "--max-chars") ?? 8000));
+      const text = q.getSection(
+        load(f),
+        f.pos.join(" "),
+        Number(opt(f, "--max-chars") ?? 8000),
+      );
       console.log(text);
       process.exit(codeFor(text));
     }
@@ -292,11 +323,16 @@ async function main(argv: string[]) {
             if (n.community_name) labels.set(n.community, n.community_name);
           }
         const out = opt(f, "--output") ?? join(gp, "..", "graph.html");
-        writeAtomic(out, toHtml(G, comms, labels, Number(opt(f, "--node-limit") ?? 5000)));
+        writeAtomic(
+          out,
+          toHtml(G, comms, labels, Number(opt(f, "--node-limit") ?? 5000)),
+        );
         console.log(`wrote ${out}`);
         return;
       }
-      console.error(`graphify export: '${kind}' is not supported by the Bun port (supported: html)`);
+      console.error(
+        `graphify export: '${kind}' is not supported by the Bun port (supported: html)`,
+      );
       process.exit(2);
     }
     default:

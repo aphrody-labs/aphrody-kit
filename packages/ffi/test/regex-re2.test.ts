@@ -2,7 +2,6 @@ import { test, expect, describe } from "bun:test";
 import { Re2, re2 } from "../src/regex-re2.ts";
 
 describe("regex-re2", () => {
-
   // 1. Partial match (test)
   test("new Re2('fo+').test('foobar') -> true", () => {
     using r = new Re2("fo+");
@@ -69,7 +68,7 @@ describe("regex-re2", () => {
     const r = new Re2("abc");
     expect(() => {
       r.close();
-      r.close();   // double-close must be a no-op
+      r.close(); // double-close must be a no-op
     }).not.toThrow();
 
     expect(() => {

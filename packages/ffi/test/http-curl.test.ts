@@ -25,7 +25,7 @@ const s = Bun.serve({
 });
 `,
     ],
-    { stdout: "ignore", stderr: "ignore" }
+    { stdout: "ignore", stderr: "ignore" },
   );
   baseUrl = `http://127.0.0.1:${port}`;
   // Wait for the server to be ready
@@ -88,11 +88,15 @@ describe("http-curl: head()", () => {
   }, 10_000);
 
   test("7. invalid URL (non-existent host) -> explicit error", async () => {
-    await expect(get("http://this-host-does-not-exist-xyz-42.invalid/")).rejects.toThrow("curl GET failed");
+    await expect(
+      get("http://this-host-does-not-exist-xyz-42.invalid/"),
+    ).rejects.toThrow("curl GET failed");
   }, 10_000);
 
   test("head() reports 404 and rejects an unreachable host", async () => {
     expect((await head(`${baseUrl}/404`)).status).toBe(404);
-    await expect(head("http://this-host-does-not-exist-xyz-42.invalid/")).rejects.toThrow("curl HEAD failed");
+    await expect(
+      head("http://this-host-does-not-exist-xyz-42.invalid/"),
+    ).rejects.toThrow("curl HEAD failed");
   }, 10_000);
 });

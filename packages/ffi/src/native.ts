@@ -5,7 +5,13 @@
 // temporary name and renamed, so concurrent importers never load a half-written file.
 // Compilers can be overridden with APHRODY_FFI_CC (C) and APHRODY_FFI_CXX (C++).
 
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, extname, join } from "node:path";
 
@@ -18,7 +24,11 @@ export type NativeBuild = {
   owner: string;
 };
 
-export function buildSharedLibrary({ source, libs, owner }: NativeBuild): string {
+export function buildSharedLibrary({
+  source,
+  libs,
+  owner,
+}: NativeBuild): string {
   const cxx = extname(source) !== ".c";
   const compiler = cxx
     ? (Bun.env.APHRODY_FFI_CXX ?? Bun.env.AY_FFI_CXX ?? "g++")
@@ -42,7 +52,9 @@ export function buildSharedLibrary({ source, libs, owner }: NativeBuild): string
   if (result.exitCode !== 0) {
     rmSync(staging, { force: true });
     const stderr = new TextDecoder().decode(result.stderr);
-    throw new Error(`${owner}: failed to compile ${basename(source)} with ${compiler}:\n${stderr}`);
+    throw new Error(
+      `${owner}: failed to compile ${basename(source)} with ${compiler}:\n${stderr}`,
+    );
   }
   renameSync(staging, out);
   return out;

@@ -16,16 +16,25 @@ export type FileKind = "code" | "json" | "markdown" | "manifest" | null;
 export function kindFor(rel: string, head?: string): FileKind {
   const ext = extname(rel).toLowerCase();
   if (MANIFESTS[basename(rel).toLowerCase()]) return "manifest";
-  if (ext === ".json" || basename(rel) === ".babelrc" || basename(rel) === ".prettierrc") return "json";
+  if (
+    ext === ".json" ||
+    basename(rel) === ".babelrc" ||
+    basename(rel) === ".prettierrc"
+  )
+    return "json";
   if (MARKDOWN_EXTS.has(ext)) return "markdown";
   return langFor(rel, head) ? "code" : null;
 }
 
 function decode(buf: Uint8Array): string {
-  if (buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder("utf-16le").decode(buf.subarray(2));
-  if (buf[0] === 0xfe && buf[1] === 0xff) return new TextDecoder("utf-16be").decode(buf.subarray(2));
+  if (buf[0] === 0xff && buf[1] === 0xfe)
+    return new TextDecoder("utf-16le").decode(buf.subarray(2));
+  if (buf[0] === 0xfe && buf[1] === 0xff)
+    return new TextDecoder("utf-16be").decode(buf.subarray(2));
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(buf).replace(/^﻿/, "");
+    return new TextDecoder("utf-8", { fatal: true })
+      .decode(buf)
+      .replace(/^﻿/, "");
   } catch {
     return new TextDecoder("windows-1252").decode(buf);
   }
@@ -35,7 +44,12 @@ export function readSource(abs: string): string {
   return decode(readFileSync(abs));
 }
 
-export function extractFile(rel: string, abs: string, root: string, source = readSource(abs)): Extraction {
+export function extractFile(
+  rel: string,
+  abs: string,
+  root: string,
+  source = readSource(abs),
+): Extraction {
   const ctx = { rel, abs, root, source };
   try {
     const kind = kindFor(rel, source.slice(0, 200));

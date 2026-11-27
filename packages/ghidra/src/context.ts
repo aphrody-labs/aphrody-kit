@@ -26,12 +26,27 @@ export interface ScriptContext {
 const stack: ScriptContext[] = [];
 const listeners = new Set<(c: ScriptContext | undefined) => void>();
 
-export function setContext(c: ScriptContext) { stack.push(c); for (const l of listeners) l(c); }
-export function clearContext() { stack.pop(); const top = stack[stack.length - 1]; for (const l of listeners) l(top); }
-export function getContext(): ScriptContext | undefined { return stack[stack.length - 1]; }
+export function setContext(c: ScriptContext) {
+  stack.push(c);
+  for (const l of listeners) l(c);
+}
+export function clearContext() {
+  stack.pop();
+  const top = stack[stack.length - 1];
+  for (const l of listeners) l(top);
+}
+export function getContext(): ScriptContext | undefined {
+  return stack[stack.length - 1];
+}
 export function requireContext(): ScriptContext {
   const ctx = getContext();
-  if (!ctx) throw new Error("no Ghidra script context: use runScript() or setContext() first");
+  if (!ctx)
+    throw new Error(
+      "no Ghidra script context: use runScript() or setContext() first",
+    );
   return ctx;
 }
-export function onContext(l: (c: ScriptContext | undefined) => void) { listeners.add(l); return () => listeners.delete(l); }
+export function onContext(l: (c: ScriptContext | undefined) => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}

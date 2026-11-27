@@ -33,7 +33,11 @@ interface WG {
   m2: number;
 }
 
-function louvainLevel(g: WG, resolution: number, rand: () => number): { comm: number[]; improved: boolean } {
+function louvainLevel(
+  g: WG,
+  resolution: number,
+  rand: () => number,
+): { comm: number[]; improved: boolean } {
   const comm = Array.from({ length: g.n }, (_, i) => i);
   const tot = g.deg.slice();
   const order = Array.from({ length: g.n }, (_, i) => i);
@@ -50,14 +54,19 @@ function louvainLevel(g: WG, resolution: number, rand: () => number): { comm: nu
       const cu = comm[u]!;
       const ku = g.deg[u]!;
       const links = new Map<number, number>();
-      for (const [v, w] of g.adj[u]!) if (v !== u) links.set(comm[v]!, (links.get(comm[v]!) ?? 0) + w);
+      for (const [v, w] of g.adj[u]!)
+        if (v !== u) links.set(comm[v]!, (links.get(comm[v]!) ?? 0) + w);
       tot[cu]! -= ku;
-      const removeCost = -(links.get(cu) ?? 0) + (resolution * tot[cu]! * ku) / g.m2;
+      const removeCost =
+        -(links.get(cu) ?? 0) + (resolution * tot[cu]! * ku) / g.m2;
       let best = cu;
       let bestGain = 0;
       for (const [c, w] of links) {
         const gain = removeCost + w - (resolution * tot[c]! * ku) / g.m2;
-        if (gain > bestGain + 1e-12 || (Math.abs(gain - bestGain) <= 1e-12 && gain > 0 && c < best)) {
+        if (
+          gain > bestGain + 1e-12 ||
+          (Math.abs(gain - bestGain) <= 1e-12 && gain > 0 && c < best)
+        ) {
           bestGain = gain;
           best = c;
         }
@@ -79,15 +88,22 @@ function modularity(g: WG, comm: number[], resolution: number): number {
   for (let u = 0; u < g.n; u++) {
     const c = comm[u]!;
     tot.set(c, (tot.get(c) ?? 0) + g.deg[u]!);
-    for (const [v, w] of g.adj[u]!) if (comm[v] === c) inW.set(c, (inW.get(c) ?? 0) + (u === v ? 2 * w : w));
+    for (const [v, w] of g.adj[u]!)
+      if (comm[v] === c) inW.set(c, (inW.get(c) ?? 0) + (u === v ? 2 * w : w));
   }
   let q = 0;
-  for (const [c, t] of tot) q += (inW.get(c) ?? 0) / g.m2 - resolution * (t / g.m2) ** 2;
+  for (const [c, t] of tot)
+    q += (inW.get(c) ?? 0) / g.m2 - resolution * (t / g.m2) ** 2;
   return q;
 }
 
 /** Louvain on an undirected weighted graph; returns node → community (contiguous ids). */
-export function louvain(G: Graph, resolution = 1.0, seed = 42, threshold = 1e-4): Map<string, number> {
+export function louvain(
+  G: Graph,
+  resolution = 1.0,
+  seed = 42,
+  threshold = 1e-4,
+): Map<string, number> {
   const ids = [...G.nodes.keys()].sort();
   const index = new Map(ids.map((id, i) => [id, i]));
   let g: WG = {
@@ -101,7 +117,9 @@ export function louvain(G: Graph, resolution = 1.0, seed = 42, threshold = 1e-4)
     const [a, b] = u < v ? [u, v] : [v, u];
     return { a, b, w: Number(d.weight ?? 1) || 1 };
   });
-  rows.sort((x, y) => (x.a < y.a ? -1 : x.a > y.a ? 1 : x.b < y.b ? -1 : x.b > y.b ? 1 : 0));
+  rows.sort((x, y) =>
+    x.a < y.a ? -1 : x.a > y.a ? 1 : x.b < y.b ? -1 : x.b > y.b ? 1 : 0,
+  );
   for (const { a, b, w } of rows) {
     const i = index.get(a)!;
     const j = index.get(b)!;
@@ -159,15 +177,19 @@ export function cohesionScore(G: Graph, members: string[]): number {
   if (n <= 1) return 1.0;
   const set = new Set(members);
   let actual = 0;
-  for (const u of members) for (const v of G.adj.get(u)?.keys() ?? []) if (u < v && set.has(v)) actual++;
+  for (const u of members)
+    for (const v of G.adj.get(u)?.keys() ?? [])
+      if (u < v && set.has(v)) actual++;
   if (G.directed)
     for (const u of members)
-      for (const v of G.pred.get(u)?.keys() ?? []) if (u < v && set.has(v) && !G.hasEdge(u, v)) actual++;
+      for (const v of G.pred.get(u)?.keys() ?? [])
+        if (u < v && set.has(v) && !G.hasEdge(u, v)) actual++;
   const possible = (n * (n - 1)) / 2;
   return Math.min(1.0, actual / possible);
 }
 
-export const scoreAll = (G: Graph, c: Communities) => new Map([...c].map(([cid, m]) => [cid, cohesionScore(G, m)]));
+export const scoreAll = (G: Graph, c: Communities) =>
+  new Map([...c].map(([cid, m]) => [cid, cohesionScore(G, m)]));
 
 function splitCommunity(G: Graph, members: string[]): string[][] {
   const sub = G.subgraph(members);
@@ -183,9 +205,15 @@ function splitCommunity(G: Graph, members: string[]): string[][] {
   return [...groups.values()].map((g) => g.sort());
 }
 
-function topologyHash(G: Graph, resolution: number, ambiguousScale: number): string {
+function topologyHash(
+  G: Graph,
+  resolution: number,
+  ambiguousScale: number,
+): string {
   const h = new Bun.CryptoHasher("sha256");
-  h.update(`topology-bun-v1\0${resolution}\0${ambiguousScale}\0${G.nodeCount}\0${G.edgeCount}\0`);
+  h.update(
+    `topology-bun-v1\0${resolution}\0${ambiguousScale}\0${G.nodeCount}\0${G.edgeCount}\0`,
+  );
   for (const id of [...G.nodes.keys()].sort()) h.update(`n\0${id}\0`);
   const rows = [...G.edges()].map(([u, v, d]) => {
     const [a, b] = u < v ? [u, v] : [v, u];
@@ -207,10 +235,12 @@ export function cluster(Gin: Graph, opts: ClusterOptions = {}): Communities {
   const resolution = opts.resolution ?? 1.0;
   let ambiguousScale = opts.ambiguousScale ?? 0.5;
   const env = settings().ambiguousScale;
-  if (env !== undefined && Number.isFinite(Number(env))) ambiguousScale = Number(env);
+  if (env !== undefined && Number.isFinite(Number(env)))
+    ambiguousScale = Number(env);
   if (Gin.nodeCount === 0) return new Map();
   const G = Gin;
-  if (G.edgeCount === 0) return new Map([...G.nodes.keys()].sort().map((n, i) => [i, [n]]));
+  if (G.edgeCount === 0)
+    return new Map([...G.nodes.keys()].sort().map((n, i) => [i, [n]]));
   let cachePath: string | undefined;
   let topo: string | undefined;
   if (opts.cacheDir) {
@@ -220,7 +250,11 @@ export function cluster(Gin: Graph, opts: ClusterOptions = {}): Communities {
       if (existsSync(cachePath)) {
         const raw = JSON.parse(readFileSync(cachePath, "utf8"));
         if (raw?.topology_hash === topo && raw.communities)
-          return new Map(Object.entries(raw.communities as Record<string, string[]>).map(([k, v]) => [Number(k), v]));
+          return new Map(
+            Object.entries(raw.communities as Record<string, string[]>).map(
+              ([k, v]) => [Number(k), v],
+            ),
+          );
       }
     } catch {}
   }
@@ -238,13 +272,22 @@ export function cluster(Gin: Graph, opts: ClusterOptions = {}): Communities {
   }
   let hubs = new Set<string>();
   if (opts.excludeHubsPercentile !== undefined) {
-    const degs = [...W.nodes.keys()].map((n) => W.degree(n)).sort((a, b) => a - b);
-    const idx = Math.max(0, Math.floor((degs.length * opts.excludeHubsPercentile) / 100) - 1);
+    const degs = [...W.nodes.keys()]
+      .map((n) => W.degree(n))
+      .sort((a, b) => a - b);
+    const idx = Math.max(
+      0,
+      Math.floor((degs.length * opts.excludeHubsPercentile) / 100) - 1,
+    );
     const thr = degs[idx]!;
     hubs = new Set([...W.nodes.keys()].filter((n) => W.degree(n) > thr));
   }
-  const isolates = [...W.nodes.keys()].filter((n) => W.degree(n) === 0 && !hubs.has(n));
-  let connected = [...W.nodes.keys()].filter((n) => W.degree(n) > 0 && !hubs.has(n));
+  const isolates = [...W.nodes.keys()].filter(
+    (n) => W.degree(n) === 0 && !hubs.has(n),
+  );
+  let connected = [...W.nodes.keys()].filter(
+    (n) => W.degree(n) > 0 && !hubs.has(n),
+  );
   let stranded: string[] = [];
   if (hubs.size) {
     stranded = connected.filter((n) => {
@@ -270,10 +313,16 @@ export function cluster(Gin: Graph, opts: ClusterOptions = {}): Communities {
     const vote = (n: string) => {
       const votes = new Map<number, number>();
       for (const nb of W.neighbors(n))
-        if (nb !== n && nc.has(nb)) votes.set(nc.get(nb)!, (votes.get(nc.get(nb)!) ?? 0) + 1);
+        if (nb !== n && nc.has(nb))
+          votes.set(nc.get(nb)!, (votes.get(nc.get(nb)!) ?? 0) + 1);
       let best: number | undefined;
       for (const [c, k] of votes)
-        if (best === undefined || k > votes.get(best)! || (k === votes.get(best)! && c < best)) best = c;
+        if (
+          best === undefined ||
+          k > votes.get(best)! ||
+          (k === votes.get(best)! && c < best)
+        )
+          best = c;
       return best;
     };
     for (const h of [...hubs].sort()) {
@@ -292,12 +341,19 @@ export function cluster(Gin: Graph, opts: ClusterOptions = {}): Communities {
       nc.set(s, b);
     }
   }
-  const maxSize = Math.max(MIN_SPLIT_SIZE, Math.floor(G.nodeCount * MAX_COMMUNITY_FRACTION));
+  const maxSize = Math.max(
+    MIN_SPLIT_SIZE,
+    Math.floor(G.nodeCount * MAX_COMMUNITY_FRACTION),
+  );
   let finals: string[][] = [];
-  for (const ms of raw.values()) finals.push(...(ms.length > maxSize ? splitCommunity(W, ms) : [ms]));
+  for (const ms of raw.values())
+    finals.push(...(ms.length > maxSize ? splitCommunity(W, ms) : [ms]));
   const second: string[][] = [];
   for (const ms of finals) {
-    if (ms.length >= COHESION_SPLIT_MIN_SIZE && cohesionScore(W, ms) < COHESION_SPLIT_THRESHOLD) {
+    if (
+      ms.length >= COHESION_SPLIT_MIN_SIZE &&
+      cohesionScore(W, ms) < COHESION_SPLIT_THRESHOLD
+    ) {
       const s = splitCommunity(W, ms);
       second.push(...(s.length > 1 ? s : [ms]));
     } else second.push(ms);
@@ -323,12 +379,16 @@ export function cluster(Gin: Graph, opts: ClusterOptions = {}): Communities {
 }
 
 function cmpLists(a: string[], b: string[]): number {
-  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i]! < b[i]! ? -1 : 1;
+  for (let i = 0; i < Math.min(a.length, b.length); i++)
+    if (a[i] !== b[i]) return a[i]! < b[i]! ? -1 : 1;
   return a.length - b.length;
 }
 
 /** Hub labels: each community named after its highest-degree member (ties by id), `()` stripped. */
-export function labelCommunitiesByHub(G: Graph, communities: Communities): Map<number, string> {
+export function labelCommunitiesByHub(
+  G: Graph,
+  communities: Communities,
+): Map<number, string> {
   const out = new Map<number, string>();
   for (const [cid, ms] of communities) {
     const present = ms.filter((m) => G.nodes.has(m));
@@ -350,7 +410,9 @@ export function labelCommunitiesByHub(G: Graph, communities: Communities): Map<n
 }
 
 /** `{cid: sha256(sorted member ids each + "\0")[:16]}` (graphify `community_member_sigs`). */
-export function communityMemberSigs(communities: Communities): Record<string, string> {
+export function communityMemberSigs(
+  communities: Communities,
+): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [cid, ms] of communities) {
     const h = new Bun.CryptoHasher("sha256");
@@ -361,7 +423,10 @@ export function communityMemberSigs(communities: Communities): Record<string, st
 }
 
 /** Greedy max-overlap remap of new community ids onto a previous assignment (stable ids across runs). */
-export function remapToPrevious(communities: Communities, previous: Map<string, number>): Communities {
+export function remapToPrevious(
+  communities: Communities,
+  previous: Map<string, number>,
+): Communities {
   if (!previous.size) return communities;
   const overlaps: { cid: number; old: number; n: number }[] = [];
   for (const [cid, ms] of communities) {
@@ -384,7 +449,8 @@ export function remapToPrevious(communities: Communities, previous: Map<string, 
   const rest = [...communities.keys()].filter((c) => !assigned.has(c));
   rest.sort(
     (a, b) =>
-      communities.get(b)!.length - communities.get(a)!.length || cmpLists(communities.get(a)!, communities.get(b)!),
+      communities.get(b)!.length - communities.get(a)!.length ||
+      cmpLists(communities.get(a)!, communities.get(b)!),
   );
   for (const c of rest) assigned.set(c, next++);
   const out: Communities = new Map();

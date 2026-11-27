@@ -78,7 +78,9 @@ function argumentOf(body: string): string {
   const args = splitTopLevel(body.slice(start, end - 1));
   if (call[1] === "_IO") return "";
   if (call[1] === "_IOC") {
-    const size = /^sizeof\s*\(\s*([^()]*(?:\([^()]*\))?[^()]*)\)\s*$/.exec(args[3] ?? "");
+    const size = /^sizeof\s*\(\s*([^()]*(?:\([^()]*\))?[^()]*)\)\s*$/.exec(
+      args[3] ?? "",
+    );
     return size ? (size[1] as string).trim() : "";
   }
   return (args[2] ?? "").replace(/\s+/g, " ").trim();
@@ -96,7 +98,12 @@ function recordKeyFor(argType: string, model: Model): string | null {
   return null;
 }
 
-export async function collectIoctls(tu: Tu, macros: MacroTable, evaluated: Map<string, bigint>, model: Model): Promise<IoctlResult> {
+export async function collectIoctls(
+  tu: Tu,
+  macros: MacroTable,
+  evaluated: Map<string, bigint>,
+  model: Model,
+): Promise<IoctlResult> {
   const named = new Map<string, string>();
   for (const macro of macros.objectLike.values()) {
     if (!evaluated.has(macro.name)) continue;
@@ -105,26 +112,70 @@ export async function collectIoctls(tu: Tu, macros: MacroTable, evaluated: Map<s
   // Aliases of ioctl macros (#define OLD NEW).
   for (const macro of macros.objectLike.values()) {
     if (named.has(macro.name) || !evaluated.has(macro.name)) continue;
-    if (/^\w+$/.test(macro.body) && named.has(macro.body)) named.set(macro.name, named.get(macro.body) as string);
+    if (/^\w+$/.test(macro.body) && named.has(macro.body))
+      named.set(macro.name, named.get(macro.body) as string);
   }
   const legacy = new Set<string>();
   for (const macro of macros.objectLike.values()) {
-    if (LEGACY_FILES.has(macro.file) && evaluated.has(macro.name) && !named.has(macro.name) && /^(?:TC|TIOC|FIO)[A-Z0-9]+$/.test(macro.name)) legacy.add(macro.name);
+    if (
+      LEGACY_FILES.has(macro.file) &&
+      evaluated.has(macro.name) &&
+      !named.has(macro.name) &&
+      /^(?:TC|TIOC|FIO)[A-Z0-9]+$/.test(macro.name)
+    )
+      legacy.add(macro.name);
   }
 
   const layoutProbes = [
-    "_IOC_NRSHIFT", "_IOC_TYPESHIFT", "_IOC_SIZESHIFT", "_IOC_DIRSHIFT", "_IOC_NRBITS", "_IOC_TYPEBITS", "_IOC_SIZEBITS", "_IOC_DIRBITS", "_IOC_NONE", "_IOC_WRITE", "_IOC_READ",
+    "_IOC_NRSHIFT",
+    "_IOC_TYPESHIFT",
+    "_IOC_SIZESHIFT",
+    "_IOC_DIRSHIFT",
+    "_IOC_NRBITS",
+    "_IOC_TYPEBITS",
+    "_IOC_SIZEBITS",
+    "_IOC_DIRBITS",
+    "_IOC_NONE",
+    "_IOC_WRITE",
+    "_IOC_READ",
   ];
-  const fields = await evaluate(tu.cflags, tu.sourcePath, layoutProbes.map((name) => ({ key: name, expr: name })), tu.workDir, "ioc");
+  const fields = await evaluate(
+    tu.cflags,
+    tu.sourcePath,
+    layoutProbes.map((name) => ({ key: name, expr: name })),
+    tu.workDir,
+    "ioc",
+  );
   const field = (name: string): bigint => {
     const result = fields.get(name);
-    if (!result) throw new Error(`${name} is not available: ioctl numbers cannot be decoded`);
+    if (!result)
+      throw new Error(
+        `${name} is not available: ioctl numbers cannot be decoded`,
+      );
     return result.value;
   };
-  if (field("_IOC_NONE") !== 0n || field("_IOC_WRITE") !== 1n || field("_IOC_READ") !== 2n) throw new Error("this arch does not use the asm-generic _IOC direction encoding");
-  const bits = { nr: field("_IOC_NRBITS"), type: field("_IOC_TYPEBITS"), size: field("_IOC_SIZEBITS"), dir: field("_IOC_DIRBITS") };
-  const shift = { nr: field("_IOC_NRSHIFT"), type: field("_IOC_TYPESHIFT"), size: field("_IOC_SIZESHIFT"), dir: field("_IOC_DIRSHIFT") };
-  const extract = (request: bigint, name: keyof typeof bits): number => Number((request >> shift[name]) & ((1n << bits[name]) - 1n));
+  if (
+    field("_IOC_NONE") !== 0n ||
+    field("_IOC_WRITE") !== 1n ||
+    field("_IOC_READ") !== 2n
+  )
+    throw new Error(
+      "this arch does not use the asm-generic _IOC direction encoding",
+    );
+  const bits = {
+    nr: field("_IOC_NRBITS"),
+    type: field("_IOC_TYPEBITS"),
+    size: field("_IOC_SIZEBITS"),
+    dir: field("_IOC_DIRBITS"),
+  };
+  const shift = {
+    nr: field("_IOC_NRSHIFT"),
+    type: field("_IOC_TYPESHIFT"),
+    size: field("_IOC_SIZESHIFT"),
+    dir: field("_IOC_DIRSHIFT"),
+  };
+  const extract = (request: bigint, name: keyof typeof bits): number =>
+    Number((request >> shift[name]) & ((1n << bits[name]) - 1n));
 
   const ioctls: IoctlDef[] = [];
   let sizeMismatches = 0;
@@ -134,11 +185,18 @@ export async function collectIoctls(tu: Tu, macros: MacroTable, evaluated: Map<s
     const value = evaluated.get(name) as bigint;
     if (value < 0n || value > 0xffffffffn) continue;
     const isLegacy = legacy.has(name);
-    const argType = isLegacy ? (LEGACY_ARGUMENTS[name] ?? "") : argumentOf(named.get(name) as string);
+    const argType = isLegacy
+      ? (LEGACY_ARGUMENTS[name] ?? "")
+      : argumentOf(named.get(name) as string);
     const size = isLegacy ? 0 : extract(value, "size");
     let recordKey = argType ? recordKeyFor(argType, model) : null;
-    if (argType && !recordKey && /^(struct|union)\s/.test(argType)) unresolvedArguments++;
-    if (recordKey && !isLegacy && (model.records.get(recordKey) as { size: number }).size !== size) {
+    if (argType && !recordKey && /^(struct|union)\s/.test(argType))
+      unresolvedArguments++;
+    if (
+      recordKey &&
+      !isLegacy &&
+      (model.records.get(recordKey) as { size: number }).size !== size
+    ) {
       sizeMismatches++;
       recordKey = null;
     }

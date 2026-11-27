@@ -1,7 +1,14 @@
 // Parity with graphify 0.9.120: golden-*.json hold the node ids and edge triples upstream
 // `graphify update` produced for each fixture repo (generated once, no Python needed here).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { detect } from "../../src/graph/detect.ts";
@@ -18,7 +25,9 @@ beforeAll(async () => {
   for (const d of ["ts", "py", "rs", "md"]) {
     cpSync(join(FIX, d), join(tmp, d), { recursive: true });
     await update(join(tmp, d), {});
-    graphs[d] = JSON.parse(readFileSync(join(tmp, d, "graphify-out", "graph.json"), "utf8"));
+    graphs[d] = JSON.parse(
+      readFileSync(join(tmp, d, "graphify-out", "graph.json"), "utf8"),
+    );
   }
 });
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -36,16 +45,27 @@ describe("ids", () => {
 describe("graph.json parity with upstream graphify", () => {
   for (const d of ["ts", "py", "rs", "md"]) {
     test(`${d}: same node ids and edge triples`, () => {
-      const gold = JSON.parse(readFileSync(join(import.meta.dir, `golden-${d}.json`), "utf8"));
+      const gold = JSON.parse(
+        readFileSync(join(import.meta.dir, `golden-${d}.json`), "utf8"),
+      );
       const g = graphs[d]!;
       expect(g.nodes.map((n) => n.id).sort()).toEqual(gold.nodes);
-      expect(g.links.map((e) => `${e.source} ${e.relation} ${e.target}`).sort()).toEqual(gold.edges);
+      expect(
+        g.links.map((e) => `${e.source} ${e.relation} ${e.target}`).sort(),
+      ).toEqual(gold.edges);
     });
   }
 
   test("schema: top-level keys, node and link fields", () => {
     const g = graphs.ts!;
-    expect(Object.keys(g)).toEqual(["directed", "multigraph", "graph", "nodes", "links", "hyperedges"]);
+    expect(Object.keys(g)).toEqual([
+      "directed",
+      "multigraph",
+      "graph",
+      "nodes",
+      "links",
+      "hyperedges",
+    ]);
     expect(g.graph).toEqual({ schema_version: 1, graphify_version: "0.9.120" });
     for (const n of g.nodes) {
       expect(Object.keys(n).slice(0, 2)).toEqual(["id", "label"]);
@@ -54,11 +74,18 @@ describe("graph.json parity with upstream graphify", () => {
       expect(n).toHaveProperty("file_type");
     }
     for (const e of g.links) {
-      expect(Object.keys(e).slice(0, 3)).toEqual(["source", "target", "relation"]);
+      expect(Object.keys(e).slice(0, 3)).toEqual([
+        "source",
+        "target",
+        "relation",
+      ]);
       expect(typeof e.confidence_score).toBe("number");
       expect(e).toHaveProperty("weight");
     }
-    const raw = readFileSync(join(tmp, "ts", "graphify-out", "graph.json"), "utf8");
+    const raw = readFileSync(
+      join(tmp, "ts", "graphify-out", "graph.json"),
+      "utf8",
+    );
     expect(raw).toContain('"weight":1');
   });
 
@@ -67,7 +94,9 @@ describe("graph.json parity with upstream graphify", () => {
     expect(ids.get("util_circle")?.label).toBe("Circle");
     expect(ids.get("util_circle_area")?.label).toBe(".area()");
     expect(ids.get("util_makepath")?._callable).toBe(true);
-    const e = new Set(graphs.ts!.links.map((l) => `${l.source} ${l.relation} ${l.target}`));
+    const e = new Set(
+      graphs.ts!.links.map((l) => `${l.source} ${l.relation} ${l.target}`),
+    );
     expect(e.has("util_circle inherits util_base")).toBe(true);
     expect(e.has("util_circle implements util_shape")).toBe(true);
     expect(e.has("main_run calls util_circle_area")).toBe(true);
@@ -75,9 +104,19 @@ describe("graph.json parity with upstream graphify", () => {
   });
 
   test("py: property reads, uses, nested defs", () => {
-    const e = new Set(graphs.py!.links.map((l) => `${l.source} ${l.relation} ${l.context ?? ""} ${l.target}`));
-    expect(e.has("pkg_models_user_to_json references property_read pkg_models_user_display")).toBe(true);
-    expect([...e].some((x) => x.startsWith("pkg_service_greet calls"))).toBe(true);
+    const e = new Set(
+      graphs.py!.links.map(
+        (l) => `${l.source} ${l.relation} ${l.context ?? ""} ${l.target}`,
+      ),
+    );
+    expect(
+      e.has(
+        "pkg_models_user_to_json references property_read pkg_models_user_display",
+      ),
+    ).toBe(true);
+    expect([...e].some((x) => x.startsWith("pkg_service_greet calls"))).toBe(
+      true,
+    );
   });
 });
 
@@ -86,10 +125,15 @@ describe("incremental cache", () => {
     const dir = join(tmp, "ts");
     const again = await update(dir, {});
     expect(again.stats.cached).toBe(again.stats.files);
-    writeFileSync(join(dir, "extra.ts"), "export function extra() { return 1; }\n");
+    writeFileSync(
+      join(dir, "extra.ts"),
+      "export function extra() { return 1; }\n",
+    );
     const third = await update(dir, {});
     expect(third.stats.extracted).toBeGreaterThanOrEqual(1);
-    const g = JSON.parse(readFileSync(join(dir, "graphify-out", "graph.json"), "utf8")) as GraphJson;
+    const g = JSON.parse(
+      readFileSync(join(dir, "graphify-out", "graph.json"), "utf8"),
+    ) as GraphJson;
     expect(g.nodes.some((n) => n.id === "extra_extra")).toBe(true);
   });
 });
@@ -116,7 +160,12 @@ describe("detect: ignore files through ingest's PathSpec", () => {
         mkdirSync(dirname(join(dir, rel)), { recursive: true });
         writeFileSync(join(dir, rel), text);
       }
-      expect(detect(dir).files.code.sort()).toEqual(["keep.tmp.ts", "lib/top.ts", "local.ts", "sub/kept.ts"]);
+      expect(detect(dir).files.code.sort()).toEqual([
+        "keep.tmp.ts",
+        "lib/top.ts",
+        "local.ts",
+        "sub/kept.ts",
+      ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

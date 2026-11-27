@@ -37,7 +37,11 @@ export type Policy = {
     strategy?: { enforce?: string | null };
     source_attribution?: boolean;
   };
-  manifest?: { required_fields?: string[]; scripts?: "allow" | "deny"; content_types?: { allow?: string[] | null } };
+  manifest?: {
+    required_fields?: string[];
+    scripts?: "allow" | "deny";
+    content_types?: { allow?: string[] | null };
+  };
   executables?: PolicyExecutables & { deny_all?: boolean; require?: string[] };
   /** Where it came from, and the extends chain (filled by the loader). */
   source?: string;
@@ -47,7 +51,11 @@ export type Policy = {
   fetched_at?: number;
 };
 
-export type Violation = { rule: string; level: "warn" | "block"; message: string };
+export type Violation = {
+  rule: string;
+  level: "warn" | "block";
+  message: string;
+};
 
 const KNOWN = new Set([
   "name",
@@ -67,9 +75,13 @@ const KNOWN = new Set([
   "marketplace",
 ]);
 
-export function parsePolicy(text: string, source: string): { policy: Policy; warnings: string[] } {
+export function parsePolicy(
+  text: string,
+  source: string,
+): { policy: Policy; warnings: string[] } {
   const raw = Bun.YAML.parse(text);
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(`${source}: policy must be a mapping`);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw new Error(`${source}: policy must be a mapping`);
   const warnings = Object.keys(raw)
     .filter((k) => !KNOWN.has(k))
     .map((k) => `${source}: unknown key ${k}`);
@@ -89,11 +101,16 @@ export function parsePolicy(text: string, source: string): { policy: Policy; war
   return { policy: { ...p, source }, warnings };
 }
 
-async function originOwner(root: string): Promise<{ host: string; owner: string } | undefined> {
+async function originOwner(
+  root: string,
+): Promise<{ host: string; owner: string } | undefined> {
   const r = await $`git -C ${root} remote get-url origin`.quiet().nothrow();
   if (r.exitCode) return;
   const url = r.stdout.toString().trim();
-  const m = /^(?:https?:\/\/(?:[^@/]+@)?|git@|ssh:\/\/(?:[^@/]+@)?)([^/:]+)[/:]([^/]+)\//.exec(url);
+  const m =
+    /^(?:https?:\/\/(?:[^@/]+@)?|git@|ssh:\/\/(?:[^@/]+@)?)([^/:]+)[/:]([^/]+)\//.exec(
+      url,
+    );
   return m ? { host: m[1]!.toLowerCase(), owner: m[2]! } : undefined;
 }
 
@@ -105,7 +122,11 @@ async function cachedFetch(
   headers: Record<string, string>,
   noCache?: boolean,
 ): Promise<Fetched> {
-  const row = db().query<{ body: string; at: number }, [string]>("SELECT body, at FROM http WHERE url = ?").get(url);
+  const row = db()
+    .query<{ body: string; at: number }, [string]>(
+      "SELECT body, at FROM http WHERE url = ?",
+    )
+    .get(url);
   if (row && !noCache && Date.now() - row.at < ttl * 1000)
     return { text: row.body || undefined, cached: true, at: row.at };
   const r = await fetch(url, { headers });
@@ -130,7 +151,11 @@ async function cachedFetch(
 }
 
 /** Text of a policy named by `source`, relative paths against `root`. */
-async function fetchSource(source: string, root: string, noCache?: boolean): Promise<Fetched & { where: string }> {
+async function fetchSource(
+  source: string,
+  root: string,
+  noCache?: boolean,
+): Promise<Fetched & { where: string }> {
   if (
     source.startsWith("./") ||
     source.startsWith("../") ||
@@ -143,11 +168,21 @@ async function fetchSource(source: string, root: string, noCache?: boolean): Pro
       if (/^[\w.-]+\/[\w.-]+$/.test(source)) return fetchRepo(source, noCache);
       throw new Error(`policy ${source}: not found`);
     }
-    return { text: await Bun.file(path).text(), where: path, cached: false, at: statSync(path).mtimeMs };
+    return {
+      text: await Bun.file(path).text(),
+      where: path,
+      cached: false,
+      at: statSync(path).mtimeMs,
+    };
   }
   if (/^https?:\/\//.test(source)) {
     const u = new URL(source);
-    const r = await cachedFetch(source, 3600, authHeader(u.host, await credential(u.host)), noCache);
+    const r = await cachedFetch(
+      source,
+      3600,
+      authHeader(u.host, await credential(u.host)),
+      noCache,
+    );
     return { ...r, where: `${u.origin}${u.pathname}` };
   }
   if (source === "org") {
@@ -159,12 +194,16 @@ async function fetchSource(source: string, root: string, noCache?: boolean): Pro
 }
 
 async function fetchRepo(repo: string, noCache?: boolean, host = "github.com") {
-  const api = host === "github.com" ? "https://api.github.com" : `https://${host}/api/v3`;
+  const api =
+    host === "github.com" ? "https://api.github.com" : `https://${host}/api/v3`;
   const url = `${api}/repos/${repo}/contents/apm-policy.yml`;
   const r = await cachedFetch(
     url,
     3600,
-    { accept: "application/vnd.github.raw", ...authHeader(host, await credential(host)) },
+    {
+      accept: "application/vnd.github.raw",
+      ...authHeader(host, await credential(host)),
+    },
     noCache,
   );
   return { ...r, where: `${host}/${repo}/apm-policy.yml` };
@@ -175,25 +214,47 @@ function merge(parent: Policy, child: Policy): Policy {
   const order: Enforcement[] = ["off", "warn", "block"];
   const out: Policy = { ...parent, ...child };
   out.enforcement =
-    order[Math.max(order.indexOf(parent.enforcement ?? "warn"), order.indexOf(child.enforcement ?? "warn"))];
-  for (const s of ["dependencies", "mcp", "executables", "manifest", "compilation"] as const) {
+    order[
+      Math.max(
+        order.indexOf(parent.enforcement ?? "warn"),
+        order.indexOf(child.enforcement ?? "warn"),
+      )
+    ];
+  for (const s of [
+    "dependencies",
+    "mcp",
+    "executables",
+    "manifest",
+    "compilation",
+  ] as const) {
     const a = (parent[s] ?? {}) as Record<string, unknown>;
     const b = (child[s] ?? {}) as Record<string, unknown>;
     const m: Record<string, unknown> = { ...a, ...b };
     for (const k of ["deny", "require", "required_fields"])
       if (Array.isArray(a[k]) || Array.isArray(b[k]))
-        m[k] = [...new Set([...((a[k] as string[]) ?? []), ...((b[k] as string[]) ?? [])])];
+        m[k] = [
+          ...new Set([
+            ...((a[k] as string[]) ?? []),
+            ...((b[k] as string[]) ?? []),
+          ]),
+        ];
     (out as Record<string, unknown>)[s] = m;
   }
   return out;
 }
 
-export type LoadOptions = { root: string; source?: string; noCache?: boolean; warnings?: string[] };
+export type LoadOptions = {
+  root: string;
+  source?: string;
+  noCache?: boolean;
+  warnings?: string[];
+};
 
 /** The effective policy, or undefined when none applies. `source` "none" disables discovery. */
 export async function loadPolicy(o: LoadOptions): Promise<Policy | undefined> {
   // AGENTKIT_APM_NO_POLICY turns off auto-discovery; an explicit source still loads
-  if (o.source === "none" || (!o.source && Bun.env.AGENTKIT_APM_NO_POLICY)) return undefined;
+  if (o.source === "none" || (!o.source && Bun.env.AGENTKIT_APM_NO_POLICY))
+    return undefined;
   const source = o.source ?? ((await originOwner(o.root)) ? "org" : undefined);
   if (!source) return undefined;
   let r: Awaited<ReturnType<typeof fetchSource>>;
@@ -204,7 +265,8 @@ export async function loadPolicy(o: LoadOptions): Promise<Policy | undefined> {
     throw e;
   }
   if (!r.text) {
-    if (o.source && o.source !== "org") throw new Error(`policy ${o.source}: not found`);
+    if (o.source && o.source !== "org")
+      throw new Error(`policy ${o.source}: not found`);
     return undefined;
   }
   const { policy, warnings } = parsePolicy(r.text, r.where);
@@ -215,7 +277,8 @@ export async function loadPolicy(o: LoadOptions): Promise<Policy | undefined> {
   if (policy.extends && policy.extends !== r.where) {
     const parent = await loadPolicy({
       ...o,
-      source: policy.extends === "org" && source === "org" ? "none" : policy.extends,
+      source:
+        policy.extends === "org" && source === "org" ? "none" : policy.extends,
     });
     if (parent)
       return {
@@ -230,7 +293,12 @@ export async function loadPolicy(o: LoadOptions): Promise<Policy | undefined> {
 }
 
 const match = (patterns: string[] | null | undefined, s: string) =>
-  (patterns ?? []).some((p) => p === s || new Glob(p).match(s) || (!p.includes("/") && s.split("/").at(-1) === p));
+  (patterns ?? []).some(
+    (p) =>
+      p === s ||
+      new Glob(p).match(s) ||
+      (!p.includes("/") && s.split("/").at(-1) === p),
+  );
 
 function level(p: Policy): "warn" | "block" | undefined {
   const e = p.enforcement ?? "warn";
@@ -247,9 +315,22 @@ export function dependencyViolations(
   const d = p.dependencies ?? {};
   const out: Violation[] = [];
   for (const n of nodes) {
-    if (match(d.deny, n.key)) out.push({ rule: "dependencies.deny", level: l, message: `${n.key} is denied` });
-    else if (d.allow !== undefined && d.allow !== null && !match(d.allow, n.key))
-      out.push({ rule: "dependencies.allow", level: l, message: `${n.key} is not in the allow list` });
+    if (match(d.deny, n.key))
+      out.push({
+        rule: "dependencies.deny",
+        level: l,
+        message: `${n.key} is denied`,
+      });
+    else if (
+      d.allow !== undefined &&
+      d.allow !== null &&
+      !match(d.allow, n.key)
+    )
+      out.push({
+        rule: "dependencies.allow",
+        level: l,
+        message: `${n.key} is not in the allow list`,
+      });
     if (d.max_depth !== undefined && n.depth > d.max_depth)
       out.push({
         rule: "dependencies.max_depth",
@@ -270,11 +351,18 @@ export function dependencyViolations(
   }
   for (const r of d.require ?? [])
     if (!nodes.some((n) => n.key === r || match([r], n.key)))
-      out.push({ rule: "dependencies.require", level: l, message: `required package ${r} is not installed` });
+      out.push({
+        rule: "dependencies.require",
+        level: l,
+        message: `required package ${r} is not installed`,
+      });
   return out;
 }
 
-export function mcpViolations(p: Policy | undefined, decls: McpDecl[]): Violation[] {
+export function mcpViolations(
+  p: Policy | undefined,
+  decls: McpDecl[],
+): Violation[] {
   const l = p && level(p);
   if (!p || !l) return [];
   const m = p.mcp ?? {};
@@ -282,13 +370,33 @@ export function mcpViolations(p: Policy | undefined, decls: McpDecl[]): Violatio
   for (const d of decls) {
     const name = typeof d === "string" ? d : d.name;
     if (match(m.deny, name) || match(m.deny, serverKey(d)))
-      out.push({ rule: "mcp.deny", level: l, message: `MCP server ${name} is denied` });
+      out.push({
+        rule: "mcp.deny",
+        level: l,
+        message: `MCP server ${name} is denied`,
+      });
     else if (m.allow !== undefined && m.allow !== null && !match(m.allow, name))
-      out.push({ rule: "mcp.allow", level: l, message: `MCP server ${name} is not in the allow list` });
-    const transport = typeof d === "string" ? "stdio" : (d.transport ?? (d.url ? "streamable-http" : "stdio"));
+      out.push({
+        rule: "mcp.allow",
+        level: l,
+        message: `MCP server ${name} is not in the allow list`,
+      });
+    const transport =
+      typeof d === "string"
+        ? "stdio"
+        : (d.transport ?? (d.url ? "streamable-http" : "stdio"));
     const t = transport === "http" ? "streamable-http" : transport;
-    if (m.transport?.allow && !m.transport.allow.map((x) => (x === "http" ? "streamable-http" : x)).includes(t))
-      out.push({ rule: "mcp.transport", level: l, message: `MCP server ${name} uses ${t}` });
+    if (
+      m.transport?.allow &&
+      !m.transport.allow
+        .map((x) => (x === "http" ? "streamable-http" : x))
+        .includes(t)
+    )
+      out.push({
+        rule: "mcp.transport",
+        level: l,
+        message: `MCP server ${name} uses ${t}`,
+      });
     if (isSelfDefined(d) && m.self_defined && m.self_defined !== "allow")
       out.push({
         rule: "mcp.self_defined",
@@ -299,26 +407,60 @@ export function mcpViolations(p: Policy | undefined, decls: McpDecl[]): Violatio
   return out;
 }
 
-export function manifestViolations(p: Policy | undefined, mf: Manifest, targets: string[]): Violation[] {
+export function manifestViolations(
+  p: Policy | undefined,
+  mf: Manifest,
+  targets: string[],
+): Violation[] {
   const l = p && level(p);
   if (!p || !l) return [];
   const out: Violation[] = [];
   for (const f of p.manifest?.required_fields ?? [])
-    if (mf[f] === undefined) out.push({ rule: "manifest.required_fields", level: l, message: `apm.yml lacks ${f}` });
-  if (p.manifest?.scripts === "deny" && mf.scripts && Object.keys(mf.scripts).length)
-    out.push({ rule: "manifest.scripts", level: l, message: "apm.yml declares scripts" });
+    if (mf[f] === undefined)
+      out.push({
+        rule: "manifest.required_fields",
+        level: l,
+        message: `apm.yml lacks ${f}`,
+      });
+  if (
+    p.manifest?.scripts === "deny" &&
+    mf.scripts &&
+    Object.keys(mf.scripts).length
+  )
+    out.push({
+      rule: "manifest.scripts",
+      level: l,
+      message: "apm.yml declares scripts",
+    });
   const types = p.manifest?.content_types?.allow;
   if (types && mf.type && !types.includes(mf.type))
-    out.push({ rule: "manifest.content_types", level: l, message: `type ${mf.type} is not allowed` });
+    out.push({
+      rule: "manifest.content_types",
+      level: l,
+      message: `type ${mf.type} is not allowed`,
+    });
   const allow = p.compilation?.target?.allow;
   if (allow)
     for (const t of targets)
-      if (!allow.includes(t)) out.push({ rule: "compilation.target", level: l, message: `target ${t} is not allowed` });
+      if (!allow.includes(t))
+        out.push({
+          rule: "compilation.target",
+          level: l,
+          message: `target ${t} is not allowed`,
+        });
   const enforce = p.compilation?.target?.enforce;
   if (enforce && !targets.includes(enforce))
-    out.push({ rule: "compilation.target.enforce", level: l, message: `target ${enforce} is required` });
+    out.push({
+      rule: "compilation.target.enforce",
+      level: l,
+      message: `target ${enforce} is required`,
+    });
   const strategy = p.compilation?.strategy?.enforce;
   if (strategy && (mf.compilation?.strategy ?? "distributed") !== strategy)
-    out.push({ rule: "compilation.strategy", level: l, message: `compilation strategy must be ${strategy}` });
+    out.push({
+      rule: "compilation.strategy",
+      level: l,
+      message: `compilation strategy must be ${strategy}`,
+    });
   return out;
 }

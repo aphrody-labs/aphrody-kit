@@ -16,31 +16,97 @@ const enc = (v: any): any => {
   }
   return { $h: id, c: v.constructor?.name ?? "Object" };
 };
-const dec = (v: any): any => (v && typeof v === "object" && "$h" in v ? objs.get(v.$h) : v && typeof v === "object" && "$long" in v ? BigInt(v.$long) : v);
-class Addr { constructor(public off: number) {} toString() { return this.off.toString(16); } getOffset() { return this.off; } }
-class Func { constructor(public nm: string, public a: Addr) {} getName() { return this.nm; } getEntryPoint() { return this.a; } }
-class FlatMock {
-  fns = [new Func("main", new Addr(0x1000)), new Func("helper", new Addr(0x2000))];
-  getFirstFunction() { return this.fns[0]; }
-  getFunctionAt(a: Addr) { return this.fns.find((f) => f.a.off === a.off) ?? null; }
-  toAddr(x: number) { return new Addr(x); }
-  getFunctions() { return this.fns; }
-  big() { return 2n ** 60n; }
-  boom() { throw Object.assign(new Error("kaboom"), { type: "java.lang.IllegalStateException" }); }
+const dec = (v: any): any =>
+  v && typeof v === "object" && "$h" in v
+    ? objs.get(v.$h)
+    : v && typeof v === "object" && "$long" in v
+      ? BigInt(v.$long)
+      : v;
+class Addr {
+  constructor(public off: number) {}
+  toString() {
+    return this.off.toString(16);
+  }
+  getOffset() {
+    return this.off;
+  }
 }
-const classes: Record<string, any> = { "mock.Flat": FlatMock, "java.lang.Math": { max: Math.max } };
+class Func {
+  constructor(
+    public nm: string,
+    public a: Addr,
+  ) {}
+  getName() {
+    return this.nm;
+  }
+  getEntryPoint() {
+    return this.a;
+  }
+}
+class FlatMock {
+  fns = [
+    new Func("main", new Addr(0x1000)),
+    new Func("helper", new Addr(0x2000)),
+  ];
+  getFirstFunction() {
+    return this.fns[0];
+  }
+  getFunctionAt(a: Addr) {
+    return this.fns.find((f) => f.a.off === a.off) ?? null;
+  }
+  toAddr(x: number) {
+    return new Addr(x);
+  }
+  getFunctions() {
+    return this.fns;
+  }
+  big() {
+    return 2n ** 60n;
+  }
+  boom() {
+    throw Object.assign(new Error("kaboom"), {
+      type: "java.lang.IllegalStateException",
+    });
+  }
+}
+const classes: Record<string, any> = {
+  "mock.Flat": FlatMock,
+  "java.lang.Math": { max: Math.max },
+};
 const dispatch = (r: any): any => {
   const a = (r.a ?? []).map(dec);
   switch (r.op) {
-    case "ping": return "pong";
-    case "batch": return r.reqs.map((q: any) => { try { return { id: q.id, result: dispatch(q) }; } catch (e: any) { return { id: q.id, error: { type: e.type ?? "Error", message: e.message, trace: "" } }; } });
-    case "new": return enc(new classes[r.c](...a));
-    case "static": return enc(classes[r.c][r.m](...a));
-    case "call": return enc(objs.get(r.h)[r.m](...a));
-    case "list": return objs.get(r.h).map(enc);
-    case "str": return String(objs.get(r.h));
-    case "release": for (const h of r.hs) { idOf.delete(objs.get(h)); objs.delete(h); } return null;
-    default: throw new Error("op " + r.op);
+    case "ping":
+      return "pong";
+    case "batch":
+      return r.reqs.map((q: any) => {
+        try {
+          return { id: q.id, result: dispatch(q) };
+        } catch (e: any) {
+          return {
+            id: q.id,
+            error: { type: e.type ?? "Error", message: e.message, trace: "" },
+          };
+        }
+      });
+    case "new":
+      return enc(new classes[r.c](...a));
+    case "static":
+      return enc(classes[r.c][r.m](...a));
+    case "call":
+      return enc(objs.get(r.h)[r.m](...a));
+    case "list":
+      return objs.get(r.h).map(enc);
+    case "str":
+      return String(objs.get(r.h));
+    case "release":
+      for (const h of r.hs) {
+        idOf.delete(objs.get(h));
+        objs.delete(h);
+      }
+      return null;
+    default:
+      throw new Error("op " + r.op);
   }
 };
 const rl = createInterface({ input: process.stdin });
@@ -49,6 +115,11 @@ for await (const line of rl) {
   try {
     console.log(JSON.stringify({ id: r.id, result: dispatch(r) }));
   } catch (e: any) {
-    console.log(JSON.stringify({ id: r.id, error: { type: e.type ?? "Error", message: e.message, trace: "" } }));
+    console.log(
+      JSON.stringify({
+        id: r.id,
+        error: { type: e.type ?? "Error", message: e.message, trace: "" },
+      }),
+    );
   }
 }

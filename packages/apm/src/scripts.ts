@@ -13,8 +13,18 @@ import { discover, frontmatter, stem } from "./primitives.ts";
 import { active, isRuntime, RUNTIMES, type RuntimeName } from "./runtime.ts";
 
 export type Prepared =
-  | { kind: "argv"; argv: string[]; env: Record<string, string>; compiled: Compiled[] }
-  | { kind: "shell"; command: string; env: Record<string, string>; compiled: Compiled[] };
+  | {
+      kind: "argv";
+      argv: string[];
+      env: Record<string, string>;
+      compiled: Compiled[];
+    }
+  | {
+      kind: "shell";
+      command: string;
+      env: Record<string, string>;
+      compiled: Compiled[];
+    };
 export type Compiled = { source: string; path: string; content: string };
 
 /** Split a command line into words (single/double quotes and backslash escapes). */
@@ -66,13 +76,24 @@ function inputs(meta: Record<string, unknown>): Input[] {
     });
   if (typeof raw === "object")
     return Object.entries(raw).map(([name, v]) => {
-      const d = v && typeof v === "object" ? (v as Record<string, unknown>).default : undefined;
-      return { name, default: d === undefined ? undefined : String(d), required: d === undefined };
+      const d =
+        v && typeof v === "object"
+          ? (v as Record<string, unknown>).default
+          : undefined;
+      return {
+        name,
+        default: d === undefined ? undefined : String(d),
+        required: d === undefined,
+      };
     });
   return [];
 }
 
-export async function compilePrompt(root: string, path: string, params: Record<string, string>): Promise<Compiled> {
+export async function compilePrompt(
+  root: string,
+  path: string,
+  params: Record<string, string>,
+): Promise<Compiled> {
   const { meta, body } = frontmatter(await Bun.file(path).text());
   const values: Record<string, string> = {};
   const missing: string[] = [];
@@ -82,13 +103,18 @@ export async function compilePrompt(root: string, path: string, params: Record<s
     else if (i.required) missing.push(i.name);
   }
   for (const [k, v] of Object.entries(params)) values[k] ??= v;
-  const content = body.replace(/\$\{input:([A-Za-z0-9_.-]+)\}/g, (all, n: string) => {
-    if (values[n] !== undefined) return values[n]!;
-    if (!missing.includes(n)) missing.push(n);
-    return all;
-  });
+  const content = body.replace(
+    /\$\{input:([A-Za-z0-9_.-]+)\}/g,
+    (all, n: string) => {
+      if (values[n] !== undefined) return values[n]!;
+      if (!missing.includes(n)) missing.push(n);
+      return all;
+    },
+  );
   if (missing.length)
-    throw new Error(`${relative(root, path)}: missing parameter(s) ${missing.join(", ")} (pass -p name=value)`);
+    throw new Error(
+      `${relative(root, path)}: missing parameter(s) ${missing.join(", ")} (pass -p name=value)`,
+    );
   const out = join(root, ".apm", "compiled", `${stem(path)}.md`);
   await mkdir(join(root, ".apm", "compiled"), { recursive: true });
   await Bun.write(out, content.trimStart());
@@ -96,23 +122,38 @@ export async function compilePrompt(root: string, path: string, params: Record<s
 }
 
 /** A prompt by path (relative to the project) or name, in the project's .apm/ or an installed package. */
-export async function findPrompt(root: string, ref: string): Promise<string | undefined> {
+export async function findPrompt(
+  root: string,
+  ref: string,
+): Promise<string | undefined> {
   const direct = resolve(root, ref);
   if (existsSync(direct) && ref.endsWith(".md")) return direct;
   const name = stem(basename(ref));
-  const dirs = [root, ...((await readLock(root))?.dependencies ?? []).map((d) => join(root, MODULES, d.install_path))];
+  const dirs = [
+    root,
+    ...((await readLock(root))?.dependencies ?? []).map((d) =>
+      join(root, MODULES, d.install_path),
+    ),
+  ];
   for (const d of dirs) {
     if (!existsSync(d)) continue;
-    const hit = (await discover(d, { apmOnly: d === root })).find((p) => p.kind === "prompt" && p.name === name);
+    const hit = (await discover(d, { apmOnly: d === root })).find(
+      (p) => p.kind === "prompt" && p.name === name,
+    );
     if (hit) return hit.path;
   }
 }
 
 const ENV = /^[A-Za-z_][A-Za-z0-9_]*=/;
-const PROMPT = /(?:^|\s)(?:"([^"]+\.prompt\.md)"|'([^']+\.prompt\.md)'|(\S+\.prompt\.md))(?=\s|$)/g;
+const PROMPT =
+  /(?:^|\s)(?:"([^"]+\.prompt\.md)"|'([^']+\.prompt\.md)'|(\S+\.prompt\.md))(?=\s|$)/g;
 
 /** What a script command becomes after compiling the prompts it names. */
-export async function prepare(root: string, command: string, params: Record<string, string>): Promise<Prepared> {
+export async function prepare(
+  root: string,
+  command: string,
+  params: Record<string, string>,
+): Promise<Prepared> {
   const refs = [...command.matchAll(PROMPT)].map((m) => m[1] ?? m[2] ?? m[3]!);
   const compiled: Compiled[] = [];
   for (const r of refs) {
@@ -130,11 +171,22 @@ export async function prepare(root: string, command: string, params: Record<stri
     const i = w.findIndex((x) => x === refs[0]);
     if (i > 0) {
       const args = [...w.slice(1, i), ...w.slice(i + 1)];
-      return { kind: "argv", argv: RUNTIMES[w[0] as RuntimeName].argv(args, compiled[0]!.content), env, compiled };
+      return {
+        kind: "argv",
+        argv: RUNTIMES[w[0] as RuntimeName].argv(args, compiled[0]!.content),
+        env,
+        compiled,
+      };
     }
   }
   let shell = command;
-  refs.forEach((r, n) => (shell = shell.replace(r, relative(root, compiled[n]!.path).replaceAll("\\", "/"))));
+  refs.forEach(
+    (r, n) =>
+      (shell = shell.replace(
+        r,
+        relative(root, compiled[n]!.path).replaceAll("\\", "/"),
+      )),
+  );
   return { kind: "shell", command: shell, env: {}, compiled };
 }
 
@@ -148,26 +200,43 @@ export async function resolveScript(
   const scripts = m?.scripts ?? {};
   const n = name ?? "start";
   if (scripts[n] !== undefined)
-    return { name: n, command: scripts[n]!, prepared: await prepare(root, scripts[n]!, params) };
+    return {
+      name: n,
+      command: scripts[n]!,
+      prepared: await prepare(root, scripts[n]!, params),
+    };
   const prompt = await findPrompt(root, n);
   if (prompt) {
     const rt = active();
-    if (!rt) throw new Error("no agent runtime installed (agentkit apm runtime setup claude)");
+    if (!rt)
+      throw new Error(
+        "no agent runtime installed (agentkit apm runtime setup claude)",
+      );
     const c = await compilePrompt(root, prompt, params);
     return {
       name: n,
       command: `${rt} ${relative(root, prompt)}`,
-      prepared: { kind: "argv", argv: RUNTIMES[rt].argv([], c.content), env: {}, compiled: [c] },
+      prepared: {
+        kind: "argv",
+        argv: RUNTIMES[rt].argv([], c.content),
+        env: {},
+        compiled: [c],
+      },
     };
   }
   const have = Object.keys(scripts);
-  throw new Error(`no script ${n}${have.length ? ` (scripts: ${have.join(", ")})` : " (apm.yml has no scripts)"}`);
+  throw new Error(
+    `no script ${n}${have.length ? ` (scripts: ${have.join(", ")})` : " (apm.yml has no scripts)"}`,
+  );
 }
 
 export async function execute(root: string, p: Prepared): Promise<number> {
   if (p.kind === "argv") {
     const bin = Bun.which(p.argv[0]!);
-    if (!bin) throw new Error(`${p.argv[0]} is not installed (agentkit apm runtime setup ${p.argv[0]})`);
+    if (!bin)
+      throw new Error(
+        `${p.argv[0]} is not installed (agentkit apm runtime setup ${p.argv[0]})`,
+      );
     return Bun.spawn([bin, ...p.argv.slice(1)], {
       cwd: root,
       env: { ...process.env, ...p.env },

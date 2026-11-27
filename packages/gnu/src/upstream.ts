@@ -57,7 +57,11 @@ export function versionCmp(a: string, b: string): number {
 }
 
 /** Run `fn` over `items` with at most `n` in flight. */
-export async function pool<T>(items: T[], n: number, fn: (x: T) => Promise<void>) {
+export async function pool<T>(
+  items: T[],
+  n: number,
+  fn: (x: T) => Promise<void>,
+) {
   const q = [...items];
   await Promise.all(
     Array.from({ length: n }, async () => {
@@ -66,7 +70,7 @@ export async function pool<T>(items: T[], n: number, fn: (x: T) => Promise<void>
   );
 }
 
-export const isPrerelease =(v: string) =>
+export const isPrerelease = (v: string) =>
   /(alpha|beta|rc\d*|pre\d*|snap|test|dev|git|nightly)/i.test(v);
 
 /** Parse `ls -lRt` output (as ftp.gnu.org/ls-lrRt.txt.gz): returns the directories below the gnu/ root of the server. Times are UTC. */

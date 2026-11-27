@@ -45,7 +45,10 @@ const lib = dlopen("libxml2.so.16", {
   // xmlDocPtr xmlParseMemory(const char *buffer, int size)
   xmlParseMemory: { args: [FFIType.ptr, FFIType.i32], returns: FFIType.ptr },
   // xmlDocPtr xmlReadFile(const char *URL, const char *encoding, int options)
-  xmlReadFile: { args: [FFIType.ptr, FFIType.ptr, FFIType.i32], returns: FFIType.ptr },
+  xmlReadFile: {
+    args: [FFIType.ptr, FFIType.ptr, FFIType.i32],
+    returns: FFIType.ptr,
+  },
   // xmlNodePtr xmlDocGetRootElement(xmlDocPtr doc)
   xmlDocGetRootElement: { args: [FFIType.ptr], returns: FFIType.ptr },
   // xmlChar* xmlNodeGetContent(xmlNodePtr node)
@@ -57,7 +60,10 @@ const lib = dlopen("libxml2.so.16", {
   // void xmlCleanupParser(void)
   xmlCleanupParser: { args: [], returns: FFIType.void },
   // xmlChar* xmlNodeListGetString(xmlDocPtr doc, xmlNodePtr list, int inLine)
-  xmlNodeListGetString: { args: [FFIType.ptr, FFIType.ptr, FFIType.i32], returns: FFIType.ptr },
+  xmlNodeListGetString: {
+    args: [FFIType.ptr, FFIType.ptr, FFIType.i32],
+    returns: FFIType.ptr,
+  },
   // int xmlChildElementCount(xmlNodePtr node)
   xmlChildElementCount: { args: [FFIType.ptr], returns: FFIType.i32 },
   // xmlNodePtr xmlFirstElementChild(xmlNodePtr node)
@@ -204,7 +210,9 @@ export function parseXmlFile(filePath: string): XmlNode {
   try {
     const rootAddr = sym.xmlDocGetRootElement(docAddr) as Pointer;
     if (!rootAddr) {
-      throw new Error(`parseXmlFile: document "${filePath}" has no root element`);
+      throw new Error(
+        `parseXmlFile: document "${filePath}" has no root element`,
+      );
     }
     return buildNode(rootAddr, Number(docAddr));
   } finally {

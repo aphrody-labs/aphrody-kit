@@ -19,7 +19,10 @@ export interface Tool {
     properties: Record<string, unknown>;
     required?: string[];
   };
-  run(args: Record<string, unknown>, ctx?: ToolContext): string | Promise<string>;
+  run(
+    args: Record<string, unknown>,
+    ctx?: ToolContext,
+  ): string | Promise<string>;
 }
 
 const PROJECT_PATH = {
@@ -29,7 +32,11 @@ const PROJECT_PATH = {
 };
 
 export function defaultGraphPath(ctx?: ToolContext): string {
-  return ctx?.graphPath ?? settings().graph ?? join(outDirFor(process.cwd()), "graph.json");
+  return (
+    ctx?.graphPath ??
+    settings().graph ??
+    join(outDirFor(process.cwd()), "graph.json")
+  );
 }
 
 function graphFor(args: Record<string, unknown>, ctx?: ToolContext): q.Loaded {
@@ -40,12 +47,16 @@ function graphFor(args: Record<string, unknown>, ctx?: ToolContext): q.Loaded {
   return q.loadGraph(p);
 }
 
-const str = (v: unknown) => (typeof v === "string" ? v : v === undefined || v === null ? "" : String(v));
-const int = (v: unknown, d: number) => (v === undefined || v === null || v === "" ? d : Math.trunc(Number(v)));
+const str = (v: unknown) =>
+  typeof v === "string" ? v : v === undefined || v === null ? "" : String(v);
+const int = (v: unknown, d: number) =>
+  v === undefined || v === null || v === "" ? d : Math.trunc(Number(v));
 const strList = (v: unknown): string[] | null | undefined => {
   if (v === undefined || v === null) return undefined;
   if (typeof v === "string") return [v];
-  return Array.isArray(v) && v.every((x) => typeof x === "string") ? (v as string[]) : null;
+  return Array.isArray(v) && v.every((x) => typeof x === "string")
+    ? (v as string[])
+    : null;
 };
 
 const defs: Tool[] = [];
@@ -60,7 +71,8 @@ const def = (t: Tool) =>
 
 def({
   name: "query_graph",
-  description: "Search the knowledge graph using BFS or DFS. Returns relevant nodes and edges as text context.",
+  description:
+    "Search the knowledge graph using BFS or DFS. Returns relevant nodes and edges as text context.",
   inputSchema: {
     type: "object",
     properties: {
@@ -87,7 +99,8 @@ def({
       context_filter: {
         type: "array",
         items: { type: "string" },
-        description: "Optional explicit edge-context filter, e.g. ['call', 'field']",
+        description:
+          "Optional explicit edge-context filter, e.g. ['call', 'field']",
       },
       demote_docs: {
         type: "boolean",
@@ -142,17 +155,25 @@ def({
       relations: {
         type: "array",
         items: { type: "string" },
-        description: "Optional relation filter; defaults to the same set as the CLI",
+        description:
+          "Optional relation filter; defaults to the same set as the CLI",
       },
     },
     required: ["target"],
   },
   run(a, ctx) {
-    if (a.depth !== undefined && !Number.isInteger(Number(a.depth))) return "error: depth must be an integer";
+    if (a.depth !== undefined && !Number.isInteger(Number(a.depth)))
+      return "error: depth must be an integer";
     const rels = strList(a.relations);
     if (rels === null) return "error: relations must be a list of strings";
     const g = graphFor(a, ctx);
-    return q.affected(g, str(a.target), int(a.depth, 2), rels ?? q.DEFAULT_AFFECTED_RELATIONS, q.graphRoot(g.path));
+    return q.affected(
+      g,
+      str(a.target),
+      int(a.depth, 2),
+      rels ?? q.DEFAULT_AFFECTED_RELATIONS,
+      q.graphRoot(g.path),
+    );
   },
 });
 
@@ -166,7 +187,8 @@ def({
       node_id: { type: "string", description: "Alias for label (node id)" },
     },
   },
-  run: (a, ctx) => q.getNode(graphFor(a, ctx), str(a.label || a.node_id || a.id)),
+  run: (a, ctx) =>
+    q.getNode(graphFor(a, ctx), str(a.label || a.node_id || a.id)),
 });
 
 def({
@@ -178,7 +200,8 @@ def({
     properties: {
       label: {
         type: "string",
-        description: "Heading label, node ID, or 'path/file.md::Heading' when several files share the heading",
+        description:
+          "Heading label, node ID, or 'path/file.md::Heading' when several files share the heading",
       },
       node_id: { type: "string", description: "Alias for label (node id)" },
       max_chars: {
@@ -189,7 +212,11 @@ def({
     },
   },
   run: (a, ctx) =>
-    q.getSection(graphFor(a, ctx), str(a.label || a.node_id || a.id), Math.max(1, int(a.max_chars, 8000) || 8000)),
+    q.getSection(
+      graphFor(a, ctx),
+      str(a.label || a.node_id || a.id),
+      Math.max(1, int(a.max_chars, 8000) || 8000),
+    ),
 });
 
 def({
@@ -238,12 +265,18 @@ def({
     },
     required: ["community_id"],
   },
-  run: (a, ctx) => q.getCommunity(graphFor(a, ctx), int(a.community_id, 0), int(a.token_budget, 2000)),
+  run: (a, ctx) =>
+    q.getCommunity(
+      graphFor(a, ctx),
+      int(a.community_id, 0),
+      int(a.token_budget, 2000),
+    ),
 });
 
 def({
   name: "god_nodes",
-  description: "Return the most connected nodes - the core abstractions of the knowledge graph.",
+  description:
+    "Return the most connected nodes - the core abstractions of the knowledge graph.",
   inputSchema: {
     type: "object",
     properties: {
@@ -259,13 +292,16 @@ def({
     q.godNodesText(
       graphFor(a, ctx),
       int(a.top_n, 10),
-      a.exclude_hubs_percentile === undefined ? undefined : Number(a.exclude_hubs_percentile),
+      a.exclude_hubs_percentile === undefined
+        ? undefined
+        : Number(a.exclude_hubs_percentile),
     ),
 });
 
 def({
   name: "graph_stats",
-  description: "Return summary statistics: node count, edge count, communities, confidence breakdown.",
+  description:
+    "Return summary statistics: node count, edge count, communities, confidence breakdown.",
   inputSchema: { type: "object", properties: {} },
   run: (a, ctx) => q.graphStats(graphFor(a, ctx)),
 });
@@ -310,7 +346,11 @@ def({
 
 async function gh(args: string[]): Promise<string> {
   const p = Bun.spawn(["gh", ...args], { stdout: "pipe", stderr: "pipe" });
-  const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+  const [out, err, code] = await Promise.all([
+    new Response(p.stdout).text(),
+    new Response(p.stderr).text(),
+    p.exited,
+  ]);
   if (code !== 0) throw new Error(err.trim() || `gh exited ${code}`);
   return out;
 }
@@ -319,17 +359,35 @@ async function gh(args: string[]): Promise<string> {
 function prImpact(g: q.Loaded, files: string[]) {
   const set = new Set(files);
   const touched = g.data.nodes.filter((n) => set.has(String(n.source_file)));
-  const comms = [...new Set(touched.map((n) => n.community).filter((c): c is number => typeof c === "number"))].sort(
-    (a, b) => a - b,
-  );
+  const comms = [
+    ...new Set(
+      touched
+        .map((n) => n.community)
+        .filter((c): c is number => typeof c === "number"),
+    ),
+  ].sort((a, b) => a - b);
   return { nodes: touched.length, comms };
 }
 
-const ciState = (rollup: { conclusion?: string; state?: string; status?: string }[] = []) => {
-  const states = rollup.map((r) => (r.conclusion || r.state || r.status || "").toUpperCase());
+const ciState = (
+  rollup: { conclusion?: string; state?: string; status?: string }[] = [],
+) => {
+  const states = rollup.map((r) =>
+    (r.conclusion || r.state || r.status || "").toUpperCase(),
+  );
   if (!states.length) return "none";
-  if (states.some((s) => ["FAILURE", "ERROR", "CANCELLED", "TIMED_OUT"].includes(s))) return "failing";
-  if (states.some((s) => ["PENDING", "IN_PROGRESS", "QUEUED", "EXPECTED"].includes(s))) return "pending";
+  if (
+    states.some((s) =>
+      ["FAILURE", "ERROR", "CANCELLED", "TIMED_OUT"].includes(s),
+    )
+  )
+    return "failing";
+  if (
+    states.some((s) =>
+      ["PENDING", "IN_PROGRESS", "QUEUED", "EXPECTED"].includes(s),
+    )
+  )
+    return "pending";
   return "passing";
 };
 
@@ -367,7 +425,8 @@ def({
         ...repo,
       ]),
     ) as any[];
-    if (!prs.length) return `No open PRs${a.base ? ` targeting ${a.base}` : ""}.`;
+    if (!prs.length)
+      return `No open PRs${a.base ? ` targeting ${a.base}` : ""}.`;
     return prs
       .map((p) => {
         const { nodes, comms } = prImpact(
@@ -413,8 +472,11 @@ def({
     } catch {
       return `PR #${n} not found or gh not authenticated.`;
     }
-    const files: string[] = (pr.files ?? []).map((f: { path: string }) => f.path);
-    if (!files.length) return `PR #${n}: no changed files found (may require gh auth).`;
+    const files: string[] = (pr.files ?? []).map(
+      (f: { path: string }) => f.path,
+    );
+    if (!files.length)
+      return `PR #${n}: no changed files found (may require gh auth).`;
     const { nodes, comms } = prImpact(graphFor(a, ctx), files);
     return [
       `PR #${n}: ${pr.title}`,
@@ -434,7 +496,11 @@ def({
 export const tools: Tool[] = defs;
 
 /** Look a tool up by name and run it; unknown tools and exceptions come back as text like graphify. */
-export async function callTool(name: string, args: Record<string, unknown> = {}, ctx?: ToolContext): Promise<string> {
+export async function callTool(
+  name: string,
+  args: Record<string, unknown> = {},
+  ctx?: ToolContext,
+): Promise<string> {
   const t = tools.find((x) => x.name === name);
   if (!t) return `Unknown tool: ${name}`;
   try {
@@ -482,7 +548,9 @@ export function readResource(uri: string, ctx?: ToolContext): string {
   const path = defaultGraphPath(ctx);
   if (uri === "graphify://report") {
     const r = join(dirname(path), "GRAPH_REPORT.md");
-    return existsSync(r) ? readFileSync(r, "utf8") : "GRAPH_REPORT.md not found. Run graphify extract first.";
+    return existsSync(r)
+      ? readFileSync(r, "utf8")
+      : "GRAPH_REPORT.md not found. Run graphify extract first.";
   }
   const g = q.loadGraph(path);
   if (uri === "graphify://stats") return q.graphStats(g);
@@ -492,7 +560,9 @@ export function readResource(uri: string, ctx?: ToolContext): string {
     const total = g.data.links.length || 1;
     const lines = [`Total edges: ${g.data.links.length}\n`];
     for (const c of ["EXTRACTED", "INFERRED", "AMBIGUOUS"]) {
-      const n = g.data.links.filter((l) => (l.confidence ?? "EXTRACTED") === c).length;
+      const n = g.data.links.filter(
+        (l) => (l.confidence ?? "EXTRACTED") === c,
+      ).length;
       lines.push(`${c}: ${n} (${Math.round((n / total) * 1000) / 10}%)\n`);
     }
     return lines.join("");

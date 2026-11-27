@@ -36,12 +36,16 @@ void *memset(void *, int, size_t); void *memcpy(void *, const void *, size_t); i
 `,
   "stdlib.h": "#pragma once\n",
   "unistd.h": "#pragma once\n",
-  "netinet/in.h": "#pragma once\n#include <linux/in.h>\n#include <linux/in6.h>\n",
+  "netinet/in.h":
+    "#pragma once\n#include <linux/in.h>\n#include <linux/in6.h>\n",
   "netinet/if_ether.h": "#pragma once\n#include <linux/if_ether.h>\n",
 };
 
 // Records declared by the libc stubs, not by the kernel; still needed because kernel structs embed them.
-export const STUB_TYPES = new Set(["struct sockaddr", "struct sockaddr_storage"]);
+export const STUB_TYPES = new Set([
+  "struct sockaddr",
+  "struct sockaddr_storage",
+]);
 
 export interface Tu {
   workDir: string;
@@ -54,10 +58,18 @@ export interface Tu {
 }
 
 async function listHeaders(includeDir: string): Promise<string[]> {
-  const entries = await readdir(includeDir, { recursive: true, withFileTypes: true });
+  const entries = await readdir(includeDir, {
+    recursive: true,
+    withFileTypes: true,
+  });
   return entries
     .filter((entry) => entry.isFile() && entry.name.endsWith(".h"))
-    .map((entry) => relative(includeDir, join(entry.parentPath, entry.name)).replaceAll("\\", "/"))
+    .map((entry) =>
+      relative(includeDir, join(entry.parentPath, entry.name)).replaceAll(
+        "\\",
+        "/",
+      ),
+    )
     .sort();
 }
 
@@ -65,7 +77,11 @@ async function listHeaders(includeDir: string): Promise<string[]> {
 // header that really applies to the arch, the fallback is the one that gets pruned.
 export const VARIANT = /^asm-generic\/|_(32|64|x32)\.h$|^linux\/byteorder\//;
 
-export async function buildTu(headersDir: string, arch: Arch, workDir: string): Promise<Tu> {
+export async function buildTu(
+  headersDir: string,
+  arch: Arch,
+  workDir: string,
+): Promise<Tu> {
   const includeDir = join(headersDir, "include");
   const stubDir = join(workDir, "stub");
   for (const [path, body] of Object.entries(STUB_FILES)) {
@@ -73,7 +89,9 @@ export async function buildTu(headersDir: string, arch: Arch, workDir: string): 
     await mkdir(join(file, ".."), { recursive: true });
     await writeFile(file, body);
   }
-  const resource = (await runOk(["clang", "-print-resource-dir"])).stdout.trim();
+  const resource = (
+    await runOk(["clang", "-print-resource-dir"])
+  ).stdout.trim();
   const cflags = [
     `--target=${arch.triple}`,
     "-nostdinc",
@@ -96,10 +114,20 @@ export async function buildTu(headersDir: string, arch: Arch, workDir: string): 
   const all = await listHeaders(includeDir);
   const excluded: Tu["excluded"] = [];
   const standalone = await parallelMap(all, async (header) => {
-    const result = await run(["clang", ...cflags, "-fsyntax-only", "-x", "c", "-"], { stdin: `#include <${header}>\n` });
+    const result = await run(
+      ["clang", ...cflags, "-fsyntax-only", "-x", "c", "-"],
+      { stdin: `#include <${header}>\n` },
+    );
     if (result.code === 0) return { header, reason: "" };
-    const first = result.stderr.split("\n").find((line) => line.includes("error")) ?? "";
-    return { header, reason: (/error: (.*)$/.exec(first)?.[1] ?? "does not compile").slice(0, 160) };
+    const first =
+      result.stderr.split("\n").find((line) => line.includes("error")) ?? "";
+    return {
+      header,
+      reason: (/error: (.*)$/.exec(first)?.[1] ?? "does not compile").slice(
+        0,
+        160,
+      ),
+    };
   });
   const usable: string[] = [];
   for (const { header, reason } of standalone) {
@@ -107,23 +135,55 @@ export async function buildTu(headersDir: string, arch: Arch, workDir: string): 
     else excluded.push({ header, reason: `standalone: ${reason}` });
   }
 
-  const ordered = [...usable.filter((h) => !VARIANT.test(h)), ...usable.filter((h) => VARIANT.test(h))];
+  const ordered = [
+    ...usable.filter((h) => !VARIANT.test(h)),
+    ...usable.filter((h) => VARIANT.test(h)),
+  ];
   const sourcePath = join(workDir, "all.c");
   let current = ordered;
   for (let round = 0; ; round++) {
-    await writeFile(sourcePath, current.map((header) => `#include <${header}>\n`).join(""));
-    const result = await run(["clang", ...cflags, "-fsyntax-only", "-ferror-limit=0", sourcePath]);
+    await writeFile(
+      sourcePath,
+      current.map((header) => `#include <${header}>\n`).join(""),
+    );
+    const result = await run([
+      "clang",
+      ...cflags,
+      "-fsyntax-only",
+      "-ferror-limit=0",
+      sourcePath,
+    ]);
     if (result.code === 0) break;
     const culprits = new Set<number>();
-    for (const match of result.stderr.matchAll(/In file included from [^\n]*all\.c:(\d+):/g)) culprits.add(Number(match[1]));
+    for (const match of result.stderr.matchAll(
+      /In file included from [^\n]*all\.c:(\d+):/g,
+    ))
+      culprits.add(Number(match[1]));
     if (culprits.size === 0 || round > 50) {
-      throw new Error(`all-headers translation unit does not compile and no culprit header was found:\n${result.stderr.slice(0, 3000)}`);
+      throw new Error(
+        `all-headers translation unit does not compile and no culprit header was found:\n${result.stderr.slice(0, 3000)}`,
+      );
     }
-    const dropped = [...culprits].map((line) => ({ line, header: current[line - 1] as string }));
-    for (const { header } of dropped) excluded.push({ header, reason: "conflicts with an earlier header in the combined unit" });
+    const dropped = [...culprits].map((line) => ({
+      line,
+      header: current[line - 1] as string,
+    }));
+    for (const { header } of dropped)
+      excluded.push({
+        header,
+        reason: "conflicts with an earlier header in the combined unit",
+      });
     const drop = new Set(dropped.map((entry) => entry.header));
     current = current.filter((header) => !drop.has(header));
   }
   excluded.sort((a, b) => a.header.localeCompare(b.header));
-  return { workDir, includeDir, cflags, headers: current, excluded, sourcePath, stubDir };
+  return {
+    workDir,
+    includeDir,
+    cflags,
+    headers: current,
+    excluded,
+    sourcePath,
+    stubDir,
+  };
 }

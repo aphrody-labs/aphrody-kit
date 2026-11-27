@@ -1,5 +1,11 @@
 {
-  "nodes": ["guide", "guide_guide", "readme", "readme_details", "readme_overview"],
+  "nodes": [
+    "guide",
+    "guide_guide",
+    "readme",
+    "readme_details",
+    "readme_overview"
+  ],
   "edges": [
     "guide contains guide_guide",
     "guide references readme",

@@ -119,6 +119,24 @@ impl<T> Arena<T> {
         }
     }
 
+    #[must_use]
+    pub fn get_mut(&mut self, id: SlotId) -> Option<&mut T> {
+        let (slot_gen, val) = self.slots.get_mut(id.index() as usize)?;
+        if *slot_gen == id.generation() {
+            val.as_mut()
+        } else {
+            None
+        }
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (SlotId, &T)> {
+        self.slots.iter().enumerate().filter_map(|(idx, (g, val))| {
+            let v = val.as_ref()?;
+            let idx_u32 = u32::try_from(idx).ok()?;
+            Some((SlotId::new(idx_u32, *g), v))
+        })
+    }
+
     pub fn remove(&mut self, id: SlotId) -> Option<T> {
         let idx = id.index() as usize;
         let (slot_gen, val) = self.slots.get_mut(idx)?;
@@ -266,10 +284,17 @@ mod tests {
         assert_eq!(arena.get(a), None);
         assert_eq!(arena.get(b), Some(&"beta"));
         assert_eq!(arena.get(c), Some(&"gamma"));
+
+        if let Some(slot) = arena.get_mut(c) {
+            *slot = "gamma-updated";
+        }
+        assert_eq!(arena.get(c), Some(&"gamma-updated"));
+        assert_eq!(arena.iter().count(), 2);
     }
 
     #[test]
     fn zerocopy_frame_roundtrip_and_tamper_detection() {
+        assert_eq!(wyhash64(b"aphrody-wire-v1", 7), 0x30d0_7f43_dfe5_6bd2);
         let payload = b"aphrody-corelib-zerocopy";
         let mut wire = encode_frame(payload, 7);
         let (hdr, body) = verify_frame(&wire).expect("valid frame");

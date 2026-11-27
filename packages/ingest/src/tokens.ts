@@ -6,8 +6,10 @@ import { mkdir, rename } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export const RANKS_URL = "https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken";
-export const RANKS_SHA256 = "446a9538cb6c348e3516120d7c08b09f57c36495e2acfffe59a5bf8b0cfb1a2d";
+export const RANKS_URL =
+  "https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken";
+export const RANKS_SHA256 =
+  "446a9538cb6c348e3516120d7c08b09f57c36495e2acfffe59a5bf8b0cfb1a2d";
 
 // tiktoken's o200k_base pat_str. JS has no inline `(?i:...)`, so the contractions are spelled
 // out (Unicode simple case folding adds U+017F for "s"); `\s` is Unicode White_Space as in Rust.
@@ -28,12 +30,19 @@ const PIECE = new RegExp(
 
 function cachePath(): string | null {
   const env = Bun.env;
-  const dir = env.TIKTOKEN_CACHE_DIR ?? env.DATA_GYM_CACHE_DIR ?? join(tmpdir(), "data-gym-cache");
+  const dir =
+    env.TIKTOKEN_CACHE_DIR ??
+    env.DATA_GYM_CACHE_DIR ??
+    join(tmpdir(), "data-gym-cache");
   if (dir === "") return null;
-  return join(dir, new Bun.CryptoHasher("sha1").update(RANKS_URL).digest("hex"));
+  return join(
+    dir,
+    new Bun.CryptoHasher("sha1").update(RANKS_URL).digest("hex"),
+  );
 }
 
-const sha256 = (b: Uint8Array) => new Bun.CryptoHasher("sha256").update(b).digest("hex");
+const sha256 = (b: Uint8Array) =>
+  new Bun.CryptoHasher("sha256").update(b).digest("hex");
 
 async function loadRankBytes(): Promise<Uint8Array> {
   const path = cachePath();
@@ -47,7 +56,8 @@ async function loadRankBytes(): Promise<Uint8Array> {
   const res = await fetch(RANKS_URL);
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${RANKS_URL}`);
   const b = new Uint8Array(await res.arrayBuffer());
-  if (sha256(b) !== RANKS_SHA256) throw new Error("o200k_base ranks hash mismatch");
+  if (sha256(b) !== RANKS_SHA256)
+    throw new Error("o200k_base ranks hash mismatch");
   if (path) {
     try {
       await mkdir(join(path, ".."), { recursive: true });
@@ -69,7 +79,10 @@ function loadRanks(): Promise<Map<string, number>> {
     for (const line of text.split("\n")) {
       const sp = line.indexOf(" ");
       if (sp <= 0) continue;
-      ranks.set(Buffer.from(line.slice(0, sp), "base64").toString("latin1"), Number(line.slice(sp + 1)));
+      ranks.set(
+        Buffer.from(line.slice(0, sp), "base64").toString("latin1"),
+        Number(line.slice(sp + 1)),
+      );
     }
     return ranks;
   });
@@ -86,7 +99,9 @@ function bpeCount(piece: string, ranks: Map<string, number>): number {
   const parts: number[] = [];
   for (let i = 0; i <= n; i++) parts.push(i);
   const rankAt = (i: number) =>
-    i + 2 < parts.length ? (ranks.get(piece.slice(parts[i], parts[i + 2])) ?? Infinity) : Infinity;
+    i + 2 < parts.length
+      ? (ranks.get(piece.slice(parts[i], parts[i + 2])) ?? Infinity)
+      : Infinity;
   const pairRanks: number[] = [];
   for (let i = 0; i < parts.length - 1; i++) pairRanks.push(rankAt(i));
   while (parts.length > 2) {
@@ -116,7 +131,9 @@ export async function countTokens(text: string): Promise<number> {
     const s = m[0];
     let c = memo.get(s);
     if (c === undefined) {
-      const bytes = ASCII.test(s) ? s : Buffer.from(encoder.encode(s)).toString("latin1");
+      const bytes = ASCII.test(s)
+        ? s
+        : Buffer.from(encoder.encode(s)).toString("latin1");
       c = ranks.has(bytes) ? 1 : bpeCount(bytes, ranks);
       if (memo.size < 1 << 16) memo.set(s, c);
     }

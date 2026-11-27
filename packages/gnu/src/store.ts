@@ -118,7 +118,9 @@ export type GsrcFile = {
 
 /** Read docs/research/gsrc-gnu.json under `root`; throws when it is absent or malformed. */
 export const loadGsrc = (root = repoRoot()): GsrcFile =>
-  JSON.parse(readFileSync(join(root, "docs", "research", "gsrc-gnu.json"), "utf8"));
+  JSON.parse(
+    readFileSync(join(root, "docs", "research", "gsrc-gnu.json"), "utf8"),
+  );
 
 export type Inventory = {
   gsrc: Record<string, GsrcPkg>;

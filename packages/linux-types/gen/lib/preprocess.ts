@@ -16,9 +16,15 @@ export interface MacroTable {
   ambiguous: Map<string, MacroDef[]>;
 }
 
-export async function readMacros(cflags: string[], source: string, includeDir: string, stubDir: string): Promise<MacroTable> {
+export async function readMacros(
+  cflags: string[],
+  source: string,
+  includeDir: string,
+  stubDir: string,
+): Promise<MacroTable> {
   const result = await run(["clang", ...cflags, "-E", "-dD", source]);
-  if (result.code !== 0) throw new Error(`preprocess failed: ${result.stderr.slice(0, 2000)}`);
+  if (result.code !== 0)
+    throw new Error(`preprocess failed: ${result.stderr.slice(0, 2000)}`);
   const history = new Map<string, MacroDef[]>();
   let file = "";
   for (const line of result.stdout.split("\n")) {
@@ -38,7 +44,8 @@ export async function readMacros(cflags: string[], source: string, includeDir: s
     const name = define[1] as string;
     let origin: string;
     if (file.startsWith(includeDir)) origin = file.slice(includeDir.length + 1);
-    else if (file.startsWith(stubDir)) origin = `stub:${file.slice(stubDir.length + 1)}`;
+    else if (file.startsWith(stubDir))
+      origin = `stub:${file.slice(stubDir.length + 1)}`;
     else continue;
     // A function-like definition shadows any object-like one of the same name.
     const body = (define[3] as string).trim();
@@ -47,7 +54,8 @@ export async function readMacros(cflags: string[], source: string, includeDir: s
       history.set(name, [{ name, body: "\0function-like", file: origin }]);
       continue;
     }
-    if (!list.some((entry) => entry.body === body)) list.push({ name, body, file: origin });
+    if (!list.some((entry) => entry.body === body))
+      list.push({ name, body, file: origin });
     history.set(name, list);
   }
   const objectLike = new Map<string, MacroDef>();

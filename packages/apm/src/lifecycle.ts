@@ -21,7 +21,8 @@ export const EVENTS = [
   "post-compile",
 ] as const;
 export type Event = (typeof EVENTS)[number];
-export const isEvent = (s: string): s is Event => (EVENTS as readonly string[]).includes(s);
+export const isEvent = (s: string): s is Event =>
+  (EVENTS as readonly string[]).includes(s);
 
 export type Source = "policy" | "user" | "project";
 export type Script = {
@@ -57,21 +58,42 @@ export const policyDir = () =>
     : "/etc/apm/policy.d");
 
 /** Entries of one event: a string, a mapping, or a list of either. Problems go to `problems`. */
-function entries(event: string, raw: unknown, source: Source, file: string, problems: string[]): Script[] {
+function entries(
+  event: string,
+  raw: unknown,
+  source: Source,
+  file: string,
+  problems: string[],
+): Script[] {
   const out: Script[] = [];
   [raw].flat().forEach((e, i) => {
     const where = `${file}: ${event}[${i}]`;
-    if (typeof e === "string") return out.push({ event, type: "command", command: e, timeout: 30, source, file });
-    if (!e || typeof e !== "object") return problems.push(`${where}: expected a command string or a mapping`);
+    if (typeof e === "string")
+      return out.push({
+        event,
+        type: "command",
+        command: e,
+        timeout: 30,
+        source,
+        file,
+      });
+    if (!e || typeof e !== "object")
+      return problems.push(`${where}: expected a command string or a mapping`);
     const o = e as Record<string, unknown>;
     const type = (o.type ?? (o.url ? "http" : "command")) as string;
-    if (type !== "command" && type !== "http") return problems.push(`${where}: unknown type ${type}`);
-    const command = (process.platform === "win32" ? (o.command ?? o.run ?? o.bash) : (o.bash ?? o.run ?? o.command)) as
-      string | undefined;
-    if (type === "command" && !command) return problems.push(`${where}: command needs command (or bash/run)`);
+    if (type !== "command" && type !== "http")
+      return problems.push(`${where}: unknown type ${type}`);
+    const command = (
+      process.platform === "win32"
+        ? (o.command ?? o.run ?? o.bash)
+        : (o.bash ?? o.run ?? o.command)
+    ) as string | undefined;
+    if (type === "command" && !command)
+      return problems.push(`${where}: command needs command (or bash/run)`);
     if (type === "http") {
       if (!o.url) return problems.push(`${where}: http needs url`);
-      if (!String(o.url).startsWith("https://")) return problems.push(`${where}: url must be https (${o.url})`);
+      if (!String(o.url).startsWith("https://"))
+        return problems.push(`${where}: url must be https (${o.url})`);
     }
     const t = Number(o.timeoutSec ?? o.timeout ?? (type === "http" ? 10 : 30));
     if (!(t > 0)) problems.push(`${where}: timeout must be a positive number`);
@@ -84,7 +106,8 @@ function entries(event: string, raw: unknown, source: Source, file: string, prob
       timeout: t > 0 ? t : type === "http" ? 10 : 30,
       cwd: o.cwd === undefined ? undefined : String(o.cwd),
       env: o.env as Record<string, string> | undefined,
-      description: o.description === undefined ? undefined : String(o.description),
+      description:
+        o.description === undefined ? undefined : String(o.description),
       source,
       file,
     });
@@ -92,7 +115,12 @@ function entries(event: string, raw: unknown, source: Source, file: string, prob
   return out;
 }
 
-function block(raw: unknown, source: Source, file: string, problems: string[]): Script[] {
+function block(
+  raw: unknown,
+  source: Source,
+  file: string,
+  problems: string[],
+): Script[] {
   if (raw === undefined || raw === null) return [];
   if (typeof raw !== "object" || Array.isArray(raw)) {
     problems.push(`${file}: lifecycle must map events to scripts`);
@@ -100,7 +128,9 @@ function block(raw: unknown, source: Source, file: string, problems: string[]): 
   }
   return Object.entries(raw).flatMap(([event, v]) => {
     if (!isEvent(event)) {
-      problems.push(`${file}: unknown event ${event} (expected ${EVENTS.join(", ")})`);
+      problems.push(
+        `${file}: unknown event ${event} (expected ${EVENTS.join(", ")})`,
+      );
       return [];
     }
     return entries(event, v, source, file, problems);
@@ -108,7 +138,9 @@ function block(raw: unknown, source: Source, file: string, problems: string[]): 
 }
 
 /** Every script from the three sources, and the problems `validate` reports. */
-export async function discoverScripts(root: string): Promise<{ scripts: Script[]; problems: string[] }> {
+export async function discoverScripts(
+  root: string,
+): Promise<{ scripts: Script[]; problems: string[] }> {
   const problems: string[] = [];
   const scripts: Script[] = [];
   const dir = policyDir();
@@ -116,7 +148,10 @@ export async function discoverScripts(root: string): Promise<{ scripts: Script[]
     for (const f of [...new Glob("*.json").scanSync({ cwd: dir })].sort()) {
       const file = join(dir, f);
       try {
-        const j = (await Bun.file(file).json()) as { version?: number; scripts?: unknown };
+        const j = (await Bun.file(file).json()) as {
+          version?: number;
+          scripts?: unknown;
+        };
         if (j.version !== 1) problems.push(`${file}: version must be 1`);
         scripts.push(...block(j.scripts, "policy", file, problems));
       } catch (e) {
@@ -125,11 +160,19 @@ export async function discoverScripts(root: string): Promise<{ scripts: Script[]
     }
   const user = userRoot();
   if (resolve(user) !== resolve(root)) {
-    const um = await readManifest(user).catch((e) => (problems.push((e as Error).message), undefined));
-    scripts.push(...block(um?.lifecycle, "user", join(user, "apm.yml"), problems));
+    const um = await readManifest(user).catch(
+      (e) => (problems.push((e as Error).message), undefined),
+    );
+    scripts.push(
+      ...block(um?.lifecycle, "user", join(user, "apm.yml"), problems),
+    );
   }
-  const pm = await readManifest(root).catch((e) => (problems.push((e as Error).message), undefined));
-  scripts.push(...block(pm?.lifecycle, "project", join(root, "apm.yml"), problems));
+  const pm = await readManifest(root).catch(
+    (e) => (problems.push((e as Error).message), undefined),
+  );
+  scripts.push(
+    ...block(pm?.lifecycle, "project", join(root, "apm.yml"), problems),
+  );
   return { scripts, problems };
 }
 
@@ -152,12 +195,19 @@ const project = (root: string) => resolve(root);
 export async function trusted(root: string): Promise<boolean> {
   const m = await readManifest(root).catch(() => undefined);
   if (!m?.lifecycle) return false;
-  const row = db().query<{ hash: string }, [string]>("SELECT hash FROM trust WHERE project = ?").get(project(root));
+  const row = db()
+    .query<{ hash: string }, [string]>(
+      "SELECT hash FROM trust WHERE project = ?",
+    )
+    .get(project(root));
   return row?.hash === blockHash(m.lifecycle);
 }
 export async function trust(root: string): Promise<string> {
   const m = await readManifest(root);
-  if (!m?.lifecycle) throw new Error("apm.yml has no lifecycle: block (agentkit apm lifecycle init)");
+  if (!m?.lifecycle)
+    throw new Error(
+      "apm.yml has no lifecycle: block (agentkit apm lifecycle init)",
+    );
   const hash = blockHash(m.lifecycle);
   db().run(
     "INSERT INTO trust (project, hash, at) VALUES (?, ?, ?) ON CONFLICT(project) DO UPDATE SET hash = excluded.hash, at = excluded.at",
@@ -165,13 +215,27 @@ export async function trust(root: string): Promise<string> {
   );
   return hash;
 }
-export const untrust = (root: string) => db().run("DELETE FROM trust WHERE project = ?", [project(root)]).changes > 0;
+export const untrust = (root: string) =>
+  db().run("DELETE FROM trust WHERE project = ?", [project(root)]).changes > 0;
 
-export const disabled = () => [Bun.env.AGENTKIT_APM_NO_SCRIPTS, Bun.env.APM_NO_SCRIPTS].some((v) => v && v !== "0");
+export const disabled = () =>
+  [Bun.env.AGENTKIT_APM_NO_SCRIPTS, Bun.env.APM_NO_SCRIPTS].some(
+    (v) => v && v !== "0",
+  );
 
-export type Outcome = { script: Script; ran: boolean; ok: boolean; code?: number; why?: string };
+export type Outcome = {
+  script: Script;
+  ran: boolean;
+  ok: boolean;
+  code?: number;
+  why?: string;
+};
 
-const expandEnv = (s: string) => s.replace(/\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/g, (_, n: string) => Bun.env[n] ?? "");
+const expandEnv = (s: string) =>
+  s.replace(
+    /\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/g,
+    (_, n: string) => Bun.env[n] ?? "",
+  );
 
 async function logLine(line: string) {
   const file = join(userRoot(), "logs", "scripts.log");
@@ -192,17 +256,30 @@ export async function runLifecycle(
   if (disabled()) return [];
   let scripts: Script[];
   try {
-    scripts = (await discoverScripts(root)).scripts.filter((s) => s.event === event);
+    scripts = (await discoverScripts(root)).scripts.filter(
+      (s) => s.event === event,
+    );
   } catch {
     return [];
   }
   if (!scripts.length) return [];
-  const projectTrusted = scripts.some((s) => s.source === "project") && (await trusted(root));
-  const body = JSON.stringify({ event, project: resolve(root), at: new Date().toISOString(), ...payload });
+  const projectTrusted =
+    scripts.some((s) => s.source === "project") && (await trusted(root));
+  const body = JSON.stringify({
+    event,
+    project: resolve(root),
+    at: new Date().toISOString(),
+    ...payload,
+  });
   const out: Outcome[] = [];
   for (const s of scripts) {
     if (s.source === "project" && !projectTrusted) {
-      out.push({ script: s, ran: false, ok: false, why: "untrusted: agentkit apm lifecycle trust" });
+      out.push({
+        script: s,
+        ran: false,
+        ok: false,
+        why: "untrusted: agentkit apm lifecycle trust",
+      });
       continue;
     }
     if (o.dryRun) {
@@ -211,9 +288,15 @@ export async function runLifecycle(
     }
     try {
       if (s.type === "command") {
-        const cwd = s.cwd ? (isAbsolute(s.cwd) ? s.cwd : join(root, s.cwd)) : root;
+        const cwd = s.cwd
+          ? isAbsolute(s.cwd)
+            ? s.cwd
+            : join(root, s.cwd)
+          : root;
         const shell =
-          process.platform === "win32" ? ["cmd.exe", "/d", "/s", "/c", s.command!] : ["sh", "-c", s.command!];
+          process.platform === "win32"
+            ? ["cmd.exe", "/d", "/s", "/c", s.command!]
+            : ["sh", "-c", s.command!];
         const p = Bun.spawn(shell, {
           cwd,
           env: { ...process.env, ...s.env, APM_EVENT: event },
@@ -227,7 +310,9 @@ export async function runLifecycle(
           new Response(p.stdout).text(),
           new Response(p.stderr).text(),
         ]);
-        await logLine(`[${event}] ${s.source} command exit=${code} ${s.command}\n${so}${se}`).catch(() => {});
+        await logLine(
+          `[${event}] ${s.source} command exit=${code} ${s.command}\n${so}${se}`,
+        ).catch(() => {});
         out.push({
           script: s,
           ran: true,
@@ -236,14 +321,21 @@ export async function runLifecycle(
           ...(p.signalCode && { why: `killed (${p.signalCode})` }),
         });
       } else {
-        const headers = Object.fromEntries(Object.entries(s.headers ?? {}).map(([k, v]) => [k, expandEnv(String(v))]));
+        const headers = Object.fromEntries(
+          Object.entries(s.headers ?? {}).map(([k, v]) => [
+            k,
+            expandEnv(String(v)),
+          ]),
+        );
         const r = await fetch(s.url!, {
           method: "POST",
           headers: { "content-type": "application/json", ...headers },
           body,
           signal: AbortSignal.timeout(s.timeout * 1000),
         });
-        await logLine(`[${event}] ${s.source} http ${r.status} ${s.url}`).catch(() => {});
+        await logLine(`[${event}] ${s.source} http ${r.status} ${s.url}`).catch(
+          () => {},
+        );
         out.push({ script: s, ran: true, ok: r.ok, code: r.status });
       }
     } catch (e) {

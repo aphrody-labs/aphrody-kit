@@ -31,7 +31,8 @@ export class Graph {
       this.adj.get(nb)?.delete(id);
       this.pred.get(nb)?.delete(id);
     }
-    for (const nb of this.pred.get(id)?.keys() ?? []) this.adj.get(nb)?.delete(id);
+    for (const nb of this.pred.get(id)?.keys() ?? [])
+      this.adj.get(nb)?.delete(id);
     this.adj.delete(id);
     this.pred.delete(id);
     this.nodes.delete(id);
@@ -68,7 +69,10 @@ export class Graph {
 
   neighbors(id: string): string[] {
     if (!this.directed) return [...(this.adj.get(id)?.keys() ?? [])];
-    const out = new Set([...(this.adj.get(id)?.keys() ?? []), ...(this.pred.get(id)?.keys() ?? [])]);
+    const out = new Set([
+      ...(this.adj.get(id)?.keys() ?? []),
+      ...(this.pred.get(id)?.keys() ?? []),
+    ]);
     return [...out];
   }
 
@@ -105,7 +109,8 @@ export class Graph {
   subgraph(ids: Iterable<string>): Graph {
     const keep = new Set(ids);
     const g = new Graph(this.directed);
-    for (const id of this.nodes.keys()) if (keep.has(id)) g.addNode(id, this.nodes.get(id));
+    for (const id of this.nodes.keys())
+      if (keep.has(id)) g.addNode(id, this.nodes.get(id));
     for (const [u, v, d] of this.edges())
       if (keep.has(u) && keep.has(v)) {
         g.adj.get(u)!.set(v, d);

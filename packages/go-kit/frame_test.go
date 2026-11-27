@@ -6,6 +6,10 @@ import (
 )
 
 func TestFrameRoundTripAndTamperRejection(t *testing.T) {
+	const golden uint64 = 0x30d07f43dfe56bd2
+	if got := Wyhash64([]byte("aphrody-wire-v1"), 7); got != golden {
+		t.Fatalf("Wyhash64 golden mismatch: got 0x%x, want 0x%x", got, golden)
+	}
 	payload := []byte("aphrody-go-wire-parity")
 	wire := EncodeFrame(payload, 7)
 

@@ -1,10 +1,25 @@
 // Tree-sitter grammars through @ast-grep/napi (TS/TSX/JS built in, the rest as prebuilt dynamic languages)
 // and the per-language node-type tables the generic engine walks (graphify `LanguageConfig`).
-import { Lang, parse, registerDynamicLanguage, type SgRoot } from "@ast-grep/napi";
+import {
+  Lang,
+  parse,
+  registerDynamicLanguage,
+  type SgRoot,
+} from "@ast-grep/napi";
 import { extname } from "../ids.ts";
 
 export type LangKey =
-  "typescript" | "tsx" | "javascript" | "python" | "rust" | "go" | "java" | "c" | "cpp" | "ruby" | "bash";
+  | "typescript"
+  | "tsx"
+  | "javascript"
+  | "python"
+  | "rust"
+  | "go"
+  | "java"
+  | "c"
+  | "cpp"
+  | "ruby"
+  | "bash";
 
 export interface LangConfig {
   key: LangKey;
@@ -42,7 +57,12 @@ const JS_COMMON = {
     "class_declaration",
     "abstract_class_declaration",
   ),
-  descendTypes: S("arrow_function", "function_expression", "function", "generator_function"),
+  descendTypes: S(
+    "arrow_function",
+    "function_expression",
+    "function",
+    "generator_function",
+  ),
   bodyTypes: S("class_body", "interface_body", "object_type", "enum_body"),
   self: "this",
 };
@@ -74,14 +94,28 @@ export const CONFIGS: Record<LangKey, LangConfig> = {
     key: "tsx",
     classTypes: TS_CLASSES,
     functionTypes: TS_FUNCTIONS,
-    callTypes: S("call_expression", "new_expression", "jsx_opening_element", "jsx_self_closing_element"),
+    callTypes: S(
+      "call_expression",
+      "new_expression",
+      "jsx_opening_element",
+      "jsx_self_closing_element",
+    ),
     ...JS_COMMON,
   },
   javascript: {
     key: "javascript",
     classTypes: S("class_declaration"),
-    functionTypes: S("function_declaration", "generator_function_declaration", "method_definition"),
-    callTypes: S("call_expression", "new_expression", "jsx_opening_element", "jsx_self_closing_element"),
+    functionTypes: S(
+      "function_declaration",
+      "generator_function_declaration",
+      "method_definition",
+    ),
+    callTypes: S(
+      "call_expression",
+      "new_expression",
+      "jsx_opening_element",
+      "jsx_self_closing_element",
+    ),
     ...JS_COMMON,
   },
   python: {
@@ -101,7 +135,13 @@ export const CONFIGS: Record<LangKey, LangConfig> = {
   },
   rust: {
     key: "rust",
-    classTypes: S("struct_item", "enum_item", "trait_item", "union_item", "type_item"),
+    classTypes: S(
+      "struct_item",
+      "enum_item",
+      "trait_item",
+      "union_item",
+      "type_item",
+    ),
     functionTypes: S("function_item", "function_signature_item"),
     importTypes: S("use_declaration", "mod_item", "extern_crate_declaration"),
     callTypes: S("call_expression", "macro_invocation"),
@@ -111,7 +151,11 @@ export const CONFIGS: Record<LangKey, LangConfig> = {
     accessorObjectField: "value",
     boundaryTypes: S("function_item", "impl_item", "trait_item"),
     descendTypes: S("closure_expression"),
-    bodyTypes: S("declaration_list", "field_declaration_list", "enum_variant_list"),
+    bodyTypes: S(
+      "declaration_list",
+      "field_declaration_list",
+      "enum_variant_list",
+    ),
     self: "self",
   },
   go: {
@@ -144,7 +188,11 @@ export const CONFIGS: Record<LangKey, LangConfig> = {
     accessorTypes: S("field_access"),
     accessorField: "field",
     accessorObjectField: "object",
-    boundaryTypes: S("method_declaration", "constructor_declaration", "class_declaration"),
+    boundaryTypes: S(
+      "method_declaration",
+      "constructor_declaration",
+      "class_declaration",
+    ),
     descendTypes: S("lambda_expression"),
     bodyTypes: S("class_body", "interface_body", "enum_body"),
     self: "this",
@@ -165,7 +213,12 @@ export const CONFIGS: Record<LangKey, LangConfig> = {
   },
   cpp: {
     key: "cpp",
-    classTypes: S("class_specifier", "struct_specifier", "union_specifier", "enum_specifier"),
+    classTypes: S(
+      "class_specifier",
+      "struct_specifier",
+      "union_specifier",
+      "enum_specifier",
+    ),
     functionTypes: S("function_definition"),
     importTypes: S("preproc_include"),
     callTypes: S("call_expression"),
@@ -239,7 +292,10 @@ const EXT_LANG: Record<string, LangKey> = {
 
 export function langFor(rel: string, head?: string): LangKey | null {
   const ext = extname(rel).toLowerCase();
-  if (ext === ".h") return /^\s*(class|namespace|template)\b|::|\bpublic:/m.test(head ?? "") ? "cpp" : "c";
+  if (ext === ".h")
+    return /^\s*(class|namespace|template)\b|::|\bpublic:/m.test(head ?? "")
+      ? "cpp"
+      : "c";
   const hit = EXT_LANG[ext];
   if (hit) return hit;
   if (!ext && head?.startsWith("#!")) {

@@ -75,12 +75,14 @@ export class DeclIds {
 
   resolve(nid: string, name: string, kind: string, taken: Set<string>): string {
     const key = `${kind}\0${nid}`;
-    const prior = this.assigned.get(`${key}\0${name}`) ?? this.assigned.get(key);
+    const prior =
+      this.assigned.get(`${key}\0${name}`) ?? this.assigned.get(key);
     const owner = this.owners.get(nid);
     if (
       owner &&
       owner.kind === kind &&
-      (owner.name === name || owner.name.replace(/^_+|_+$/g, "") !== name.replace(/^_+|_+$/g, ""))
+      (owner.name === name ||
+        owner.name.replace(/^_+|_+$/g, "") !== name.replace(/^_+|_+$/g, ""))
     )
       return nid;
     if (!owner && !taken.has(nid)) {
@@ -90,12 +92,21 @@ export class DeclIds {
       return nid;
     }
     if (prior) return prior;
-    if (owner && owner.kind !== "file" && owner.kind !== kind && owner.name === name) return nid;
+    if (
+      owner &&
+      owner.kind !== "file" &&
+      owner.kind !== kind &&
+      owner.name === name
+    )
+      return nid;
     let candidate = makeId(nid, declSalt(name));
     for (let n = 2; taken.has(candidate) || this.owners.has(candidate); n++)
       candidate = makeId(makeId(nid, declSalt(name)), String(n));
     this.owners.set(candidate, { kind, name });
-    this.assigned.set(owner?.kind === kind ? `${key}\0${name}` : key, candidate);
+    this.assigned.set(
+      owner?.kind === kind ? `${key}\0${name}` : key,
+      candidate,
+    );
     this.index(kind, name, candidate);
     return candidate;
   }
@@ -107,7 +118,10 @@ export class DeclIds {
     s.add(nid);
   }
 
-  lookup(name: string, kinds = ["type", "fn", "var", "ns", "alias"]): string | undefined {
+  lookup(
+    name: string,
+    kinds = ["type", "fn", "var", "ns", "alias"],
+  ): string | undefined {
     const norm = normalizeId(name);
     const exact: string[] = [];
     for (const kind of kinds)

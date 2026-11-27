@@ -3,7 +3,12 @@
 //   graphify-mcp [graph.json] [--graph PATH]
 import { resolve } from "node:path";
 import { mcp } from "../../../core/src/index.ts";
-import { readResource, resources, tools, type ToolContext } from "./mcp/tools.ts";
+import {
+  readResource,
+  resources,
+  tools,
+  type ToolContext,
+} from "./mcp/tools.ts";
 import { GRAPHIFY_VERSION } from "./types.ts";
 
 /** The graphify MCP server over the graph `ctx` names. */
@@ -34,5 +39,7 @@ if (import.meta.main) {
       }
     } else if (!argv[i]!.startsWith("-")) graph = argv[i];
   }
-  await mcp.serveStdio(server({ graphPath: graph ? resolve(graph) : undefined }));
+  await mcp.serveStdio(
+    server({ graphPath: graph ? resolve(graph) : undefined }),
+  );
 }

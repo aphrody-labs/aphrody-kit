@@ -168,8 +168,12 @@ describe("GmpInt (bun:ffi -> libgmp.so.10)", () => {
 
   test("toString rejects a base outside 2..62", () => {
     const n = GmpInt.fromString("5");
-    expect(() => n.toString(1)).toThrow("base must be an integer between 2 and 62");
-    expect(() => n.toString(63)).toThrow("base must be an integer between 2 and 62");
+    expect(() => n.toString(1)).toThrow(
+      "base must be an integer between 2 and 62",
+    );
+    expect(() => n.toString(63)).toThrow(
+      "base must be an integer between 2 and 62",
+    );
     n.free();
   });
 

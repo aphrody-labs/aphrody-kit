@@ -6,7 +6,14 @@
 //
 // Requires: g++ + libre2-dev on the host (build time), libre2.so.11 (runtime).
 
-import { dlopen, FFIType, ptr, CString, toArrayBuffer, type Pointer } from "bun:ffi";
+import {
+  dlopen,
+  FFIType,
+  ptr,
+  CString,
+  toArrayBuffer,
+  type Pointer,
+} from "bun:ffi";
 import { buildSharedLibrary, nativeSource } from "./native.ts";
 
 // ---------------------------------------------------------------------------
@@ -20,16 +27,22 @@ const soPath = buildSharedLibrary({
 });
 
 const lib = dlopen(soPath, {
-  re2_new:         { args: [FFIType.cstring], returns: FFIType.ptr },
-  re2_free:        { args: [FFIType.ptr],     returns: FFIType.void },
-  re2_ok:          { args: [FFIType.ptr],     returns: FFIType.i32 },
-  re2_error:       { args: [FFIType.ptr],     returns: FFIType.ptr },
-  re2_pattern:     { args: [FFIType.ptr],     returns: FFIType.ptr },
-  re2_full_match:  { args: [FFIType.ptr, FFIType.cstring], returns: FFIType.i32 },
-  re2_partial_match: { args: [FFIType.ptr, FFIType.cstring], returns: FFIType.i32 },
-  re2_num_groups:  { args: [FFIType.ptr],     returns: FFIType.i32 },
-  re2_exec:        { args: [FFIType.ptr, FFIType.cstring], returns: FFIType.ptr },
-  re2_free_exec:   { args: [FFIType.ptr, FFIType.i32], returns: FFIType.void },
+  re2_new: { args: [FFIType.cstring], returns: FFIType.ptr },
+  re2_free: { args: [FFIType.ptr], returns: FFIType.void },
+  re2_ok: { args: [FFIType.ptr], returns: FFIType.i32 },
+  re2_error: { args: [FFIType.ptr], returns: FFIType.ptr },
+  re2_pattern: { args: [FFIType.ptr], returns: FFIType.ptr },
+  re2_full_match: {
+    args: [FFIType.ptr, FFIType.cstring],
+    returns: FFIType.i32,
+  },
+  re2_partial_match: {
+    args: [FFIType.ptr, FFIType.cstring],
+    returns: FFIType.i32,
+  },
+  re2_num_groups: { args: [FFIType.ptr], returns: FFIType.i32 },
+  re2_exec: { args: [FFIType.ptr, FFIType.cstring], returns: FFIType.ptr },
+  re2_free_exec: { args: [FFIType.ptr, FFIType.i32], returns: FFIType.void },
 });
 
 const s = lib.symbols;
@@ -61,7 +74,8 @@ function parseExecResult(rawPtr: Pointer, n: number): string[] {
   const view = new DataView(headerBuf.buffer);
   const count = view.getUint32(0, true);
   let dataSize = 0;
-  for (let i = 0; i < count; i++) dataSize += view.getUint32(4 + 8 * i + 4, true);
+  for (let i = 0; i < count; i++)
+    dataSize += view.getUint32(4 + 8 * i + 4, true);
   const fullBuf = new Uint8Array(toArrayBuffer(rawPtr, 0, HEADER + dataSize));
   const fullView = new DataView(fullBuf.buffer);
   const decoder = new TextDecoder();
@@ -69,7 +83,9 @@ function parseExecResult(rawPtr: Pointer, n: number): string[] {
   for (let i = 0; i < count; i++) {
     const off = fullView.getUint32(4 + 8 * i, true);
     const len = fullView.getUint32(4 + 8 * i + 4, true);
-    results.push(decoder.decode(fullBuf.subarray(HEADER + off, HEADER + off + len)));
+    results.push(
+      decoder.decode(fullBuf.subarray(HEADER + off, HEADER + off + len)),
+    );
   }
   return results;
 }
@@ -98,8 +114,8 @@ export class Re2 {
     let re2pattern = pattern;
     if (flags) {
       const re2flags = flags
-        .replace(/g/g, "")   // no global in RE2 (exec always returns first match)
-        .replace(/m/g, "")   // multiline -- not supported; ignore
+        .replace(/g/g, "") // no global in RE2 (exec always returns first match)
+        .replace(/m/g, "") // multiline -- not supported; ignore
         .replace(/i/g, "i")
         .replace(/s/g, "s");
       if (re2flags.length > 0) {

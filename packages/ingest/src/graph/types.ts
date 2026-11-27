@@ -5,7 +5,8 @@ export type Confidence = "EXTRACTED" | "INFERRED" | "AMBIGUOUS";
 export interface GNode {
   id: string;
   label: string;
-  file_type: "code" | "document" | "paper" | "image" | "rationale" | "concept" | string;
+  file_type:
+    "code" | "document" | "paper" | "image" | "rationale" | "concept" | string;
   source_file: string;
   source_location?: string | null;
   _origin?: "ast" | "semantic" | string;

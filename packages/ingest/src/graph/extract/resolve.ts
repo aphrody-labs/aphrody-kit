@@ -3,8 +3,27 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize, relative } from "node:path";
 
-const JS_EXTS = [".ts", ".tsx", ".mts", ".cts", ".svelte", ".ejs", ".js", ".jsx", ".mjs", ".cjs"];
-const JS_INDEX = ["index.ts", "index.tsx", "index.mts", "index.js", "index.jsx", "index.mjs", "index.cjs"];
+const JS_EXTS = [
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".svelte",
+  ".ejs",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+];
+const JS_INDEX = [
+  "index.ts",
+  "index.tsx",
+  "index.mts",
+  "index.js",
+  "index.jsx",
+  "index.mjs",
+  "index.cjs",
+];
 
 const isFile = (p: string) => {
   try {
@@ -26,13 +45,22 @@ export function resolveJsPath(candidate: string): string | null {
   candidate = normalize(candidate);
   if (isFile(candidate)) return candidate;
   if (candidate.endsWith(".js")) {
-    for (const e of [".ts", ".tsx"]) if (isFile(candidate.slice(0, -3) + e)) return candidate.slice(0, -3) + e;
-  } else if (candidate.endsWith(".jsx") && isFile(candidate.slice(0, -4) + ".tsx"))
+    for (const e of [".ts", ".tsx"])
+      if (isFile(candidate.slice(0, -3) + e)) return candidate.slice(0, -3) + e;
+  } else if (
+    candidate.endsWith(".jsx") &&
+    isFile(candidate.slice(0, -4) + ".tsx")
+  )
     return candidate.slice(0, -4) + ".tsx";
-  else if (candidate.endsWith(".mjs") && isFile(candidate.slice(0, -4) + ".mts"))
+  else if (
+    candidate.endsWith(".mjs") &&
+    isFile(candidate.slice(0, -4) + ".mts")
+  )
     return candidate.slice(0, -4) + ".mts";
   for (const e of JS_EXTS) if (isFile(candidate + e)) return candidate + e;
-  if (isDir(candidate)) for (const i of JS_INDEX) if (isFile(join(candidate, i))) return join(candidate, i);
+  if (isDir(candidate))
+    for (const i of JS_INDEX)
+      if (isFile(join(candidate, i))) return join(candidate, i);
   return null;
 }
 
@@ -63,14 +91,19 @@ function loadTsconfig(file: string, depth = 0): Tsconfig | null {
   if (data && typeof data === "object") {
     const dir = dirname(file);
     let parent: Tsconfig | null = null;
-    const ext = Array.isArray(data.extends) ? data.extends.at(-1) : data.extends;
+    const ext = Array.isArray(data.extends)
+      ? data.extends.at(-1)
+      : data.extends;
     if (typeof ext === "string" && ext.startsWith(".") && depth < 8) {
       let p = join(dir, ext);
       if (!isFile(p) && isFile(p + ".json")) p += ".json";
       parent = isFile(p) ? loadTsconfig(p, depth + 1) : null;
     }
     const co = data.compilerOptions ?? {};
-    const base = typeof co.baseUrl === "string" ? join(dir, co.baseUrl) : (parent?.base ?? null);
+    const base =
+      typeof co.baseUrl === "string"
+        ? join(dir, co.baseUrl)
+        : (parent?.base ?? null);
     const pathsBase = base ?? dir;
     const paths: [string, string[]][] =
       co.paths && typeof co.paths === "object"
@@ -109,7 +142,11 @@ function resolveAlias(raw: string, startDir: string): string | null {
     const star = pat.indexOf("*");
     let rest: string | null = null;
     if (star < 0) rest = raw === pat ? "" : null;
-    else if (raw.startsWith(pat.slice(0, star)) && raw.endsWith(pat.slice(star + 1)) && raw.length >= pat.length - 1)
+    else if (
+      raw.startsWith(pat.slice(0, star)) &&
+      raw.endsWith(pat.slice(star + 1)) &&
+      raw.length >= pat.length - 1
+    )
       rest = raw.slice(star, raw.length - (pat.length - star - 1));
     if (rest === null) continue;
     for (const t of targets) {
@@ -144,9 +181,13 @@ function workspaceFor(startDir: string): Workspace {
   if (rootPkg) {
     const root = dirname(rootPkg);
     const data = readJson(rootPkg);
-    const pats: string[] = Array.isArray(data.workspaces) ? data.workspaces : (data.workspaces?.packages ?? []);
+    const pats: string[] = Array.isArray(data.workspaces)
+      ? data.workspaces
+      : (data.workspaces?.packages ?? []);
     for (const pat of pats) {
-      for (const m of new Bun.Glob(`${pat.replace(/\/+$/, "")}/package.json`).scanSync({
+      for (const m of new Bun.Glob(
+        `${pat.replace(/\/+$/, "")}/package.json`,
+      ).scanSync({
         cwd: root,
         onlyFiles: true,
       })) {
@@ -165,7 +206,14 @@ function packageEntry(dir: string, sub: string): string | null {
   const pick = (v: unknown): string | null => {
     if (typeof v === "string") return v;
     if (v && typeof v === "object") {
-      for (const k of ["bun", "import", "default", "require", "types", "node"]) {
+      for (const k of [
+        "bun",
+        "import",
+        "default",
+        "require",
+        "types",
+        "node",
+      ]) {
         const r = pick((v as Record<string, unknown>)[k]);
         if (r) return r;
       }
@@ -184,13 +232,19 @@ function packageEntry(dir: string, sub: string): string | null {
     const hit = resolveJsPath(join(dir, exp));
     if (hit) return hit;
   }
-  if (sub) return resolveJsPath(join(dir, sub)) ?? resolveJsPath(join(dir, "src", sub));
+  if (sub)
+    return (
+      resolveJsPath(join(dir, sub)) ?? resolveJsPath(join(dir, "src", sub))
+    );
   for (const k of ["module", "main"])
     if (typeof pkg[k] === "string") {
       const hit = resolveJsPath(join(dir, pkg[k]));
       if (hit) return hit;
     }
-  return resolveJsPath(join(dir, "src", "index")) ?? resolveJsPath(join(dir, "index"));
+  return (
+    resolveJsPath(join(dir, "src", "index")) ??
+    resolveJsPath(join(dir, "index"))
+  );
 }
 
 function resolveWorkspace(raw: string, startDir: string): string | null {
@@ -220,7 +274,11 @@ export function packageRoot(raw: string): string {
 }
 
 /** Resolve a Python `import a.b` / `from .x import y` module to a file under root. */
-export function resolvePyModule(module: string, fromAbs: string, root: string): string | null {
+export function resolvePyModule(
+  module: string,
+  fromAbs: string,
+  root: string,
+): string | null {
   let level = 0;
   while (module[level] === ".") level++;
   const dotted = module.slice(level);
@@ -245,5 +303,6 @@ export function resolvePyModule(module: string, fromAbs: string, root: string): 
   return null;
 }
 
-export const relPosix = (root: string, abs: string) => relative(root, abs).split("\\").join("/");
+export const relPosix = (root: string, abs: string) =>
+  relative(root, abs).split("\\").join("/");
 export const exists = existsSync;
