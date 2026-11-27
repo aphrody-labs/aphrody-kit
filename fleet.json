@@ -67,7 +67,7 @@
       "agentsMode": "submodules",
       "syncBunVersion": true,
       "manifestPaths": ["packages/nie-sdk/package.json"],
-      "verifyCommands": [["bun", "run", "--cwd", "packages/nie-sdk", "check"]]
+      "verifyCommands": [["bun", "check", "--no-script", "-p", "packages/nie-sdk/tsconfig.json"]]
     },
     {
       "name": "shenron",
