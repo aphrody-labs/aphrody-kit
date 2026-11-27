@@ -818,13 +818,14 @@ if (import.meta.main) {
     }
 
     if (sub === "check") {
-      const strictMajor = rest.includes("--strict-major");
       const failing = reports.reduce(
         (acc, r) =>
           acc +
           r.drifts.filter(
             (d) =>
-              d.severity === "safe" || (strictMajor && d.severity === "major"),
+              d.severity === "safe" ||
+              d.severity === "major" ||
+              d.severity === "pinned",
           ).length,
         0,
       );
