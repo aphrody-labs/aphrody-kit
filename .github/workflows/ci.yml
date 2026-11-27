@@ -76,4 +76,6 @@ jobs:
           go test -v ./...
 
       - name: Publish packaging dry-run
+        env:
+          RUSTFLAGS: "-C link-arg=-fuse-ld=lld -C link-arg=-Wl,--gc-sections"
         run: cargo xtask publish-dry-run
