@@ -1,0 +1,4 @@
+{
+  "extends": "../bun-types/strict.tsconfig.json",
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

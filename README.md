@@ -6,7 +6,7 @@ Optimized polyglot foundation monorepo uniting reusable Rust crates, C ABI/FFI b
 
 ### Rust Crates (`crates/`)
 - [`crates/corelib`](crates/corelib) (`aphrody-corelib`): `#![forbid(unsafe_code)]`, `zerocopy` wire frames (`FrameHeader`), generational `Arena`/`SlotId`, deterministic `wyhash64`, structured `CoreError`.
-- [`crates/craft-gpui`](crates/craft-gpui) (`aphrody-craft-gpui`): GPUI-native edition of `storytold/craft-libs` (`CraftColor`, WCAG 2.2 contrast, `CraftRect`, pluggable `CraftTheme` presets, optional `--features gpui`).
+- [`crates/craft-gpui`](crates/craft-gpui) (`aphrody-craft-gpui`): Headless-first creative engine & GPUI/WebGPU/`egui`-interoperable contract (`CraftColor`/OKLCH/WCAG 2.2, `CraftRect`/`CraftViewport`, `Tracked`/`MemoKey`/`MemoCache`, sandboxed `CommandRegistry`/`AutomationSandbox`, AccessKit-style `SemanticTree`, provider-neutral `GpuProvider`/`NullGpuProvider`/`FrameDiff`, and `gpui_web`-aligned `CanvasFontFallback`/`ImeMirrorState`/`WebCapabilities`).
 - [`crates/abi`](crates/abi) (`aphrody-abi`): Stable C ABI (`cdylib` + `staticlib` + [`include/aphrody_abi.h`](crates/abi/include/aphrody_abi.h)) using `libc`.
 - [`crates/xtask`](crates/xtask): Rust build, verification, `release-thin` (LLVM Thin LTO + `ld.lld` + CachyOS `x86-64-v3`), and publish dry-run orchestrator.
 
@@ -15,6 +15,7 @@ Optimized polyglot foundation monorepo uniting reusable Rust crates, C ABI/FFI b
 - [`packages/apm`](packages/apm) (`@aphrody/apm`): Agent Package Manager in Bun (`apm.yml`, `apm.lock.yaml`, install/deploy/audit/pack).
 - [`packages/bun-types`](packages/bun-types) (`@aphrody/bun-types`): Shared, upstream-synced (`oven-sh/bun`) Bun 1.4.6+ & TypeScript 7 type definitions with live runtime parity (`ReadableStream.{text,json,bytes,blob}`, `Bun.diff`, `Bun.TOML.stringify`), Aphrody built-in modules (`aphrody.d.ts`), and `@aphrody/bun-types/tsconfig`.
 - [`packages/core`](packages/core) (`@aphrody/core`): Shared Bun `bun:sqlite` WAL store, `config.toml` loader, logger, and CLI dispatcher.
+- [`packages/craft-web`](packages/craft-web) (`@aphrody/craft-web`): Browser/Wasm runtime bridge (`WebGPU->WebGL2` probe, 512-char coalesced `CoalescedImeMirror`, `OffscreenCanvas` Emoji/CJK fallback, `CraftWebHostBridge` JSON-RPC + semantic snapshot).
 - [`packages/ffi`](packages/ffi) (`@aphrody/ffi`): Bun bindings to system C libraries (`gmp`, `zstd`, `libmagic`, `libxml2`, `libarchive`, `re2`, `libcurl`, inline C hashes).
 - [`packages/ghidra`](packages/ghidra) (`@aphrody/ghidra`): Ghidra API for Bun (`pyghidra` parity) and Bun plugin.
 - [`packages/gnu`](packages/gnu) (`@aphrody/gnu`): GNU upstream tracker, feed generator, and MCP tools.

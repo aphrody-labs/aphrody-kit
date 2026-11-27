@@ -7,7 +7,7 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "GPUI-native edition of storytold/craft-libs primitives: zero-copy Color/OKLCH, Geometry, WCAG 2.2 contrast, pluggable Theme tokens, and GPUI shell views."
+description = "Headless-first creative engine & GPUI/WebGPU/egui-interoperable UI contract: OKLCH color, geometry, Tracked/MemoKey caching, sandboxed command/MCP automation, AccessKit-style semantic tree, provider-neutral GPU/frame diffing, and gpui_web Wasm primitives."
 keywords = ["gpui", "craft", "design-system", "theme", "zerocopy"]
 categories = ["gui", "graphics"]
 
@@ -16,9 +16,11 @@ default = []
 gpui = ["dep:gpui", "dep:gpui-component"]
 
 [dependencies]
+aphrody-corelib = { workspace = true }
 gpui = { version = "0.2.2", optional = true }
 gpui-component = { version = "0.11.0", optional = true }
 serde = { workspace = true }
+thiserror = { workspace = true }
 zerocopy = { workspace = true }
 
 [lints]

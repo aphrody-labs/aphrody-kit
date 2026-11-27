@@ -12,14 +12,14 @@
     },
     "packages/abi": {
       "name": "@aphrody/abi",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "devDependencies": {
         "typescript": "catalog:",
       },
     },
     "packages/apm": {
       "name": "@aphrody/apm",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "bin": {
         "apm": "./src/cli.ts",
       },
@@ -30,7 +30,7 @@
     },
     "packages/bun-types": {
       "name": "@aphrody/bun-types",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@types/node": "*",
         "undici-types": "*",
@@ -38,7 +38,15 @@
     },
     "packages/core": {
       "name": "@aphrody/core",
-      "version": "0.3.0",
+      "version": "0.4.0",
+      "devDependencies": {
+        "@aphrody/bun-types": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/craft-web": {
+      "name": "@aphrody/craft-web",
+      "version": "0.4.0",
       "devDependencies": {
         "@aphrody/bun-types": "catalog:",
         "typescript": "catalog:",
@@ -46,25 +54,25 @@
     },
     "packages/ffi": {
       "name": "@aphrody/ffi",
-      "version": "0.3.0",
+      "version": "0.4.0",
     },
     "packages/ghidra": {
       "name": "@aphrody/ghidra",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "bin": {
         "bun-ghidra": "./src/cli.ts",
       },
     },
     "packages/gnu": {
       "name": "@aphrody/gnu",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "bin": {
         "gnu": "./src/cli.ts",
       },
     },
     "packages/ingest": {
       "name": "@aphrody/ingest",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "bin": {
         "gitingest": "./src/cli.ts",
         "graphify": "./src/graph/cli.ts",
@@ -88,7 +96,7 @@
     },
     "packages/linux-types": {
       "name": "@aphrody/linux-types",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "devDependencies": {
         "@aphrody/bun-types": "catalog:",
         "typescript": "catalog:",
@@ -96,7 +104,7 @@
     },
     "packages/plugin": {
       "name": "@aphrody/plugin",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "devDependencies": {
         "@aphrody/bun-types": "catalog:",
         "typescript": "catalog:",
@@ -116,6 +124,8 @@
     "@aphrody/bun-types": ["@aphrody/bun-types@workspace:packages/bun-types"],
 
     "@aphrody/core": ["@aphrody/core@workspace:packages/core"],
+
+    "@aphrody/craft-web": ["@aphrody/craft-web@workspace:packages/craft-web"],
 
     "@aphrody/ffi": ["@aphrody/ffi@workspace:packages/ffi"],
 

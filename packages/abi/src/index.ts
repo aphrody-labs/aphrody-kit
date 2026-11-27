@@ -13,18 +13,18 @@ export function resolveAbiLibraryPath(explicitPath?: string): string {
     process.platform === "win32"
       ? `aphrody_abi.${suffix}`
       : `libaphrody_abi.${suffix}`;
-  // 1. Prebuilt artifact cache (fetched from GitHub Releases — avoids local Cargo rebuilds).
+  // 1. Local Cargo workspace build output (preferred in dev/CI so fresh builds win over stale cache).
+  const repoRoot = resolve(import.meta.dir, "..", "..", "..");
+  for (const profile of ["debug", "release-thin", "release"]) {
+    const candidate = resolve(repoRoot, "target", profile, libName);
+    if (existsSync(candidate)) return candidate;
+  }
+  // 2. Prebuilt artifact cache (fetched from GitHub Releases — avoids local Cargo rebuilds).
   const cacheDir =
     Bun.env.APHRODY_PREBUILT_DIR ??
     resolve(homedir(), ".cache", "aphrody", "prebuilt");
   const prebuilt = resolve(cacheDir, libName);
   if (existsSync(prebuilt)) return prebuilt;
-  // 2. Local Cargo workspace build output.
-  const repoRoot = resolve(import.meta.dir, "..", "..", "..");
-  for (const profile of ["release-thin", "release", "debug"]) {
-    const candidate = resolve(repoRoot, "target", profile, libName);
-    if (existsSync(candidate)) return candidate;
-  }
   throw new Error(
     `aphrody-abi shared library not found (${libName}). Fetch prebuilt with 'bun run fetch:prebuilt' or build with 'cargo build -p aphrody-abi'.`,
   );
@@ -36,6 +36,13 @@ export interface AphrodyAbi {
   wyhash64(data: Uint8Array, seed?: bigint): bigint;
   verifyFrame(frame: Uint8Array): boolean;
   craftContrastX100(fgRgb: number, bgRgb: number): number;
+  craftOklchLerpRgb(c1Rgb: number, c2Rgb: number, t: number): number;
+  craftFrameDiffPixels(
+    a: Uint8Array,
+    b: Uint8Array,
+    tolerance?: number,
+  ): number;
+  craftImeWindowLen(totalUtf16: number, caretUtf16: number): number;
   encodeFrame(payload: Uint8Array, flags?: number): Uint8Array;
   close(): void;
 }
@@ -58,6 +65,18 @@ export function openAphrodyAbi(explicitPath?: string): AphrodyAbi {
     aphrody_craft_theme_contrast_x100: {
       args: [FFIType.u32, FFIType.u32],
       returns: FFIType.u32,
+    },
+    aphrody_craft_oklch_lerp_rgb: {
+      args: [FFIType.u32, FFIType.u32, FFIType.u32],
+      returns: FFIType.u32,
+    },
+    aphrody_craft_frame_diff_pixels: {
+      args: [FFIType.ptr, FFIType.ptr, FFIType.u64, FFIType.u8],
+      returns: FFIType.i64,
+    },
+    aphrody_craft_ime_window_len: {
+      args: [FFIType.u64, FFIType.u64],
+      returns: FFIType.u64,
     },
   });
 
@@ -83,6 +102,33 @@ export function openAphrodyAbi(explicitPath?: string): AphrodyAbi {
     },
     craftContrastX100: (fgRgb: number, bgRgb: number) =>
       lib.symbols.aphrody_craft_theme_contrast_x100(fgRgb >>> 0, bgRgb >>> 0),
+    craftOklchLerpRgb: (c1Rgb: number, c2Rgb: number, t: number) => {
+      const clamped = Math.max(0, Math.min(1, t));
+      return lib.symbols.aphrody_craft_oklch_lerp_rgb(
+        c1Rgb >>> 0,
+        c2Rgb >>> 0,
+        Math.round(clamped * 1000),
+      );
+    },
+    craftFrameDiffPixels: (a: Uint8Array, b: Uint8Array, tolerance = 0) => {
+      if (a.byteLength !== b.byteLength) return -1;
+      if (a.byteLength === 0) return 0;
+      return Number(
+        lib.symbols.aphrody_craft_frame_diff_pixels(
+          ptr(a),
+          ptr(b),
+          BigInt(a.byteLength),
+          tolerance & 0xff,
+        ),
+      );
+    },
+    craftImeWindowLen: (totalUtf16: number, caretUtf16: number) =>
+      Number(
+        lib.symbols.aphrody_craft_ime_window_len(
+          BigInt(Math.max(0, totalUtf16)),
+          BigInt(Math.max(0, caretUtf16)),
+        ),
+      ),
     encodeFrame: (payload: Uint8Array, flags = 0) => {
       const out = new Uint8Array(24 + payload.byteLength);
       const view = new DataView(out.buffer);

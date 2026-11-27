@@ -1,212 +1,50 @@
-//! GPUI-native edition of `storytold/craft-libs` (`color`, `geom`, `theme`, `ui-shell`).
+//! Headless-first creative engine & GPUI/WebGPU/`egui`-interoperable UI contract.
 //!
-//! Headless core types (`CraftColor`, `CraftRect`, `CraftTheme`, `CraftShellSpec`) compile
-//! with zero display-server dependencies and `#![forbid(unsafe_code)]`; enabling `--features gpui`
-//! unlocks direct `gpui::Rgba` conversion and GPUI `Render` shell views.
+//! Unites proven patterns from `storytold/craft-libs`, `zed-industries/zed/crates/gpui_web`,
+//! `emilk/egui` v0.37 (`AccessKit` + `egui_kittest`), and `gpui-fast` with `#![forbid(unsafe_code)]`:
+//! - [`color`]: zero-copy `CraftColor`, perceptual OKLab/OKLCH interpolation, WCAG 2.2 contrast
+//! - [`geom`]: zero-copy `CraftPoint`/`CraftSize`/`CraftRect`, infinite-canvas `CraftViewport`
+//! - [`theme`]: pluggable `CraftPreset`/`CraftTheme`/`CraftShellSpec`
+//! - [`tracked`]: `Tracked<T>` revision counter, deterministic 128-bit `MemoKey`, bounded `MemoCache`
+//! - [`command`]: command-first `CommandRegistry`, `AutomationSandbox`, AccessKit-style `SemanticTree`
+//! - [`gpu`]: provider-neutral `GpuProvider` / `NullGpuProvider`, `WebBackendPreference`, `RgbaFrame` & `FrameDiff`
+//! - [`web`]: `gpui_web`-aligned `CanvasFontFallback`, 512-char coalesced `ImeMirrorState`, `WebCapabilities`
 
 #![forbid(unsafe_code)]
 
-use serde::{Deserialize, Serialize};
-use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
+pub mod color;
+pub mod command;
+pub mod geom;
+pub mod gpu;
+pub mod theme;
+pub mod tracked;
+pub mod web;
 
-/// Packed 32-bit sRGB color (`0xRRGGBBAA`, `#[repr(C)]`, zero-copy POD).
-#[derive(
-    Debug,
-    Clone,
-    Copy,
-    PartialEq,
-    Eq,
-    Hash,
-    Serialize,
-    Deserialize,
-    FromBytes,
-    IntoBytes,
-    Immutable,
-    KnownLayout,
-    Unaligned,
-)]
-#[repr(C)]
-pub struct CraftColor {
-    pub r: u8,
-    pub g: u8,
-    pub b: u8,
-    pub a: u8,
-}
-
-impl CraftColor {
-    #[must_use]
-    pub const fn rgb(r: u8, g: u8, b: u8) -> Self {
-        Self { r, g, b, a: 255 }
-    }
-
-    #[must_use]
-    pub const fn from_hex24(rgb: u32) -> Self {
-        Self::rgb(
-            ((rgb >> 16) & 0xff) as u8,
-            ((rgb >> 8) & 0xff) as u8,
-            (rgb & 0xff) as u8,
-        )
-    }
-
-    #[must_use]
-    pub const fn to_hex24(self) -> u32 {
-        ((self.r as u32) << 16) | ((self.g as u32) << 8) | (self.b as u32)
-    }
-
-    /// Relative luminance per WCAG 2.2.
-    #[must_use]
-    pub fn relative_luminance(self) -> f64 {
-        let lin = |c: u8| {
-            let s = f64::from(c) / 255.0;
-            if s <= 0.04045 {
-                s / 12.92
-            } else {
-                ((s + 0.055) / 1.055).powf(2.4)
-            }
-        };
-        0.2126 * lin(self.r) + 0.7152 * lin(self.g) + 0.0722 * lin(self.b)
-    }
-
-    /// WCAG 2.2 contrast ratio between `self` and `other` in `[1.0, 21.0]`.
-    #[must_use]
-    pub fn contrast_ratio(self, other: Self) -> f64 {
-        let l1 = self.relative_luminance();
-        let l2 = other.relative_luminance();
-        let (hi, lo) = if l1 >= l2 { (l1, l2) } else { (l2, l1) };
-        (hi + 0.05) / (lo + 0.05)
-    }
-
-    #[cfg(feature = "gpui")]
-    #[must_use]
-    pub fn to_gpui_rgba(self) -> gpui::Rgba {
-        gpui::Rgba {
-            r: f32::from(self.r) / 255.0,
-            g: f32::from(self.g) / 255.0,
-            b: f32::from(self.b) / 255.0,
-            a: f32::from(self.a) / 255.0,
-        }
-    }
-}
-
-/// Compact 2D rectangle matching `craft-geom` layout (`#[repr(C)]`, zero-copy safe).
-#[derive(
-    Debug,
-    Clone,
-    Copy,
-    PartialEq,
-    Serialize,
-    Deserialize,
-    FromBytes,
-    IntoBytes,
-    Immutable,
-    KnownLayout,
-)]
-#[repr(C)]
-pub struct CraftRect {
-    pub x: f32,
-    pub y: f32,
-    pub width: f32,
-    pub height: f32,
-}
-
-impl CraftRect {
-    #[must_use]
-    pub const fn new(x: f32, y: f32, width: f32, height: f32) -> Self {
-        Self {
-            x,
-            y,
-            width,
-            height,
-        }
-    }
-
-    #[must_use]
-    pub fn contains(self, px: f32, py: f32) -> bool {
-        px >= self.x && py >= self.y && px <= self.x + self.width && py <= self.y + self.height
-    }
-}
-
-/// Pluggable design-system presets mirrored across Aphrody GPUI apps.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum CraftPreset {
-    AstryxDark,
-    KumoDark,
-    ViceCitySunset,
-}
-
-/// Semantic theme tokens consumed by GPUI panels, toolbars, and canvases.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CraftTheme {
-    pub preset: CraftPreset,
-    pub canvas: CraftColor,
-    pub surface: CraftColor,
-    pub border: CraftColor,
-    pub foreground: CraftColor,
-    pub accent: CraftColor,
-}
-
-impl CraftTheme {
-    #[must_use]
-    pub const fn resolve(preset: CraftPreset) -> Self {
-        match preset {
-            CraftPreset::AstryxDark => Self {
-                preset,
-                canvas: CraftColor::from_hex24(0x0B0C10),
-                surface: CraftColor::from_hex24(0x141720),
-                border: CraftColor::from_hex24(0x262B38),
-                foreground: CraftColor::from_hex24(0xF5F7FA),
-                accent: CraftColor::from_hex24(0x3B82F6),
-            },
-            CraftPreset::KumoDark => Self {
-                preset,
-                canvas: CraftColor::from_hex24(0x0E0F12),
-                surface: CraftColor::from_hex24(0x17191E),
-                border: CraftColor::from_hex24(0x2B2F3A),
-                foreground: CraftColor::from_hex24(0xF8FAFC),
-                accent: CraftColor::from_hex24(0xF6821F),
-            },
-            CraftPreset::ViceCitySunset => Self {
-                preset,
-                canvas: CraftColor::from_hex24(0x0D0B14),
-                surface: CraftColor::from_hex24(0x181326),
-                border: CraftColor::from_hex24(0x32264D),
-                foreground: CraftColor::from_hex24(0xFAF8FC),
-                accent: CraftColor::from_hex24(0xFF2E93),
-            },
-        }
-    }
-
-    #[must_use]
-    pub fn passes_wcag_aa(self) -> bool {
-        self.foreground.contrast_ratio(self.canvas) >= 4.5
-            && self.foreground.contrast_ratio(self.surface) >= 4.5
-    }
-}
-
-/// Shell layout descriptor for a Craft GPUI workspace window.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct CraftShellSpec {
-    pub title: String,
-    pub theme: CraftTheme,
-    pub viewport: CraftRect,
-    pub sidebar_width: f32,
-}
-
-impl CraftShellSpec {
-    #[must_use]
-    pub fn new(title: impl Into<String>, preset: CraftPreset) -> Self {
-        Self {
-            title: title.into(),
-            theme: CraftTheme::resolve(preset),
-            viewport: CraftRect::new(0.0, 0.0, 1440.0, 900.0),
-            sidebar_width: 280.0,
-        }
-    }
-}
+pub use color::{CraftColor, Oklab, Oklch};
+pub use command::{
+    AutomationSandbox, CommandDescriptor, CommandError, CommandInvocation, CommandOutput,
+    CommandRegistry, SemanticNode, SemanticRole, SemanticTree,
+};
+pub use geom::{CraftPoint, CraftRect, CraftSize, CraftViewport};
+pub use gpu::{
+    FrameDiff, GpuBackendKind, GpuFrameReceipt, GpuJob, GpuProvider, NullGpuProvider, RgbaFrame,
+    WebBackendPreference,
+};
+pub use theme::{CraftPreset, CraftShellSpec, CraftTheme};
+pub use tracked::{MemoCache, MemoKey, Revision, Tracked};
+pub use web::{
+    CANVAS_FONT_BIT, CanvasFontFallback, IME_CONTEXT_CHARS, IME_EDGE_MARGIN, ImeMirrorSnapshot,
+    ImeMirrorState, MainThreadPriority, WebCapabilities, WebThreadingMode,
+    decode_canvas_font_index, encode_canvas_font_id, is_canvas_fallback_eligible,
+    is_canvas_font_id,
+};
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
+    use zerocopy::{FromBytes, IntoBytes};
+
     use super::*;
 
     #[test]
@@ -215,6 +53,7 @@ mod tests {
             CraftPreset::AstryxDark,
             CraftPreset::KumoDark,
             CraftPreset::ViceCitySunset,
+            CraftPreset::StudioLight,
         ] {
             let theme = CraftTheme::resolve(preset);
             assert!(theme.passes_wcag_aa(), "preset {preset:?} failed WCAG AA");
@@ -222,12 +61,217 @@ mod tests {
     }
 
     #[test]
-    fn rect_hit_testing_and_zerocopy_roundtrip() {
+    fn oklch_roundtrip_and_perceptual_lerp() {
+        let accent = CraftColor::from_hex24(0xFF2E93);
+        let roundtrip = CraftColor::from_oklch(accent.to_oklch());
+        assert!(accent.r.abs_diff(roundtrip.r) <= 1);
+        assert!(accent.g.abs_diff(roundtrip.g) <= 1);
+        assert!(accent.b.abs_diff(roundtrip.b) <= 1);
+
+        let blue = CraftColor::from_hex24(0x3B82F6);
+        let mid = accent.lerp_oklch(blue, 0.5);
+        assert_ne!(mid, accent);
+        assert_ne!(mid, blue);
+        assert_eq!(accent.lerp_oklch(blue, 0.0), roundtrip);
+    }
+
+    #[test]
+    fn rect_viewport_zoom_anchor_and_zerocopy() {
         let r = CraftRect::new(10.0, 20.0, 100.0, 50.0);
         assert!(r.contains(50.0, 40.0));
         assert!(!r.contains(5.0, 40.0));
+        assert!(r.intersects(CraftRect::new(90.0, 60.0, 30.0, 30.0)));
+        assert_eq!(r.inset(5.0), CraftRect::new(15.0, 25.0, 90.0, 40.0));
         let bytes = r.as_bytes();
         let decoded = CraftRect::read_from_bytes(bytes).expect("zerocopy decode");
         assert_eq!(decoded, r);
+
+        let mut vp = CraftViewport::new(1440.0, 900.0, 2.0);
+        assert_eq!(vp.physical_size(4096), (2880, 1800));
+        assert_eq!(vp.physical_size(2048), (2048, 1800));
+        let anchor = CraftPoint::new(320.0, 240.0);
+        let before = vp.screen_to_world(anchor);
+        vp.zoom_at(anchor, 2.0, 0.1, 16.0);
+        let after = vp.screen_to_world(anchor);
+        assert!((before.x - after.x).abs() < 1e-3);
+        assert!((before.y - after.y).abs() < 1e-3);
+    }
+
+    #[test]
+    fn tracked_revision_and_memo_cache_hit_rate() {
+        let mut model = Tracked::new(42u32);
+        let r1 = model.revision();
+        assert!(!model.set_if_changed(42));
+        assert_eq!(model.revision(), r1);
+        assert!(model.set_if_changed(99));
+        let r2 = model.revision();
+        assert!(r2 > r1);
+
+        let mut cache = MemoCache::with_capacity(2);
+        let k1 = MemoKey::compute("inspector", &[r1], b"width=280");
+        let k2 = MemoKey::compute("inspector", &[r2], b"width=280");
+        assert_ne!(k1, k2);
+
+        assert_eq!(*cache.get_or_insert_with(k1, || "v1"), "v1");
+        assert_eq!(*cache.get_or_insert_with(k1, || "stale"), "v1");
+        assert_eq!(cache.hits(), 1);
+        assert_eq!(cache.misses(), 1);
+    }
+
+    #[test]
+    fn command_registry_sandbox_and_semantic_tree() {
+        let sandbox =
+            AutomationSandbox::new("/srv/cluster/read", "/srv/cluster/write").expect("valid roots");
+        assert!(sandbox.resolve_read("doc.json").is_ok());
+        assert!(matches!(
+            sandbox.resolve_read("../../etc/passwd"),
+            Err(CommandError::SandboxViolation { scope: "read", .. })
+        ));
+        assert!(matches!(
+            sandbox.resolve_write("/tmp/escape.txt"),
+            Err(CommandError::SandboxViolation { scope: "write", .. })
+        ));
+        assert!(AutomationSandbox::new("relative/read", "/abs/write").is_err());
+
+        let mut state = Tracked::new(String::from("untitled"));
+        let mut registry = CommandRegistry::new();
+        registry.register(
+            CommandDescriptor {
+                id: "doc.rename".into(),
+                title: "Rename Document".into(),
+                shortcut: Some("F2".into()),
+                mutates_state: true,
+            },
+            |s: &mut Tracked<String>, args| {
+                let name = args.get("name").cloned().unwrap_or_else(|| "demo".into());
+                let changed = s.set_if_changed(name.clone());
+                Ok(CommandOutput {
+                    id: "doc.rename".into(),
+                    message: format!("renamed to {name}"),
+                    revision_bumped: changed,
+                })
+            },
+        );
+        let mut args = BTreeMap::new();
+        args.insert("name".into(), "scene-01".into());
+        let out = registry
+            .dispatch(
+                &mut state,
+                &CommandInvocation {
+                    id: "doc.rename".into(),
+                    args,
+                },
+            )
+            .expect("dispatch");
+        assert!(out.revision_bumped);
+        assert_eq!(state.get(), "scene-01");
+
+        let mut tree = SemanticTree::new();
+        tree.insert(SemanticNode {
+            id: 1,
+            role: SemanticRole::Window,
+            label: "Studio".into(),
+            bounds: CraftRect::new(0.0, 0.0, 1280.0, 720.0),
+            command_id: None,
+            focused: false,
+            disabled: false,
+            children: vec![2],
+        });
+        tree.insert(SemanticNode {
+            id: 2,
+            role: SemanticRole::Button,
+            label: "Export PNG".into(),
+            bounds: CraftRect::new(16.0, 16.0, 120.0, 36.0),
+            command_id: Some("export.png".into()),
+            focused: true,
+            disabled: false,
+            children: vec![],
+        });
+        assert_eq!(tree.find_by_label("Export PNG").map(|n| n.id), Some(2));
+        assert_eq!(tree.hit_test(40.0, 30.0).map(|n| n.id), Some(2));
+        assert_eq!(tree.hit_test(500.0, 500.0).map(|n| n.id), Some(1));
+    }
+
+    #[test]
+    fn gpu_null_provider_backend_fallback_and_frame_diff() {
+        assert_eq!(
+            WebBackendPreference::WebGpuWithWebGl2Fallback.resolve(false, true),
+            Some(GpuBackendKind::WebGl2)
+        );
+        assert_eq!(
+            WebBackendPreference::WebGpuWithWebGl2Fallback.resolve(true, true),
+            Some(GpuBackendKind::WebGpu)
+        );
+
+        let mut gpu = NullGpuProvider::default();
+        let receipt = gpu.submit(&GpuJob {
+            label: "clear".into(),
+            width: 16,
+            height: 16,
+            clear_color: CraftColor::from_hex24(0x0B0C10),
+            workgroups: [1, 1, 1],
+        });
+        assert_eq!(receipt.backend, GpuBackendKind::Null);
+        assert_eq!(gpu.submitted_jobs, 1);
+
+        let a = RgbaFrame::solid(8, 8, CraftColor::rgb(10, 20, 30));
+        let mut b = a.clone();
+        b.fill_rect(
+            CraftRect::new(0.0, 0.0, 2.0, 2.0),
+            CraftColor::rgb(250, 20, 30),
+        );
+        let diff = FrameDiff::compare_frames(&a, &b, 0).expect("valid diff");
+        assert_eq!(diff.total_pixels, 64);
+        assert_eq!(diff.mismatched_pixels, 4);
+        assert_eq!(diff.max_channel_delta, 240);
+        assert!(diff.psnr_db.is_finite());
+    }
+
+    #[test]
+    fn web_canvas_fallback_ime_mirror_and_threading() {
+        let fid = encode_canvas_font_id(7);
+        assert!(is_canvas_font_id(fid));
+        assert_eq!(decode_canvas_font_index(fid), Some(7));
+        assert!(is_canvas_fallback_eligible('🚀', CanvasFontFallback::Emoji));
+        assert!(!is_canvas_fallback_eligible(
+            '漢',
+            CanvasFontFallback::Emoji
+        ));
+        assert!(is_canvas_fallback_eligible(
+            '漢',
+            CanvasFontFallback::EmojiAndCjk
+        ));
+        assert!(!is_canvas_fallback_eligible(
+            'A',
+            CanvasFontFallback::EmojiAndCjk
+        ));
+
+        let long_doc = "a".repeat(2048);
+        let mut ime = ImeMirrorState::new();
+        ime.schedule_sync(&long_doc, 1000, 1000);
+        ime.schedule_sync(&long_doc, 1005, 1005);
+        // Coalesced into 1 DOM flush per event-loop turn.
+        let snap = ime.flush_sync().expect("first flush");
+        assert_eq!(ime.sync_count(), 1);
+        assert_eq!(snap.text.len(), IME_CONTEXT_CHARS * 2);
+        assert!(ime.flush_sync().is_none());
+
+        let caps = WebCapabilities {
+            shared_array_buffer: true,
+            atomics: true,
+            shared_wasm_memory: true,
+            atomics_wait_async: true,
+            webgpu: true,
+            webgl2: true,
+            offscreen_canvas: true,
+        };
+        assert_eq!(
+            caps.resolve_threading(),
+            WebThreadingMode::MultiThreadedWaitAsync
+        );
+        assert_eq!(
+            WebCapabilities::default().resolve_threading(),
+            WebThreadingMode::SingleThreadedFallback
+        );
     }
 }

@@ -12,6 +12,7 @@ const BUN_PACKAGES: &[&str] = &[
     "packages/apm",
     "packages/bun-types",
     "packages/core",
+    "packages/craft-web",
     "packages/ffi",
     "packages/ghidra",
     "packages/gnu",

@@ -26,6 +26,7 @@ const BUN_PACKAGES = [
   "packages/apm",
   "packages/bun-types",
   "packages/core",
+  "packages/craft-web",
   "packages/ffi",
   "packages/ghidra",
   "packages/gnu",

@@ -1,0 +1,33 @@
+{
+  "name": "@aphrody/craft-web",
+  "version": "0.4.0",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "description": "Browser & Wasm runtime bridge uniting gpui_web (WebGPU->WebGL2 fallback, 512-char coalesced ImeMirror, OffscreenCanvas emoji/CJK fallback, Atomics.waitAsync threading) with craft-web-host typed messaging and semantic MCP snapshots.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aphrody-labs/aphrody-kit.git",
+    "directory": "packages/craft-web"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "bun test ./test",
+    "test:aot": "bun test --aot ./test",
+    "typecheck": "bun check --no-script -p ./tsconfig.json"
+  },
+  "devDependencies": {
+    "@aphrody/bun-types": "catalog:",
+    "typescript": "catalog:"
+  }
+}

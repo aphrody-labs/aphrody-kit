@@ -1,6 +1,6 @@
 {
   "name": "@aphrody/ffi",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Bun bindings to system C libraries through bun:ffi and bun:cc: GMP, zstd, libmagic, libxml2, libarchive, RE2, libcurl and inline C hashes.",
   "type": "module",
   "license": "MIT OR Apache-2.0",

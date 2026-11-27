@@ -8,6 +8,8 @@
     "packages/bun-types/test/**/*.ts",
     "packages/core/src/**/*.ts",
     "packages/core/test/**/*.ts",
+    "packages/craft-web/src/**/*.ts",
+    "packages/craft-web/test/**/*.ts",
     "packages/ffi/src/**/*.ts",
     "packages/ffi/test/**/*.ts",
     "packages/ghidra/src/**/*.ts",

@@ -1,4 +1,4 @@
-"""Python ctypes bindings for the Aphrody Corelib C ABI."""
+"""Python ctypes bindings for the Aphrody Corelib & Craft GPUI C ABI."""
 
 from __future__ import annotations
 
@@ -28,18 +28,18 @@ def resolve_abi_library(explicit_path: str | Path | None = None) -> Path:
     else:
         lib_name = "libaphrody_abi.so"
 
+    repo_root = Path(__file__).resolve().parents[3]
+    for profile in ("debug", "release-thin", "release"):
+        candidate = repo_root / "target" / profile / lib_name
+        if candidate.is_file():
+            return candidate
+
     cache_dir = Path(
         os.environ.get("APHRODY_PREBUILT_DIR", Path.home() / ".cache" / "aphrody" / "prebuilt")
     )
     prebuilt = cache_dir / lib_name
     if prebuilt.is_file():
         return prebuilt
-
-    repo_root = Path(__file__).resolve().parents[3]
-    for profile in ("release-thin", "release", "debug"):
-        candidate = repo_root / "target" / profile / lib_name
-        if candidate.is_file():
-            return candidate
 
     msg = f"Shared library {lib_name} not found. Build with: cargo build -p aphrody-abi"
     raise FileNotFoundError(msg)
@@ -63,6 +63,24 @@ class AphrodyAbi:
 
         self._lib.aphrody_craft_theme_contrast_x100.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
         self._lib.aphrody_craft_theme_contrast_x100.restype = ctypes.c_uint32
+
+        self._lib.aphrody_craft_oklch_lerp_rgb.argtypes = [
+            ctypes.c_uint32,
+            ctypes.c_uint32,
+            ctypes.c_uint32,
+        ]
+        self._lib.aphrody_craft_oklch_lerp_rgb.restype = ctypes.c_uint32
+
+        self._lib.aphrody_craft_frame_diff_pixels.argtypes = [
+            ctypes.c_char_p,
+            ctypes.c_char_p,
+            ctypes.c_size_t,
+            ctypes.c_uint8,
+        ]
+        self._lib.aphrody_craft_frame_diff_pixels.restype = ctypes.c_int64
+
+        self._lib.aphrody_craft_ime_window_len.argtypes = [ctypes.c_size_t, ctypes.c_size_t]
+        self._lib.aphrody_craft_ime_window_len.restype = ctypes.c_size_t
 
     def abi_version(self) -> int:
         return int(self._lib.aphrody_abi_version())
@@ -90,3 +108,15 @@ class AphrodyAbi:
 
     def craft_contrast_x100(self, fg_rgb: int, bg_rgb: int) -> int:
         return int(self._lib.aphrody_craft_theme_contrast_x100(fg_rgb, bg_rgb))
+
+    def craft_oklch_lerp_rgb(self, c1_rgb: int, c2_rgb: int, t: float) -> int:
+        t_x1000 = max(0, min(1000, round(t * 1000.0)))
+        return int(self._lib.aphrody_craft_oklch_lerp_rgb(c1_rgb, c2_rgb, t_x1000))
+
+    def craft_frame_diff_pixels(self, a: bytes, b: bytes, tolerance: int = 0) -> int:
+        if len(a) != len(b):
+            return -1
+        return int(self._lib.aphrody_craft_frame_diff_pixels(a, b, len(a), tolerance & 0xFF))
+
+    def craft_ime_window_len(self, total_utf16: int, caret_utf16: int) -> int:
+        return int(self._lib.aphrody_craft_ime_window_len(total_utf16, caret_utf16))

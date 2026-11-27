@@ -1,6 +1,6 @@
 {
   "name": "@aphrody/core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "description": "Shared core of the Aphrody Bun packages: bun:sqlite store (WAL, user_version migrations), config loader (config.toml + env), logger, and CLI dispatcher.",
