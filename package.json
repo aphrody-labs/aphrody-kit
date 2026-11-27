@@ -6,12 +6,17 @@
   "workspaces": {
     "packages": [
       "packages/abi",
+      "packages/apm",
+      "packages/core",
       "packages/ffi",
       "packages/ghidra",
       "packages/gnu",
-      "packages/linux-types"
+      "packages/ingest",
+      "packages/linux-types",
+      "packages/plugin"
     ],
     "catalog": {
+      "@ast-grep/napi": "0.51.3",
       "@types/bun": "latest",
       "typescript": "7.0.2"
     }
@@ -25,13 +30,15 @@
     "fetch:prebuilt": "bun scripts/fetch-prebuilt.ts",
     "test:abi": "bun test ./packages/abi/test",
     "test:abi:aot": "bun test --aot ./packages/abi/test",
+    "test:apm": "bun test ./packages/apm/test",
     "test:ffi": "bun test ./packages/ffi/test/native.test.ts",
     "test:ghidra": "bun test ./packages/ghidra/test",
     "test:ghidra:aot": "bun test --aot ./packages/ghidra/test",
     "test:gnu": "bun test ./packages/gnu/test",
     "test:gnu:aot": "bun test --aot ./packages/gnu/test",
+    "test:ingest": "bun test ./packages/ingest/test",
     "test:linux-types": "bun test ./packages/linux-types/test",
-    "test:ts": "bun run test:abi && bun run test:abi:aot && bun run test:ffi && bun run test:ghidra && bun run test:ghidra:aot && bun run test:gnu && bun run test:gnu:aot && bun run test:linux-types",
+    "test:ts": "bun run test:abi && bun run test:abi:aot && bun run test:apm && bun run test:ffi && bun run test:ghidra && bun run test:ghidra:aot && bun run test:gnu && bun run test:gnu:aot && bun run test:ingest && bun run test:linux-types",
     "check:ts": "bun check --no-script -p ./tsconfig.json",
     "lint:ts": "bun lint --quiet packages/abi packages/ffi packages/ghidra packages/gnu packages/linux-types scripts",
     "fmt:ts": "bun fmt packages/abi packages/ffi packages/ghidra packages/gnu packages/linux-types scripts",

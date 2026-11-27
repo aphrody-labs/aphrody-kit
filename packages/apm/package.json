@@ -1,0 +1,21 @@
+{
+  "name": "@aphrody/apm",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Agent package manager (microsoft/apm in Bun). Reads apm.yml, apm.lock.yaml and apm_modules: install skills, agents, prompts, instructions, hooks and MCP servers from git, local paths and marketplaces into Claude Code, Copilot, Codex, Cursor, Gemini and OpenCode, compile AGENTS.md/CLAUDE.md, audit, govern and pack them.",
+  "bin": {
+    "apm": "./src/cli.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test ./test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}
