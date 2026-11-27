@@ -1,6 +1,6 @@
 {
   "name": "@aphrody/gnu",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "GNU upstream tracker and distributor: ftp.gnu.org, info-gnu, Savannah, GSRC, Guix and the Rust equivalents, as a JSON feed, an Atom feed, a static site and MCP tools",
   "type": "module",
   "license": "MIT OR Apache-2.0",

@@ -10,6 +10,7 @@ const ROOT = resolve(import.meta.dir, "..");
 const PACKAGES = [
   "packages/abi",
   "packages/apm",
+  "packages/bun-types",
   "packages/core",
   "packages/ffi",
   "packages/ghidra",

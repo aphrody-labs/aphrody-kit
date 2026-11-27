@@ -7,10 +7,12 @@
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
@@ -22,6 +24,7 @@ const CONSUMERS = ["aphrody", "ay", "gs", "nie", "shenron"];
 const BUN_PACKAGES = [
   "packages/abi",
   "packages/apm",
+  "packages/bun-types",
   "packages/core",
   "packages/ffi",
   "packages/ghidra",
@@ -137,7 +140,31 @@ if (existsSync("/srv/cluster/shared")) {
   console.log(`[export] mirrored release v${version} -> ${clusterShared}`);
 }
 
-// 4. Export shared governance files (.bun-version, sync-agents-submodules.yml) to sibling consumers
+// 4. Sync canonical @aphrody/bun-types declarations into sibling aphrody/packages/bun-types
+const bunTypesSrc = join(ROOT, "packages", "bun-types");
+const aphrodyBunTypesDst = join(SRC_ROOT, "aphrody", "packages", "bun-types");
+if (existsSync(bunTypesSrc) && existsSync(aphrodyBunTypesDst)) {
+  for (const stale of [".eslintignore", ".eslintrc.cjs", ".prettierignore"]) {
+    rmSync(join(aphrodyBunTypesDst, stale), { force: true });
+  }
+  for (const entry of readdirSync(bunTypesSrc)) {
+    if (
+      entry.endsWith(".d.ts") ||
+      entry === "strict.tsconfig.json" ||
+      entry === "UPSTREAM.json"
+    ) {
+      copyFileSync(join(bunTypesSrc, entry), join(aphrodyBunTypesDst, entry));
+    } else if (entry === "ts7.1" || entry === "vendor") {
+      cpSync(join(bunTypesSrc, entry), join(aphrodyBunTypesDst, entry), {
+        recursive: true,
+        force: true,
+      });
+    }
+  }
+  console.log(`[export] synced @aphrody/bun-types -> ${aphrodyBunTypesDst}`);
+}
+
+// 5. Export shared governance files (.bun-version, sync-agents-submodules.yml) to sibling consumers
 const bunVersion = readFileSync(join(ROOT, ".bun-version"), "utf8");
 const syncWorkflow = readFileSync(
   join(ROOT, ".github", "workflows", "sync-agents-submodules.yml"),

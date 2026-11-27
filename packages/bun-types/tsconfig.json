@@ -1,0 +1,10 @@
+{
+  "extends": "./strict.tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": [
+    "index.d.ts",
+    "test/**/*.ts"
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "name": "@aphrody/apm",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "description": "Agent package manager (microsoft/apm in Bun). Reads apm.yml, apm.lock.yaml and apm_modules: install skills, agents, prompts, instructions, hooks and MCP servers from git, local paths and marketplaces into Claude Code, Copilot, Codex, Cursor, Gemini and OpenCode, compile AGENTS.md/CLAUDE.md, audit, govern and pack them.",
@@ -30,7 +30,7 @@
     "typecheck": "bun check --no-script"
   },
   "devDependencies": {
-    "@types/bun": "catalog:",
+    "@aphrody/bun-types": "catalog:",
     "typescript": "catalog:"
   }
 }

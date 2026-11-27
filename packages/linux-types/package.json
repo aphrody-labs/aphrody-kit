@@ -1,6 +1,6 @@
 {
   "name": "@aphrody/linux-types",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Linux kernel UAPI for Bun, generated from the kernel itself: struct layouts with read/write codecs, constants, ioctl and syscall tables per arch, and bun:ffi syscall and ioctl helpers",
   "type": "module",
   "license": "MIT OR Apache-2.0",
@@ -34,7 +34,7 @@
     "polyglot": "bun gen/polyglot.ts --verify --sync-rust"
   },
   "devDependencies": {
-    "@types/bun": "catalog:",
+    "@aphrody/bun-types": "catalog:",
     "typescript": "catalog:"
   }
 }

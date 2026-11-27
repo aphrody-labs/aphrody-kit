@@ -13,6 +13,7 @@ Optimized polyglot foundation monorepo uniting reusable Rust crates, C ABI/FFI b
 ### Polyglot Packages (`packages/`)
 - [`packages/abi`](packages/abi) (`@aphrody/abi`): `bun:ffi` bindings for `aphrody-abi`, tested with `bun test` and `bun test --aot`.
 - [`packages/apm`](packages/apm) (`@aphrody/apm`): Agent Package Manager in Bun (`apm.yml`, `apm.lock.yaml`, install/deploy/audit/pack).
+- [`packages/bun-types`](packages/bun-types) (`@aphrody/bun-types`): Shared, upstream-synced (`oven-sh/bun`) Bun 1.4.6+ & TypeScript 7 type definitions with live runtime parity (`ReadableStream.{text,json,bytes,blob}`, `Bun.diff`, `Bun.TOML.stringify`), Aphrody built-in modules (`aphrody.d.ts`), and `@aphrody/bun-types/tsconfig`.
 - [`packages/core`](packages/core) (`@aphrody/core`): Shared Bun `bun:sqlite` WAL store, `config.toml` loader, logger, and CLI dispatcher.
 - [`packages/ffi`](packages/ffi) (`@aphrody/ffi`): Bun bindings to system C libraries (`gmp`, `zstd`, `libmagic`, `libxml2`, `libarchive`, `re2`, `libcurl`, inline C hashes).
 - [`packages/ghidra`](packages/ghidra) (`@aphrody/ghidra`): Ghidra API for Bun (`pyghidra` parity) and Bun plugin.

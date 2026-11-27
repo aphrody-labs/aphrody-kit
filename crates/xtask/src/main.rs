@@ -10,6 +10,7 @@ use std::process::{Command, ExitCode};
 const BUN_PACKAGES: &[&str] = &[
     "packages/abi",
     "packages/apm",
+    "packages/bun-types",
     "packages/core",
     "packages/ffi",
     "packages/ghidra",

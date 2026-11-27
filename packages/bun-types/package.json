@@ -1,0 +1,58 @@
+{
+  "name": "@aphrody/bun-types",
+  "version": "0.3.0",
+  "license": "MIT OR Apache-2.0",
+  "description": "Shared, upstream-synced Bun 1.4.6+ & TypeScript 7 type definitions with live runtime parity and Aphrody Labs built-in module declarations.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aphrody-labs/aphrody-kit.git",
+    "directory": "packages/bun-types"
+  },
+  "homepage": "https://aphrody.com",
+  "publishConfig": {
+    "access": "public"
+  },
+  "types": "./index.d.ts",
+  "typesVersions": {
+    ">=7.1": {
+      "index.d.ts": [
+        "ts7.1/index.d.ts"
+      ]
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts"
+    },
+    "./tsconfig": "./strict.tsconfig.json",
+    "./aphrody": {
+      "types": "./aphrody.d.ts"
+    },
+    "./runtime": {
+      "types": "./aphrody-runtime.d.ts"
+    }
+  },
+  "files": [
+    "*.d.ts",
+    "ts7.1/*.d.ts",
+    "vendor/**/*.d.ts",
+    "strict.tsconfig.json",
+    "UPSTREAM.json",
+    "README.md"
+  ],
+  "dependencies": {
+    "@types/node": "*",
+    "undici-types": "*"
+  },
+  "scripts": {
+    "test": "bun test ./test",
+    "test:aot": "bun test --aot ./test",
+    "typecheck": "bun check --no-script -p ./tsconfig.json"
+  },
+  "keywords": [
+    "bun",
+    "bun-types",
+    "typescript",
+    "aphrody"
+  ]
+}

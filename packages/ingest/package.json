@@ -1,6 +1,6 @@
 {
   "name": "@aphrody/ingest",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "description": "gitingest and graphify in Bun: repo to prompt-ready digest or knowledge graph. The digest CLI matches gitingest 0.3.1; the graph (graphify-out/graph.json) comes with a query CLI and MCP tools.",
@@ -45,7 +45,7 @@
     "@ast-grep/napi": "catalog:"
   },
   "devDependencies": {
-    "@types/bun": "catalog:",
+    "@aphrody/bun-types": "catalog:",
     "typescript": "catalog:"
   }
 }

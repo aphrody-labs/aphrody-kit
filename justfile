@@ -50,3 +50,7 @@ export-consumers:
 # Auto-sync .agents/skills + .agents/plugins submodules across repos and refresh global agy install
 sync-agents:
     bun scripts/sync-agents.ts
+
+# Sync canonical @aphrody/bun-types from live upstream oven-sh/bun main HEAD
+sync-bun-types:
+    bun scripts/sync-bun-types.ts

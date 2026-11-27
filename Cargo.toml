@@ -17,7 +17,7 @@ default-members = [
 ]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT OR Apache-2.0"
@@ -26,8 +26,8 @@ repository = "https://github.com/aphrody-labs/aphrody-kit"
 homepage = "https://aphrody.com"
 
 [workspace.dependencies]
-aphrody-corelib = { version = "0.2.0", path = "crates/corelib" }
-aphrody-craft-gpui = { version = "0.2.0", path = "crates/craft-gpui" }
+aphrody-corelib = { version = "0.3.0", path = "crates/corelib" }
+aphrody-craft-gpui = { version = "0.3.0", path = "crates/craft-gpui" }
 libc = "0.2.191"
 serde = { version = "1.0.229", features = ["derive"] }
 thiserror = "2.0.21"
