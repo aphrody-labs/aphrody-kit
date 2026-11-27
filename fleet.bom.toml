@@ -38,16 +38,6 @@ version_scheme = "calver"
 rust_channel = "nightly"
 runner = "cluster"
 
-[repos.gpui-store]
-version_scheme = "semver"
-rust_channel = "none"
-runner = "ubuntu-latest"
-
-[repos.gs]
-version_scheme = "semver"
-rust_channel = "none"
-runner = "ubuntu-latest"
-
 [repos.nie]
 version_scheme = "semver"
 rust_channel = "stable"

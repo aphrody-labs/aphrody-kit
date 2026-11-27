@@ -13,7 +13,7 @@ describe("Aphrody Labs fleet control plane", () => {
     expect(wyhash64Js(bytes, 7n)).toBe(0x30d07f43dfe56bd2n);
   });
 
-  test("fleet.json declares all 7 repositories and 4 cluster nodes", () => {
+  test("fleet.json declares all 5 core repositories and 4 cluster nodes", () => {
     const fleet = loadFleetManifest();
     expect(fleet.organization).toBe("aphrody-labs");
     expect(fleet.clusterNodes.length).toBe(4);
@@ -21,8 +21,6 @@ describe("Aphrody Labs fleet control plane", () => {
       "aphrody-kit",
       "aphrody",
       "ay",
-      "gpui-store",
-      "gs",
       "nie",
       "shenron",
     ]);

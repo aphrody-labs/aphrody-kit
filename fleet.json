@@ -39,29 +39,6 @@
       "verifyCommands": []
     },
     {
-      "name": "gpui-store",
-      "url": "https://github.com/aphrody-labs/gpui-store",
-      "agentsMode": "repo-local",
-      "syncBunVersion": true,
-      "manifestPaths": ["package.json"],
-      "verifyCommands": [
-        ["uv", "run", "check-jsonschema", "--schemafile", "projects.schema.json", "projects.json"],
-        ["uv", "run", "scripts/sort_projects.py", "--check"],
-        ["uv", "run", "pytest"],
-        ["bun", "run", "check"],
-        ["bun", "run", "matrix:check"],
-        ["bun", "test"]
-      ]
-    },
-    {
-      "name": "gs",
-      "url": "https://github.com/aphrody-labs/gs",
-      "agentsMode": "submodules",
-      "syncBunVersion": true,
-      "manifestPaths": ["package.json"],
-      "verifyCommands": [["bun", "run", "check"], ["bun", "test"]]
-    },
-    {
       "name": "nie",
       "url": "https://github.com/aphrody-labs/nie",
       "agentsMode": "submodules",
