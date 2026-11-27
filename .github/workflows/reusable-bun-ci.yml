@@ -1,46 +1,137 @@
-name: Reusable Bun CI (Global Cache + @aphrody Scope + AOT)
+name: Reusable Bun CI
 
 on:
   workflow_call:
     inputs:
+      runs_on:
+        description: "JSON array of runner labels (e.g. '[\"ubuntu-latest\"]' or '[\"self-hosted\",\"linux\",\"x64\",\"cluster\"]')"
+        type: string
+        default: '["ubuntu-latest"]'
+      timeout_minutes:
+        description: "Job timeout in minutes"
+        type: number
+        default: 15
       bun_version_file:
         description: "Path to .bun-version pin"
         type: string
         default: ".bun-version"
-      lint_cmd:
-        description: "Lint command"
+      install_cmd:
+        description: "Dependency install command"
         type: string
-        default: "bun run lint:ts"
+        default: "bun install --frozen-lockfile"
+      typecheck_cmd:
+        description: "Optional TypeScript check command"
+        type: string
+        default: ""
+      lint_cmd:
+        description: "Optional lint command"
+        type: string
+        default: ""
       test_cmd:
         description: "Test command"
         type: string
         default: "bun test"
-      aot_test_cmd:
-        description: "Optional Bun AOT test command"
+      extra_cmds:
+        description: "Optional newline-separated verification commands"
         type: string
         default: ""
+      validate_workflows:
+        description: "Parse all .github/workflows/*.yml with Bun.YAML.parse"
+        type: boolean
+        default: true
+      run_gitleaks:
+        description: "Run gitleaks secret scan"
+        type: boolean
+        default: false
+      gitleaks_config:
+        description: "Path to gitleaks config when run_gitleaks is true"
+        type: string
+        default: ".gitleaks.toml"
+
+permissions:
+  contents: read
 
 jobs:
   bun:
-    runs-on: ubuntu-latest
+    name: Bun Checks & Tests
+    runs-on: ${{ fromJSON(inputs.runs_on) }}
+    timeout-minutes: ${{ inputs.timeout_minutes }}
     env:
       GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: Setup Bun (GitHub-hosted runner)
+        if: ${{ !contains(inputs.runs_on, 'self-hosted') }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: ${{ inputs.bun_version_file }}
+
+      - name: Verify preinstalled Bun (self-hosted runner)
+        if: ${{ contains(inputs.runs_on, 'self-hosted') }}
+        shell: bash
+        run: |
+          if ! command -v bun >/dev/null 2>&1; then
+            echo "ERROR: bun missing on self-hosted runner" >&2
+            exit 1
+          fi
+          bun --version
+
       - name: Cache Bun global store & install cache
-        uses: actions/cache@v4
+        if: ${{ !contains(inputs.runs_on, 'self-hosted') }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ~/.bun/install/cache
             ~/.bun/install/global
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock', 'package.json') }}
           restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
-      - if: inputs.lint_cmd != ''
+
+      - name: Validate workflow YAML files
+        if: ${{ inputs.validate_workflows }}
+        shell: bash
+        run: |
+          bun -e '
+            import { readFileSync } from "node:fs";
+            const files = [...new Bun.Glob(".github/workflows/*.yml").scanSync(".")].sort();
+            for (const f of files) Bun.YAML.parse(readFileSync(f, "utf8"));
+            if (files.length === 0) throw new Error("No workflow files found");
+            console.log(`Validated ${files.length} workflow files`);
+          '
+
+      - name: Install dependencies
+        if: ${{ inputs.install_cmd != '' }}
+        shell: bash
+        run: ${{ inputs.install_cmd }}
+
+      - name: Typecheck
+        if: ${{ inputs.typecheck_cmd != '' }}
+        shell: bash
+        run: ${{ inputs.typecheck_cmd }}
+
+      - name: Lint
+        if: ${{ inputs.lint_cmd != '' }}
+        shell: bash
         run: ${{ inputs.lint_cmd }}
-      - run: ${{ inputs.test_cmd }}
-      - if: inputs.aot_test_cmd != ''
-        run: ${{ inputs.aot_test_cmd }}
+
+      - name: Test
+        if: ${{ inputs.test_cmd != '' }}
+        shell: bash
+        run: ${{ inputs.test_cmd }}
+
+      - name: Extra verification commands
+        if: ${{ inputs.extra_cmds != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ${{ inputs.extra_cmds }}
+
+      - name: Secret scan (gitleaks)
+        if: ${{ inputs.run_gitleaks }}
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: ${{ inputs.gitleaks_config }}
