@@ -120,6 +120,9 @@
     "packages/plugin": {
       "name": "@aphrody/plugin",
       "version": "0.5.0",
+      "dependencies": {
+        "@aphrody/apm": "workspace:*",
+      },
       "devDependencies": {
         "@aphrody/bun-types": "catalog:",
         "typescript": "catalog:",

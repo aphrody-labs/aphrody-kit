@@ -9,7 +9,6 @@
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
-  cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -155,29 +154,6 @@ if (clusterShared && existsSync(resolve(clusterShared, ".."))) {
 
 // 4. Optional explicit consumer governance sync (--sync-consumers)
 if (SYNC_CONSUMERS) {
-  const bunTypesSrc = join(WORKSPACE_ROOT, "packages", "bun-types");
-  const aphrodyBunTypesDst = join(SRC_ROOT, "aphrody", "packages", "bun-types");
-  if (existsSync(bunTypesSrc) && existsSync(aphrodyBunTypesDst)) {
-    for (const stale of [".eslintignore", ".eslintrc.cjs", ".prettierignore"]) {
-      rmSync(join(aphrodyBunTypesDst, stale), { force: true });
-    }
-    for (const entry of readdirSync(bunTypesSrc)) {
-      if (
-        entry.endsWith(".d.ts") ||
-        entry === "strict.tsconfig.json" ||
-        entry === "UPSTREAM.json"
-      ) {
-        copyFileSync(join(bunTypesSrc, entry), join(aphrodyBunTypesDst, entry));
-      } else if (entry === "ts7.1" || entry === "vendor") {
-        cpSync(join(bunTypesSrc, entry), join(aphrodyBunTypesDst, entry), {
-          recursive: true,
-          force: true,
-        });
-      }
-    }
-    console.log(`[export] synced @aphrody/bun-types -> ${aphrodyBunTypesDst}`);
-  }
-
   const bunVersion = readFileSync(join(WORKSPACE_ROOT, ".bun-version"), "utf8");
   const syncWorkflow = readFileSync(
     join(WORKSPACE_ROOT, ".github", "workflows", "sync-agents-submodules.yml"),

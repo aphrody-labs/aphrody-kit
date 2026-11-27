@@ -8,7 +8,7 @@ import {
   frontmatter,
   withFrontmatter,
   type Primitive,
-} from "../../apm/src/primitives.ts";
+} from "@aphrody/apm/primitives";
 
 export type Owner = { name: string; email?: string; url?: string };
 
