@@ -7,8 +7,8 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
-const SKILLS_URL = "https://github.com/aphrody-labs/aphrody-skills.git";
-const PLUGINS_URL = "https://github.com/aphrody-labs/aphrody-plugins.git";
+const SKILLS_URL = "https://github.com/aphrody-labs/skills.git";
+const PLUGINS_URL = "https://github.com/aphrody-labs/plugins.git";
 
 function run(cmd: string[], cwd?: string) {
   const proc = Bun.spawnSync(cmd, {
@@ -21,7 +21,7 @@ function run(cmd: string[], cwd?: string) {
 }
 
 const srcRoot = resolve(import.meta.dir, "..", "..");
-const repos = ["aphrody-kit", "aphrody", "ay", "gs", "nie", "shenron"];
+const repos = ["kit", "aphrody", "ay", "gs", "nie", "shenron"];
 
 for (const name of repos) {
   const dir = join(srcRoot, name);
@@ -45,11 +45,11 @@ for (const name of repos) {
 }
 
 const geminiConfig = join(homedir(), ".gemini", "config");
-const globalSkillsDir = join(geminiConfig, "aphrody-skills");
+const globalSkillsDir = join(geminiConfig, "skills");
 mkdirSync(geminiConfig, { recursive: true });
 
 if (existsSync(join(globalSkillsDir, ".git"))) {
-  console.log("\n==> Updating global ~/.gemini/config/aphrody-skills");
+  console.log("\n==> Updating global ~/.gemini/config/skills");
   run([
     "git",
     "-C",
@@ -62,7 +62,7 @@ if (existsSync(join(globalSkillsDir, ".git"))) {
     "main",
   ]);
 } else {
-  console.log("\n==> Cloning global ~/.gemini/config/aphrody-skills");
+  console.log("\n==> Cloning global ~/.gemini/config/skills");
   run([
     "git",
     "clone",
@@ -78,7 +78,7 @@ if (existsSync(join(globalSkillsDir, ".git"))) {
 writeFileSync(
   join(geminiConfig, "skills.json"),
   JSON.stringify(
-    { entries: [{ path: "~/.gemini/config/aphrody-skills" }] },
+    { entries: [{ path: "~/.gemini/config/skills" }] },
     null,
     2,
   ) + "\n",
@@ -86,10 +86,10 @@ writeFileSync(
 
 const pluginSrc = join(
   srcRoot,
-  "aphrody-kit",
+  "kit",
   ".agents",
   "plugins",
-  "aphrody-kit",
+  "kit",
 );
 if (existsSync(join(pluginSrc, "plugin.json"))) {
   console.log("\n==> Installing global aphrody-kit plugin");
