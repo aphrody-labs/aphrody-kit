@@ -11,8 +11,16 @@ on:
         description: "Job timeout in minutes"
         type: number
         default: 15
+      submodules:
+        description: "Checkout git submodules"
+        type: boolean
+        default: false
+      bun_version:
+        description: "Explicit Bun version/channel (e.g. 'canary'); overrides bun_version_file when set"
+        type: string
+        default: ""
       bun_version_file:
-        description: "Path to .bun-version pin"
+        description: "Path to .bun-version pin (used when bun_version is empty)"
         type: string
         default: ".bun-version"
       install_cmd:
@@ -61,11 +69,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: false
+          submodules: ${{ inputs.submodules }}
           persist-credentials: false
 
-      - name: Setup Bun (GitHub-hosted runner)
-        if: ${{ !contains(inputs.runs_on, 'self-hosted') }}
+      - name: Setup Bun by version (GitHub-hosted runner)
+        if: ${{ !contains(inputs.runs_on, 'self-hosted') && inputs.bun_version != '' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: ${{ inputs.bun_version }}
+
+      - name: Setup Bun by version file (GitHub-hosted runner)
+        if: ${{ !contains(inputs.runs_on, 'self-hosted') && inputs.bun_version == '' }}
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: ${{ inputs.bun_version_file }}
