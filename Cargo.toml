@@ -52,6 +52,7 @@ unimplemented = "deny"
 redundant_clone = "deny"
 unnecessary_to_owned = "deny"
 needless_collect = "deny"
+clone_on_ref_ptr = "deny"
 trivially_copy_pass_by_ref = "deny"
 large_types_passed_by_value = "deny"
 manual_memcpy = "deny"
@@ -77,5 +78,21 @@ strip = "debuginfo"
 inherits = "release"
 lto = "thin"
 codegen-units = 16
+panic = "abort"
+strip = "symbols"
+
+[profile.dist]
+inherits = "release"
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+strip = "symbols"
+
+[profile.compact]
+inherits = "dist"
+opt-level = "z"
+lto = "thin"
+codegen-units = 4
 panic = "abort"
 strip = "symbols"
