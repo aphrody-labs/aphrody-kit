@@ -1,4 +1,4 @@
-name: Reusable Release (crates.io + npm + GitHub Packages + PyPI + R2 CDN + GitHub Release)
+name: Reusable Release (crates.io + npm + GitHub Packages + PyPI + GHCR OCI + R2 CDN + GitHub Release)
 
 on:
   workflow_call:
@@ -6,6 +6,26 @@ on:
       toolchain:
         type: string
         default: "nightly-2026-11-14"
+      run_xtask:
+        description: "Run cargo xtask release & R2 registry generation (aphrody-kit)"
+        type: boolean
+        default: true
+      build_cmd:
+        description: "Custom artifact build command when run_xtask is false"
+        type: string
+        default: ""
+      publish_crates:
+        type: boolean
+        default: true
+      publish_npm:
+        type: boolean
+        default: true
+      publish_pypi:
+        type: boolean
+        default: true
+      publish_r2:
+        type: boolean
+        default: true
       crates_exclude:
         description: "Workspace crate to exclude from publish (e.g. xtask)"
         type: string
@@ -22,6 +42,28 @@ on:
         description: "Optional wasm32 crate to attach prebuilt .wasm artifact"
         type: string
         default: ""
+      oci_images:
+        description: "Space-separated name=dockerfile pairs to publish to ghcr.io/<owner>/<name>"
+        type: string
+        default: ""
+      auto_tag:
+        description: "Create and push v<version> tag when triggered outside a tag ref and dry_run is false"
+        type: boolean
+        default: false
+      release_tag:
+        description: "Explicit tag override (e.g. v1.2.3) when auto_tag is true"
+        type: string
+        default: ""
+      release_files:
+        description: "Newline-separated asset globs uploaded to GitHub Release"
+        type: string
+        default: |
+          dist/prebuilt/libaphrody_abi.so
+          dist/prebuilt/aphrody_abi.h
+          dist/prebuilt/SHA256SUMS.txt
+          dist/packages/*.tgz
+          dist/packages/SHA256SUMS.txt
+          dist/SHA256SUMS.txt
       r2_releases_bucket:
         description: "Cloudflare R2 bucket for releases.aphrody.com"
         type: string
@@ -51,40 +93,118 @@ permissions:
   contents: write
   packages: write
   id-token: write
+  attestations: write
 
 jobs:
+  prepare-tag:
+    name: Resolve Release Tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: canary
+      - name: Resolve or create release tag
+        id: resolve
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPLICIT_TAG: ${{ inputs.release_tag }}
+          AUTO_TAG: ${{ inputs.auto_tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref }}
+        run: |
+          tag=""
+          if [[ "$REF_TYPE" == refs/tags/v* ]]; then
+            tag="$REF_NAME"
+          elif [ -n "$EXPLICIT_TAG" ]; then
+            tag="$EXPLICIT_TAG"
+          else
+            ver="$(bun -e '
+              import { existsSync, readFileSync } from "node:fs";
+              if (existsSync("package.json")) {
+                const p = JSON.parse(readFileSync("package.json", "utf8"));
+                if (p.version) { console.log(p.version); process.exit(0); }
+              }
+              if (existsSync("Cargo.toml")) {
+                const c = readFileSync("Cargo.toml", "utf8");
+                const m = c.match(/^version\s*=\s*"([^"]+)"/m);
+                if (m) { console.log(m[1]); process.exit(0); }
+              }
+              console.log("0.0.0");
+            ')"
+            tag="v${ver#v}"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [[ "$REF_TYPE" != refs/tags/* ]] && [ "$AUTO_TAG" = "true" ] && [ "$DRY_RUN" != "true" ] && [ "$tag" != "v0.0.0" ]; then
+            if ! git rev-parse "$tag" >/dev/null 2>&1; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git tag -a "$tag" -m "release: $tag"
+              git push origin "refs/tags/$tag"
+            fi
+          fi
+
   build-artifacts:
     name: Build & Verify Release Artifacts
     runs-on: ubuntu-latest
+    needs: prepare-tag
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        if: ${{ inputs.run_xtask || inputs.publish_crates || inputs.wasm_crate != '' }}
         with:
           toolchain: ${{ inputs.toolchain }}
           targets: wasm32-unknown-unknown
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: ${{ hashFiles('.bun-version') != '' }}
         with:
           bun-version-file: .bun-version
-      - run: sudo apt-get update && sudo apt-get install -y clang lld
-      - run: bun install --frozen-lockfile
-      - name: Build prebuilt native (release-thin x86-64-v3) & pack tarballs + R2 registry
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: ${{ hashFiles('.bun-version') == '' }}
+        with:
+          bun-version: canary
+      - if: ${{ inputs.run_xtask || inputs.publish_crates }}
+        run: sudo apt-get update && sudo apt-get install -y clang lld
+      - if: ${{ hashFiles('package.json') != '' }}
+        run: bun install --frozen-lockfile || bun install
+      - name: Build release artifacts & checksums
         env:
           RUSTFLAGS: "-C link-arg=-fuse-ld=lld -C target-cpu=x86-64-v3 -C link-arg=-Wl,--gc-sections -C link-arg=-Wl,--icf=safe -C link-arg=-Wl,-z,pack-relative-relocs -C link-arg=-Wl,-z,relro,-z,now"
+          CUSTOM_BUILD_CMD: ${{ inputs.build_cmd }}
         run: |
-          cargo xtask hygiene
-          cargo xtask abi-check
-          if [ -n "${{ inputs.abi_crate }}" ]; then
-            cargo xtask build-release
+          mkdir -p dist
+          if [ "${{ inputs.run_xtask }}" = "true" ]; then
+            cargo xtask hygiene
+            cargo xtask abi-check
+            if [ -n "${{ inputs.abi_crate }}" ]; then
+              cargo xtask build-release
+            fi
+            if [ -n "${{ inputs.wasm_crate }}" ]; then
+              RUSTFLAGS="-C target-feature=+simd128,+bulk-memory" cargo build -p "${{ inputs.wasm_crate }}" --target wasm32-unknown-unknown --release
+              mkdir -p dist/prebuilt
+              cp target/wasm32-unknown-unknown/release/*.wasm dist/prebuilt/ 2>/dev/null || true
+            fi
+            bun scripts/export-consumers.ts
+            bun scripts/generate-r2-registry.ts
+          elif [ -n "$CUSTOM_BUILD_CMD" ]; then
+            bash -euo pipefail -c "$CUSTOM_BUILD_CMD"
           fi
-          if [ -n "${{ inputs.wasm_crate }}" ]; then
-            RUSTFLAGS="-C target-feature=+simd128,+bulk-memory" cargo build -p "${{ inputs.wasm_crate }}" --target wasm32-unknown-unknown --release
-            mkdir -p dist/prebuilt
-            cp target/wasm32-unknown-unknown/release/*.wasm dist/prebuilt/ 2>/dev/null || true
+          if [ -n "${{ inputs.npm_packages }}" ]; then
+            mkdir -p dist/packages
+            for pkg in ${{ inputs.npm_packages }}; do
+              if [ -d "$pkg" ]; then
+                bun pm pack --cwd "$pkg" --destination dist/packages || true
+              fi
+            done
           fi
-          bun scripts/export-consumers.ts
-          bun scripts/generate-r2-registry.ts
+          find dist -maxdepth 3 -type f ! -name 'SHA256SUMS.txt' | sort | xargs -r sha256sum > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-dist
@@ -94,6 +214,7 @@ jobs:
     name: Publish crates.io
     runs-on: ubuntu-latest
     needs: build-artifacts
+    if: ${{ inputs.publish_crates }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
@@ -105,27 +226,46 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
           RUSTFLAGS: "-C link-arg=-fuse-ld=lld"
         run: |
+          if [ ! -f Cargo.toml ]; then
+            echo "No Cargo.toml found; skipping crates.io."
+            exit 0
+          fi
+          exclude_flag=""
+          if [ -n "${{ inputs.crates_exclude }}" ]; then
+            exclude_flag="--exclude ${{ inputs.crates_exclude }}"
+          fi
           if [ "${{ inputs.dry_run }}" = "true" ] || [ -z "$CARGO_REGISTRY_TOKEN" ]; then
             echo "crates.io: running dry-run package check (dry_run=${{ inputs.dry_run }})"
-            cargo package --workspace --exclude "${{ inputs.crates_exclude }}" --no-verify
+            cargo package --workspace $exclude_flag --no-verify
           else
-            cargo publish --workspace --exclude "${{ inputs.crates_exclude }}"
+            cargo publish --workspace $exclude_flag
           fi
 
   publish-github-packages:
-    name: Publish GitHub Packages (@aphrody/*)
+    name: Publish GitHub Packages (npm.pkg.github.com)
     runs-on: ubuntu-latest
     needs: build-artifacts
+    if: ${{ inputs.publish_npm && inputs.npm_packages != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: ${{ hashFiles('.bun-version') != '' }}
         with:
           bun-version-file: .bun-version
-      - name: Publish @aphrody/* to GitHub Packages
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: ${{ hashFiles('.bun-version') == '' }}
+        with:
+          bun-version: canary
+      - name: Publish packages to GitHub Packages
         env:
           GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_CONFIG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           for pkg in ${{ inputs.npm_packages }}; do
+            if [ ! -d "$pkg" ]; then
+              echo "::warning::Package path missing: $pkg"
+              continue
+            fi
             if [ "${{ inputs.dry_run }}" = "true" ]; then
               bun pm pack --cwd "$pkg" --dry-run
             else
@@ -134,33 +274,44 @@ jobs:
           done
 
   publish-npm:
-    name: Publish npmjs.org (@aphrody/*)
+    name: Publish npmjs.org
     runs-on: ubuntu-latest
     needs: build-artifacts
+    if: ${{ inputs.publish_npm && inputs.npm_packages != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: ${{ hashFiles('.bun-version') != '' }}
         with:
           bun-version-file: .bun-version
-      - name: Publish @aphrody/* to npmjs.org
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: ${{ hashFiles('.bun-version') == '' }}
+        with:
+          bun-version: canary
+      - name: Publish packages to npmjs.org
         env:
           NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ] || [ -z "$NPM_CONFIG_TOKEN" ]; then
             echo "npmjs.org: running dry-run pack check (dry_run=${{ inputs.dry_run }})"
             for pkg in ${{ inputs.npm_packages }}; do
-              bun pm pack --cwd "$pkg" --dry-run
+              if [ -d "$pkg" ]; then
+                bun pm pack --cwd "$pkg" --dry-run
+              fi
             done
           else
             for pkg in ${{ inputs.npm_packages }}; do
-              bun publish --cwd "$pkg" --access public --provenance --registry https://registry.npmjs.org/ || echo "::warning::Skipped or already published: $pkg"
+              if [ -d "$pkg" ]; then
+                bun publish --cwd "$pkg" --access public --provenance --registry https://registry.npmjs.org/ || echo "::warning::Skipped or already published: $pkg"
+              fi
             done
           fi
 
   publish-pypi:
-    name: Publish PyPI (aphrody-kit)
+    name: Publish PyPI
     runs-on: ubuntu-latest
     needs: build-artifacts
+    if: ${{ inputs.publish_pypi }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -168,6 +319,10 @@ jobs:
         env:
           UV_PUBLISH_TOKEN: ${{ secrets.UV_PUBLISH_TOKEN || secrets.PYPI_TOKEN }}
         run: |
+          if [ ! -f pyproject.toml ]; then
+            echo "No pyproject.toml found; skipping PyPI."
+            exit 0
+          fi
           uv build
           if [ "${{ inputs.dry_run }}" = "true" ] || [ -z "$UV_PUBLISH_TOKEN" ]; then
             echo "PyPI: built wheel/sdist in dry-run mode"
@@ -176,16 +331,65 @@ jobs:
             uv publish --token "$UV_PUBLISH_TOKEN" || echo "::warning::PyPI publish skipped or version exists"
           fi
 
+  publish-oci:
+    name: Publish GHCR OCI Containers
+    runs-on: ubuntu-latest
+    needs: [prepare-tag, build-artifacts]
+    if: ${{ inputs.oci_images != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        if: ${{ !inputs.dry_run }}
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build & push GHCR images
+        env:
+          OCI_IMAGES: ${{ inputs.oci_images }}
+          RELEASE_TAG: ${{ needs.prepare-tag.outputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          OWNER: ${{ github.repository_owner }}
+          SHA: ${{ github.sha }}
+        run: |
+          owner_lc="$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')"
+          for spec in $OCI_IMAGES; do
+            name="${spec%%=*}"
+            dockerfile="${spec#*=}"
+            if [ ! -f "$dockerfile" ]; then
+              echo "::warning::Dockerfile not found: $dockerfile"
+              continue
+            fi
+            image="ghcr.io/${owner_lc}/${name}"
+            if [ "$DRY_RUN" = "true" ]; then
+              docker buildx build --file "$dockerfile" --tag "${image}:${RELEASE_TAG}" .
+            else
+              docker buildx build \
+                --file "$dockerfile" \
+                --tag "${image}:${RELEASE_TAG}" \
+                --tag "${image}:sha-${SHA::7}" \
+                --tag "${image}:latest" \
+                --push \
+                .
+            fi
+          done
+
   publish-r2-cdn:
     name: Publish Cloudflare R2 (cdn & releases.aphrody.com)
     runs-on: ubuntu-latest
-    needs: build-artifacts
-    if: inputs.dry_run == false && startsWith(github.ref, 'refs/tags/v')
+    needs: [prepare-tag, build-artifacts]
+    if: ${{ inputs.publish_r2 && inputs.dry_run == false && (startsWith(github.ref, 'refs/tags/v') || inputs.auto_tag) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: ${{ hashFiles('.bun-version') != '' }}
         with:
           bun-version-file: .bun-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: ${{ hashFiles('.bun-version') == '' }}
+        with:
+          bun-version: canary
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-dist
@@ -195,8 +399,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::notice::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID absent — skipping R2 upload"
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ ! -f scripts/upload-r2.ts ]; then
+            echo "::notice::R2 credentials or scripts/upload-r2.ts absent — skipping R2 upload"
             exit 0
           fi
           bun scripts/upload-r2.ts --releases-bucket "${{ inputs.r2_releases_bucket }}" --dist-bucket "${{ inputs.r2_dist_bucket }}"
@@ -204,19 +408,19 @@ jobs:
   publish-github-release:
     name: Publish GitHub Release
     runs-on: ubuntu-latest
-    needs: build-artifacts
-    if: inputs.dry_run == false && startsWith(github.ref, 'refs/tags/v')
+    needs: [prepare-tag, build-artifacts]
+    if: ${{ inputs.dry_run == false && (startsWith(github.ref, 'refs/tags/v') || inputs.auto_tag) && needs.prepare-tag.outputs.tag != 'v0.0.0' }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-dist
           path: dist/
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "dist/**/*"
       - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
         with:
+          tag_name: ${{ needs.prepare-tag.outputs.tag }}
           generate_release_notes: true
-          files: |
-            dist/prebuilt/libaphrody_abi.so
-            dist/prebuilt/aphrody_abi.h
-            dist/prebuilt/SHA256SUMS.txt
-            dist/packages/*.tgz
-            dist/packages/SHA256SUMS.txt
+          fail_on_unmatched_files: false
+          files: ${{ inputs.release_files }}
